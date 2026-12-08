@@ -1,0 +1,2718 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The Lattice window: chrome ground, 40px titlebar, floating cards (panel surface, 10px radius, a 1px line ring),
+// 40px tab strips with tabs on the compact height 6px in. Values are Lattice tokens (theme.scss imports them).
+
+.lt-window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--lt-color-chrome);
+  color: var(--lt-color-text);
+  font-family: var(--lt-font-ui);
+  font-size: var(--lt-text-body);
+  line-height: var(--lt-leading-body);
+
+  // Overleaf's editor and PDF toolbars read these (set per theme on .ide-redesign-main, our ancestor).
+  --editor-toolbar-bg: var(--lt-color-panel);
+  --toolbar-alt-bg-color: var(--lt-color-chrome);
+  --toolbar-btn-color: var(--lt-color-text-secondary);
+  --toolbar-btn-hover-bg-color: var(--lt-color-hover);
+  --toolbar-btn-hover-color: var(--lt-color-text);
+  --toolbar-filetree-bg-color: transparent;
+  --pdf-toolbar-btn-hover-color: var(--lt-color-hover);
+}
+
+.lt-hidden {
+  display: none !important;
+}
+
+.lt-fill {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lt-glyph {
+  flex: none;
+  color: currentcolor;
+}
+
+.lt-spin {
+  animation: lt-spin 0.9s linear infinite;
+}
+
+@keyframes lt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lt-spin {
+    animation-duration: 3s;
+  }
+}
+
+// Titlebar -----------------------------------------------------------------------------------------------------
+// It also carries .ide-redesign-toolbar so Overleaf's title and menu controls keep their behaviour styles; the
+// doubled class wins over that rule's flex layout.
+.lt-window .lt-titlebar.lt-titlebar {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(140px, 360px) minmax(max-content, 1fr);
+  align-items: center;
+  gap: var(--lt-spacing-4);
+  height: var(--lt-spacing-titlebar);
+  padding: 0 var(--lt-spacing-4);
+  background: var(--lt-color-titlebar);
+  border-bottom: 1px solid var(--lt-color-line);
+  flex: none;
+}
+
+.lt-titlebar-start,
+.lt-titlebar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-spacing-2);
+  min-width: 0;
+}
+
+.lt-titlebar-end {
+  justify-content: flex-end;
+}
+
+.lt-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--lt-spacing-control-compact);
+  height: var(--lt-spacing-control-compact);
+  border-radius: var(--lt-radius-control);
+  color: var(--lt-color-brand-weft);
+
+  img {
+    display: block;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    // The mark is a dark tile: a hairline keeps its edge on the dark titlebar.
+    box-shadow: 0 0 0 1px var(--lt-color-line-strong);
+  }
+
+  &:hover {
+    background: var(--lt-color-chrome-hover);
+  }
+}
+
+.lt-project-title {
+  min-width: 0;
+  flex: 0 1 auto;
+
+  // Overleaf's title control, restyled as Lattice's "Project ▾".
+  .dropdown {
+    max-width: 100%;
+  }
+
+  .ide-redesign-toolbar-project-dropdown-toggle,
+  .ide-redesign-toolbar-editable-project-name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lt-spacing-2);
+    max-width: 100%;
+    height: var(--lt-spacing-control-compact);
+    padding: 0 var(--lt-spacing-4);
+    border: 0;
+    border-radius: var(--lt-radius-control);
+    background: transparent;
+    color: var(--lt-color-text);
+    font-family: var(--lt-font-ui);
+    font-size: var(--lt-text-body);
+    font-weight: var(--lt-font-weight-semibold);
+
+    &:hover,
+    &[aria-expanded='true'] {
+      background: var(--lt-color-chrome-hover);
+      color: var(--lt-color-text);
+    }
+  }
+
+  .ide-redesign-toolbar-project-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.lt-menubar {
+  // No clipping here: Overleaf's menus are positioned inside this box and must hang over the cards below.
+  min-width: 0;
+
+  .ide-redesign-toolbar-menu-bar,
+  nav,
+  ul {
+    display: flex;
+    gap: 0;
+  }
+
+  button,
+  .dropdown-toggle {
+    height: var(--lt-spacing-control-compact);
+    padding: 0 var(--lt-spacing-4);
+    border-radius: var(--lt-radius-control);
+    background: transparent;
+    border: 0;
+    color: var(--lt-color-text-secondary);
+    font-size: var(--lt-text-body-compact);
+    font-weight: var(--lt-font-weight-medium);
+
+    &:hover,
+    &[aria-expanded='true'] {
+      background: var(--lt-color-chrome-hover);
+      color: var(--lt-color-text);
+    }
+  }
+}
+
+.lt-search {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-spacing-3);
+  height: var(--lt-spacing-control-compact);
+  padding: 0 var(--lt-spacing-5);
+  border: 1px solid var(--lt-color-line);
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-chrome);
+  color: var(--lt-color-text-secondary);
+  font-size: var(--lt-text-body-compact);
+  font-weight: var(--lt-font-weight-medium);
+  text-align: left;
+
+  &:hover {
+    background: var(--lt-color-chrome-hover);
+  }
+}
+
+.lt-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--lt-spacing-control-compact);
+  height: var(--lt-spacing-control-compact);
+  padding: 0;
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: transparent;
+  color: var(--lt-color-text-secondary);
+  transition: background var(--lt-motion-fast), color var(--lt-motion-fast);
+
+  &:hover {
+    background: var(--lt-color-hover);
+    color: var(--lt-color-text);
+  }
+
+  &[aria-pressed='true'] {
+    color: var(--lt-color-text);
+  }
+
+  &:active {
+    background: var(--lt-color-pressed);
+  }
+
+  &:disabled {
+    opacity: var(--lt-opacity-disabled);
+  }
+}
+
+.lt-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-spacing-3);
+  height: var(--lt-spacing-control-compact);
+  padding: 0 var(--lt-spacing-5);
+  border: 1px solid var(--lt-color-field-border);
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-raised);
+  color: var(--lt-color-text);
+  font-size: var(--lt-text-body-compact);
+  font-weight: var(--lt-font-weight-medium);
+
+  &:hover {
+    background: var(--lt-color-hover);
+  }
+
+  &.lt-button-primary {
+    background: var(--lt-color-accent);
+    border-color: var(--lt-color-accent);
+    color: var(--lt-color-accent-contrast);
+
+    &:hover {
+      background: var(--lt-color-primary-hover);
+    }
+  }
+
+  &:disabled {
+    background: var(--lt-color-disabled-surface);
+    border-color: var(--lt-color-disabled-border);
+    color: var(--lt-color-disabled-ink);
+  }
+}
+
+// A short text control in the titlebar (Git).
+.lt-text-button {
+  display: inline-flex;
+  align-items: center;
+  height: var(--lt-spacing-control-compact);
+  padding: 0 var(--lt-spacing-4);
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: transparent;
+  color: var(--lt-color-text-secondary);
+  font-size: var(--lt-text-body-compact);
+  font-weight: var(--lt-font-weight-medium);
+
+  &:hover {
+    background: var(--lt-color-hover);
+    color: var(--lt-color-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lt-color-focus);
+    outline-offset: 1px;
+  }
+}
+
+.lt-titlebar-start .lt-menubar {
+  flex: none;
+}
+
+@media (max-width: 1100px) {
+  .lt-search span {
+    display: none;
+  }
+}
+
+.lt-share .btn {
+  height: var(--lt-spacing-control-compact);
+  padding: 0 var(--lt-spacing-5);
+  font-size: var(--lt-text-body-compact);
+}
+
+// Body and cards ------------------------------------------------------------------------------------------------
+.lt-body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--lt-spacing-3);
+  // clip, not hidden: a clipped frame cannot be scrolled by code (scrollIntoView), so cards never shift.
+  overflow: clip;
+}
+
+.lt-columns,
+.lt-column {
+  height: 100%;
+}
+
+.lt-slot {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lt-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: clip;
+  background: var(--lt-color-panel);
+  border-radius: var(--lt-radius-panel);
+  box-shadow: 0 0 0 1px var(--lt-color-line);
+}
+
+.lt-card-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lt-spacing-2);
+  height: var(--lt-spacing-tab-strip);
+  padding: 0 var(--lt-spacing-3);
+  flex: none;
+}
+
+.lt-card-tabs,
+.lt-card-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-spacing-1);
+  min-width: 0;
+}
+
+// A strip narrower than its tabs scrolls sideways instead of cutting tabs off.
+.lt-card-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  .lt-tab {
+    flex: none;
+  }
+}
+
+.lt-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-spacing-3);
+  height: var(--lt-spacing-control-compact);
+  padding: 0 var(--lt-spacing-5);
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: transparent;
+  color: var(--lt-color-text-secondary);
+  font-size: var(--lt-text-body-compact);
+  font-weight: var(--lt-font-weight-medium);
+  white-space: nowrap;
+  transition: background var(--lt-motion-moderate), color var(--lt-motion-fast);
+
+  &:hover {
+    background: var(--lt-color-hover);
+    color: var(--lt-color-text);
+  }
+
+  &[aria-selected='true'] {
+    background: var(--lt-color-tab-selected);
+    color: var(--lt-color-text);
+  }
+
+  &.lt-tab-icon {
+    width: var(--lt-spacing-control-compact);
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+.lt-card-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lt-tab-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+
+.lt-resize {
+  flex: none;
+  position: relative;
+
+  // A short grip is always visible so the split can be found; it darkens on hover and while dragging.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: calc(50% - 12px) 2px;
+    border-radius: var(--lt-radius-pill);
+    background: var(--lt-color-line);
+  }
+
+  &.lt-resize-vertical::after {
+    inset: 2px calc(50% - 12px);
+  }
+
+  &.lt-resize-horizontal {
+    width: var(--lt-spacing-3);
+  }
+
+  &.lt-resize-vertical {
+    height: var(--lt-spacing-3);
+  }
+
+  &[data-resize-handle-state='hover']::after,
+  &[data-resize-handle-state='drag']::after {
+    content: '';
+    position: absolute;
+    inset: 30% 2px;
+    border-radius: var(--lt-radius-pill);
+    background: var(--lt-color-line-strong);
+  }
+
+  &.lt-resize-vertical[data-resize-handle-state='hover']::after,
+  &.lt-resize-vertical[data-resize-handle-state='drag']::after {
+    inset: 2px 30%;
+  }
+}
+
+// Editor card ---------------------------------------------------------------------------------------------------
+.lt-editor-card {
+  position: relative;
+  background: var(--lt-color-editor);
+}
+
+.lt-editor-chip {
+  position: absolute;
+  top: var(--lt-spacing-3);
+  right: var(--lt-spacing-4);
+  z-index: 5;
+}
+
+// Comments (Overleaf's review panel; tracked changes are off): in the right margin of the sheet, as in Lattice, with its
+// header at the end of the tab strip and the build chip moved to its left.
+.lt-editor-card {
+  .review-panel-container {
+    order: 1;
+  }
+
+  .review-panel-inner {
+    background: var(--lt-color-panel);
+    border-right: 0;
+    border-left: 1px solid var(--lt-color-line);
+    font-family: var(--lt-font-ui);
+  }
+
+  .review-panel-header {
+    order: 2;
+    background: var(--lt-color-editor);
+    border-left: 1px solid var(--lt-color-line);
+  }
+
+  .review-panel-entry {
+    border-color: var(--lt-color-line);
+    border-radius: var(--lt-radius-control);
+    background: var(--lt-color-raised);
+  }
+
+  .review-panel-entry-selected,
+  .review-panel-entry:focus-within {
+    border-color: var(--lt-color-focus);
+  }
+
+  &:has(.review-panel-header) {
+    .editor-tabs-container {
+      padding-right: 0;
+    }
+
+    .lt-editor-chip {
+      right: calc(var(--review-panel-width) + var(--lt-spacing-4));
+    }
+  }
+}
+
+// Overleaf's open-file tabs become the card's tab strip; room is kept for the build chip.
+.lt-editor-card {
+  .ide-redesign-editor-container {
+    background: var(--lt-color-editor);
+  }
+
+  [class*='editor-tabs'],
+  .tabs-container {
+    min-height: var(--lt-spacing-tab-strip);
+    padding-right: 120px;
+    background: var(--lt-color-editor);
+    border-bottom: 0;
+  }
+
+  .cm-editor {
+    font-size: var(--lt-text-typeset);
+  }
+
+  // The formatting toolbar sits flush on the sheet.
+  .ol-cm-toolbar {
+    background: var(--lt-color-editor);
+    border-bottom: 1px solid var(--lt-color-line);
+  }
+}
+
+.lt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-spacing-3);
+  height: var(--lt-spacing-control-compact);
+  padding: 0 var(--lt-spacing-5);
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-tinted);
+  color: var(--lt-color-text);
+  font-size: var(--lt-text-body-compact);
+  font-weight: var(--lt-font-weight-medium);
+  font-variant-numeric: tabular-nums;
+
+  &:hover {
+    background: var(--lt-color-tinted-hover);
+  }
+
+  &.lt-chip-built .lt-glyph {
+    color: var(--lt-color-success);
+  }
+
+  &.lt-chip-failed {
+    background: var(--lt-color-danger-soft);
+
+    .lt-glyph {
+      color: var(--lt-color-danger);
+    }
+  }
+}
+
+.lt-status {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-spacing-8);
+  height: 28px;
+  padding: 0 var(--lt-spacing-6);
+  border-top: 1px solid var(--lt-color-line);
+  color: var(--lt-color-text-secondary);
+  font-size: var(--lt-text-caption);
+  line-height: var(--lt-leading-caption);
+  flex: none;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lt-spacing-2);
+    white-space: nowrap;
+  }
+
+  .lt-status-spacer {
+    flex: 1;
+  }
+
+  .lt-status-warn {
+    color: var(--lt-color-warning);
+  }
+}
+
+// PDF and history -----------------------------------------------------------------------------------------------
+.lt-pdf-card {
+  .pdf,
+  .pdf-viewer {
+    background: var(--lt-color-pdf-ground);
+  }
+
+  // The PDF toolbar keeps compile options, navigation, zoom and logs; it reads as a quiet strip.
+  .toolbar-pdf,
+  .pdf-toolbar {
+    min-height: var(--lt-spacing-tab-strip);
+    align-items: center;
+    padding: 0 var(--lt-spacing-3);
+    background: var(--lt-color-panel);
+    border-bottom: 1px solid var(--lt-color-line);
+    color: var(--lt-color-text-secondary);
+  }
+
+  .compile-button-group .btn {
+    height: var(--lt-spacing-control-compact);
+    font-size: var(--lt-text-body-compact);
+  }
+
+  .toolbar-pdf .btn:not(.btn-primary),
+  .toolbar-pdf .pdf-toolbar-btn,
+  .toolbar-pdf button:not(.btn) {
+    border: 0;
+    background: transparent;
+    color: var(--lt-color-text-secondary);
+
+    &:hover {
+      background: var(--lt-color-hover);
+      color: var(--lt-color-text);
+    }
+  }
+}
+
+.lt-history-card {
+  height: 100%;
+}
+
+// Empty states --------------------------------------------------------------------------------------------------
+.lt-empty {
+  margin: auto;
+  max-width: 260px;
+  padding: var(--lt-spacing-12) var(--lt-spacing-8);
+  text-align: center;
+  color: var(--lt-color-text-secondary);
+
+  .lt-empty-title {
+    margin: var(--lt-spacing-4) 0 var(--lt-spacing-2);
+    font-family: var(--lt-font-display);
+    font-size: var(--lt-text-title);
+    line-height: var(--lt-leading-title);
+    color: var(--lt-color-text);
+  }
+
+  .lt-empty-copy {
+    margin: 0;
+    font-size: var(--lt-text-caption);
+    line-height: var(--lt-leading-caption);
+  }
+}
+
+// Overleaf panels inside the cards: drop their own chrome so the card is the surface.
+.lt-dock-card {
+  .file-tree,
+  .file-tree-panel,
+  .file-outline-panel,
+  .outline-container,
+  .outline-pane,
+  .rail-panel,
+  .litralib-panel {
+    background: transparent;
+    color: var(--lt-color-text);
+  }
+}
+
+// In the dock the tab names each panel, so Overleaf's own collapsible headers go: the file actions stay as quiet icon
+// buttons on a slim row, and the outline header is hidden.
+.lt-dock-card {
+  .file-tree-expand-collapse-button,
+  .outline-header {
+    display: none !important;
+  }
+
+  .file-tree-toolbar,
+  .outline-header {
+    display: flex;
+    align-items: center;
+    height: 28px;
+    min-height: 28px;
+    padding: 0 var(--lt-spacing-3) 0 var(--lt-spacing-2);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .file-tree-expand-collapse-button,
+  .outline-header-expand-collapse-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lt-spacing-1);
+    height: 24px;
+    padding: 0 var(--lt-spacing-2);
+    border: 0;
+    border-radius: var(--lt-radius-compact);
+    background: transparent;
+    color: var(--lt-color-text-secondary);
+
+    &:hover {
+      background: var(--lt-color-hover);
+      color: var(--lt-color-text);
+    }
+
+    .material-symbols {
+      font-size: 16px;
+    }
+
+    h4,
+    .outline-header-name {
+      margin: 0;
+      font-family: var(--lt-font-ui);
+      font-size: var(--lt-text-caption);
+      font-weight: var(--lt-font-weight-semibold);
+      letter-spacing: 0.02em;
+      color: inherit;
+    }
+  }
+
+  .file-tree-toolbar-action-buttons {
+    margin-left: auto;
+    display: flex;
+    gap: 0;
+  }
+
+  .file-tree-toolbar-action-button {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--lt-radius-compact);
+    background: transparent;
+    color: var(--lt-color-text-secondary);
+
+    &:hover {
+      background: var(--lt-color-hover);
+      color: var(--lt-color-text);
+    }
+
+    .material-symbols {
+      font-size: 16px;
+    }
+  }
+
+  // Rows: compact height, the row-selected wash, no accent bar.
+  .file-tree-inner li .entity > .entity-name,
+  .outline-item-row {
+    min-height: 28px;
+    font-size: var(--lt-text-body-compact);
+    color: var(--lt-color-text);
+  }
+
+  .file-tree-inner li.selected > .entity > .entity-name,
+  .outline-item-row.outline-item-highlighted {
+    background: var(--lt-color-row-selected);
+    color: var(--lt-color-text);
+    font-weight: var(--lt-font-weight-medium);
+  }
+
+  .outline-item-link {
+    color: var(--lt-color-text);
+    font-size: var(--lt-text-body-compact);
+  }
+}
+
+// The paper's places: the card's tab names the panel, so LitraLib's own heading goes. Their Lattice look (buttons,
+// chips, cards) is in library-panel.scss, beside the plain look the stock shell keeps.
+.lt-dock-card .litralib-panel > header {
+  display: none;
+}
+
+// Phones: one card at a time, chosen by the Writer view bar; panels take the full width.
+.lt-narrow {
+  .lt-body {
+    padding: 0;
+  }
+
+  .lt-slot {
+    flex: 1 1 100% !important;
+  }
+
+  .lt-card {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .lt-titlebar.lt-titlebar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: var(--lt-spacing-titlebar);
+
+    .lt-search,
+    .lt-menubar,
+    .lt-panels-toggle {
+      display: none;
+    }
+  }
+}
+
+// The Writer view bar (phones): Lattice's tab look.
+.litralib-mobile-nav.litralib-mobile-nav {
+  background: var(--lt-color-chrome);
+  border-top: 1px solid var(--lt-color-line);
+
+  button {
+    border: 0;
+    border-radius: var(--lt-radius-control);
+    color: var(--lt-color-text-secondary);
+    font-size: var(--lt-text-body-compact);
+    font-weight: var(--lt-font-weight-medium);
+  }
+
+  button[aria-pressed='true'] {
+    background: var(--lt-color-tab-selected);
+    color: var(--lt-color-text);
+    font-weight: var(--lt-font-weight-semibold);
+  }
+}
+
+// Agent tab: a conversation of turns above a composer; each reply lists the files it changed with Undo.
+.lt-agent {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+
+  // It may shrink so the composer stays above a phone's keyboard under the chat bar, or in a short card. The words go
+  // first when there is no room for them (the title stays), so nothing is cut off or scrolls in a sliver.
+  > .lt-empty {
+    flex: 1;
+    min-height: 0;
+    // The full width of the tab (size containment would shrink an auto-margined box to nothing).
+    align-self: stretch;
+    margin: 0;
+    max-width: none;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    align-items: center;
+    padding: var(--lt-spacing-3) var(--lt-spacing-4);
+    container-type: size;
+
+    .lt-empty-title { margin: var(--lt-spacing-1) 0; }
+    .lt-empty-copy { max-width: 300px; }
+  }
+}
+@container (max-height: 190px) {
+  .lt-agent > .lt-empty .lt-empty-copy + .lt-empty-copy { display: none; }
+}
+@container (max-height: 115px) {
+  .lt-agent > .lt-empty .lt-empty-copy,
+  .lt-agent > .lt-empty > svg { display: none; }
+}
+@container (max-height: 40px) {
+  .lt-agent > .lt-empty .lt-empty-title { display: none; }
+}
+.lt-agent-turns {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: var(--lt-spacing-4) var(--lt-spacing-4) var(--lt-spacing-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-spacing-6);
+}
+.lt-agent-turn { display: flex; flex-direction: column; gap: var(--lt-spacing-2); }
+.lt-agent-request {
+  align-self: flex-end;
+  max-width: 88%;
+  margin: 0;
+  padding: var(--lt-spacing-2) var(--lt-spacing-3);
+  border-radius: var(--lt-radius-surface);
+  background: var(--lt-color-tinted);
+  color: var(--lt-color-text);
+  font-size: var(--lt-text-body-compact);
+  line-height: var(--lt-leading-body-compact);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lt-agent-reply { display: flex; flex-direction: column; gap: var(--lt-spacing-2); }
+// The Agent's explanation of a turn that changed files: its reply, labelled as its own account (or a line saying it gave
+// none), above the files.
+.lt-agent-explanation { display: flex; flex-direction: column; gap: 2px; }
+.lt-agent-explanation-label {
+  margin: 0;
+  color: var(--lt-color-text-secondary);
+  font-size: 11px;
+}
+.lt-agent-answer-none {
+  margin: 0;
+  color: var(--lt-color-text-secondary);
+  font-size: var(--lt-text-body-compact);
+  font-style: italic;
+}
+.lt-agent-answer {
+  margin: 0;
+  color: var(--lt-color-text);
+  font-size: var(--lt-text-body-compact);
+  line-height: var(--lt-leading-body-compact);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lt-agent-status {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--lt-spacing-2);
+  color: var(--lt-color-text-secondary);
+  font-size: var(--lt-text-caption);
+  line-height: var(--lt-leading-caption);
+
+  &.lt-agent-failed { color: var(--lt-color-danger); }
+}
+.lt-agent-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-color-accent);
+  animation: lt-agent-pulse 1.2s ease-in-out infinite;
+}
+@keyframes lt-agent-pulse { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .lt-agent-dot { animation: none; } }
+.lt-agent-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--lt-color-line);
+  border-radius: var(--lt-radius-control);
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lt-spacing-2);
+    padding: var(--lt-spacing-1) var(--lt-spacing-2);
+    font-size: var(--lt-text-caption);
+    line-height: var(--lt-leading-caption);
+  }
+  li + li { border-top: 1px solid var(--lt-color-line); }
+}
+.lt-agent-file {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-spacing-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lt-color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &:hover:not(:disabled) span { text-decoration: underline; }
+  &:disabled { cursor: default; color: var(--lt-color-text-secondary); }
+}
+.lt-agent-delta { font-family: var(--lt-font-editor); font-variant-numeric: tabular-nums; }
+.lt-agent-added { color: var(--lt-color-success); }
+.lt-agent-removed { color: var(--lt-color-danger); }
+.lt-agent-state {
+  padding: 0 var(--lt-spacing-2);
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-color-hover);
+  color: var(--lt-color-text-secondary);
+}
+.lt-agent-state-applied { background: var(--lt-color-success-soft); color: var(--lt-color-text); }
+.lt-agent-state-skipped, .lt-agent-state-kept { background: var(--lt-color-warning-soft); color: var(--lt-color-text); }
+.lt-agent-reason { flex-basis: 100%; margin: 0; color: var(--lt-color-text-secondary); }
+.lt-agent-note { margin: 0; color: var(--lt-color-text-secondary); font-size: var(--lt-text-caption); line-height: var(--lt-leading-caption); }
+.lt-agent-turn-actions { display: flex; gap: var(--lt-spacing-2); &:empty { display: none; } }
+.lt-agent-composer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-spacing-2);
+  padding: var(--lt-spacing-3) var(--lt-spacing-4) var(--lt-spacing-4);
+  border-top: 1px solid var(--lt-color-line);
+}
+.lt-agent-input {
+  width: 100%;
+  resize: vertical;
+  min-height: 64px;
+  max-height: 240px;
+  padding: var(--lt-spacing-2) var(--lt-spacing-3);
+  border: 1px solid var(--lt-color-field-border);
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-input);
+  color: var(--lt-color-text);
+  font: inherit;
+  font-size: var(--lt-text-body-compact);
+  line-height: var(--lt-leading-body-compact);
+
+  &:hover { border-color: var(--lt-color-field-border-hover); }
+  &:focus-visible { outline: 2px solid var(--lt-color-focus); outline-offset: 1px; }
+}
+.lt-agent-composer-row { display: flex; align-items: center; justify-content: space-between; gap: var(--lt-spacing-2); }
+.lt-agent-composer-row .lt-agent-allowance { flex: 1 1 auto; min-width: 0; }
+// Status, then the model and effort it runs with, then (while it waits) its remove button.
+.lt-agent-status-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--lt-spacing-1) var(--lt-spacing-2); }
+.lt-agent-status.lt-agent-waiting { font-style: italic; }
+.lt-agent-meta {
+  color: var(--lt-color-text-secondary);
+  font-size: var(--lt-text-caption);
+  line-height: var(--lt-leading-caption);
+}
+// Model menu and Effort (Low / Medium / High) above the input, for people the Admin lets choose.
+.lt-agent-options { display: flex; align-items: center; flex-wrap: wrap; gap: var(--lt-spacing-2); }
+// "When the Agent edits": the person's setting for all projects, beside the model and effort.
+.lt-agent-edits {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--lt-spacing-2);
+
+  label {
+    margin: 0;
+    color: var(--lt-color-text-secondary);
+    font-size: var(--lt-text-caption);
+    font-weight: normal;
+  }
+}
+.lt-agent-select {
+  min-height: 32px;
+  max-width: 100%;
+  padding: 0 var(--lt-spacing-2);
+  border: 1px solid var(--lt-color-field-border);
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-input);
+  color: var(--lt-color-text);
+  font: inherit;
+  font-size: var(--lt-text-caption);
+
+  &:hover { border-color: var(--lt-color-field-border-hover); }
+  &:focus-visible { outline: 2px solid var(--lt-color-focus); outline-offset: 1px; }
+}
+.lt-agent-effort {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--lt-color-field-border);
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-input);
+}
+.lt-agent-effort-option {
+  min-height: 28px;
+  padding: 0 var(--lt-spacing-3);
+  border: 0;
+  border-radius: calc(var(--lt-radius-control) - 2px);
+  background: none;
+  color: var(--lt-color-text-secondary);
+  font: inherit;
+  font-size: var(--lt-text-caption);
+  cursor: pointer;
+
+  &:hover { color: var(--lt-color-text); background: var(--lt-color-hover); }
+  &.active { background: var(--lt-color-panel); color: var(--lt-color-text); font-weight: 600; box-shadow: 0 0 0 1px var(--lt-color-line); }
+  &:focus-visible { outline: 2px solid var(--lt-color-focus); outline-offset: 1px; }
+}
+.lt-agent-allowance { color: var(--lt-color-text-secondary); font-size: var(--lt-text-caption); }
+.lt-agent-message { margin: 0; color: var(--lt-color-danger); font-size: var(--lt-text-caption); }
+
+// Chats (Agent history): a bar above the chat (Chats, the chat's name, New chat), the list of the person's chats with
+// search, Rename and Delete per row, and a line on turns shown here that belong to another chat.
+.lt-agent-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--lt-spacing-2);
+  min-height: 36px;
+  padding: var(--lt-spacing-1) var(--lt-spacing-3);
+  border-bottom: 1px solid var(--lt-color-line);
+}
+.lt-agent-bar-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lt-color-text);
+  font-size: var(--lt-text-caption);
+  font-weight: var(--lt-font-weight-semibold);
+  text-align: center;
+}
+.lt-agent-bar-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-spacing-1);
+  min-height: 28px;
+  padding: 0 var(--lt-spacing-2);
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: transparent;
+  color: var(--lt-color-text-secondary);
+  font: inherit;
+  font-size: var(--lt-text-caption);
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: var(--lt-color-hover); color: var(--lt-color-text); }
+  &:disabled { opacity: 0.5; cursor: default; }
+  &:focus-visible { outline: 2px solid var(--lt-color-focus); outline-offset: 1px; }
+  &.active { background: var(--lt-color-tinted); color: var(--lt-color-text); }
+}
+.lt-agent-where,
+.lt-agent-memory {
+  align-self: flex-end;
+  margin: 0;
+  color: var(--lt-color-text-secondary);
+  font-size: var(--lt-text-caption);
+}
+.lt-agent-older { align-self: center; }
+.lt-agent-readonly { gap: var(--lt-spacing-2); }
+.lt-agent-list-message { padding: 0 var(--lt-spacing-4) var(--lt-spacing-3); }
+.lt-chats {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-spacing-3);
+  padding: var(--lt-spacing-3) var(--lt-spacing-4) var(--lt-spacing-4);
+}
+.lt-chats-search {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-spacing-2);
+  padding: 0 var(--lt-spacing-2);
+  border: 1px solid var(--lt-color-field-border);
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-input);
+  color: var(--lt-color-text-secondary);
+
+  input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 32px;
+    border: 0;
+    background: transparent;
+    color: var(--lt-color-text);
+    font: inherit;
+    font-size: var(--lt-text-body-compact);
+    outline: none;
+  }
+  &:focus-within { outline: 2px solid var(--lt-color-focus); outline-offset: 1px; }
+}
+.lt-chats-empty { margin: 0; color: var(--lt-color-text-secondary); font-size: var(--lt-text-body-compact); }
+.lt-chats-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--lt-color-line);
+  border-radius: var(--lt-radius-control);
+}
+.lt-chat-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lt-spacing-1) var(--lt-spacing-2);
+  padding: var(--lt-spacing-2);
+
+  & + & { border-top: 1px solid var(--lt-color-line); }
+}
+.lt-chat-open {
+  flex: 1 1 160px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--lt-spacing-1);
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: none;
+  color: var(--lt-color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover { background: var(--lt-color-hover); }
+  &:focus-visible { outline: 2px solid var(--lt-color-focus); outline-offset: 1px; }
+}
+.lt-chat-title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lt-text-body-compact);
+  font-weight: var(--lt-font-weight-medium);
+}
+.lt-chat-meta { color: var(--lt-color-text-secondary); font-size: var(--lt-text-caption); }
+.lt-chat-actions { flex: none; display: flex; gap: var(--lt-spacing-1); }
+.lt-chat-rename, .lt-chat-confirm {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lt-spacing-2);
+
+  p { margin: 0; flex-basis: 100%; font-size: var(--lt-text-caption); color: var(--lt-color-text); }
+  input { flex: 1 1 160px; }
+}
+.lt-chat-confirm:focus { outline: none; }
+.lt-chat-confirm:focus-visible { outline: 2px solid var(--lt-color-focus); outline-offset: 2px; }
+.lt-chat-matches {
+  flex-basis: 100%;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--lt-spacing-3);
+}
+.lt-chat-match {
+  display: block;
+  width: 100%;
+  padding: var(--lt-spacing-1);
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: none;
+  color: var(--lt-color-text-secondary);
+  font: inherit;
+  font-size: var(--lt-text-caption);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover { background: var(--lt-color-hover); color: var(--lt-color-text); }
+}
+.lt-chats-footer { display: flex; flex-direction: column; align-items: flex-start; gap: var(--lt-spacing-2); }
+.lt-chats-forget { padding-left: 0; color: var(--lt-color-danger); }
+
+// The Papers panel is the one scroller in its card, so the list scrolls and the card follows its split.
+.lt-dock-card .litralib-panel {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+// Preview: Overleaf's PDF preview fills the tab; the citation card floats over it.
+.lt-pdf-host {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lt-cite-card {
+  position: fixed;
+  z-index: 1060;
+  width: min(360px, calc(100vw - 16px));
+  padding: var(--lt-spacing-4) var(--lt-spacing-5);
+  background: var(--lt-color-panel);
+  color: var(--lt-color-text);
+  border-radius: var(--lt-radius-panel);
+  box-shadow: 0 0 0 1px var(--lt-color-line), 0 8px 24px rgb(0 0 0 / 18%);
+  font-size: var(--lt-text-body-compact);
+  outline: none;
+
+  p {
+    margin: 0;
+  }
+}
+
+.lt-cite-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lt-spacing-2);
+  margin-bottom: var(--lt-spacing-2);
+}
+
+.lt-cite-key {
+  font-family: var(--lt-font-editor);
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-chrome);
+  color: var(--lt-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.lt-cite-title {
+  font-family: var(--lt-font-display);
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.lt-cite-authors,
+.lt-cite-venue,
+.lt-cite-muted,
+.lt-cite-hint {
+  margin-top: var(--lt-spacing-1) !important;
+  color: var(--lt-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.lt-cite-venue {
+  font-style: italic;
+}
+
+.lt-cite-hint {
+  font-size: 11px;
+}
+
+.lt-cite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lt-spacing-1);
+  margin-top: var(--lt-spacing-3);
+}
+
+.lt-cite-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-spacing-2);
+  height: var(--lt-spacing-control-compact);
+  padding: 0 var(--lt-spacing-3);
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: transparent;
+  color: var(--lt-color-text-secondary);
+  font-size: var(--lt-text-body-compact);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--lt-color-hover);
+    color: var(--lt-color-text);
+  }
+}
+
+// Rearranging the left column: a dragged tab dims; the card under it shows where the panel will go (its tab strip:
+// join as a tab; its upper or lower part: a new card there).
+.lt-dock-card {
+  position: relative;
+}
+
+.lt-dock-panel {
+  min-height: 0;
+}
+
+.lt-tab-dragging {
+  opacity: 0.45;
+}
+
+.lt-dock-card[data-drop] {
+  box-shadow: 0 0 0 1px var(--lt-color-focus);
+}
+
+.lt-dock-card[data-drop='tab'] .lt-card-strip {
+  background: var(--lt-color-hover);
+}
+
+.lt-dock-card[data-drop='above']::after,
+.lt-dock-card[data-drop='below']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: color-mix(in srgb, var(--lt-color-focus) 14%, transparent);
+  border: 2px solid var(--lt-color-focus);
+  border-radius: var(--lt-radius-panel);
+  pointer-events: none;
+}
+
+.lt-dock-card[data-drop='above']::after {
+  top: 0;
+}
+
+.lt-dock-card[data-drop='below']::after {
+  bottom: 0;
+}
+
+// While a tab is dragged: the box at the bottom of the left column that makes it a card of its own.
+.lt-fill:has(> .lt-dock-new) {
+  position: relative;
+}
+
+.lt-dock-new {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lt-spacing-2);
+  height: 64px;
+  border: 2px dashed var(--lt-color-focus);
+  border-radius: var(--lt-radius-panel);
+  background: color-mix(in srgb, var(--lt-color-panel) 88%, var(--lt-color-focus));
+  color: var(--lt-color-text-secondary);
+  font-size: var(--lt-text-body-compact);
+  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.08);
+
+  &.lt-dock-new-over {
+    border-style: solid;
+    background: color-mix(in srgb, var(--lt-color-panel) 75%, var(--lt-color-focus));
+    color: var(--lt-color-text);
+  }
+}
+
+// Comments on the PDF (pdf-comments.jsx): the Comment button over a selection, the composer, the margin pins and their
+// thread card (which shares the citation card's look).
+.lt-pdf-comment-offer {
+  z-index: 1060;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-spacing-2);
+  height: var(--lt-spacing-control-compact);
+  padding: 0 var(--lt-spacing-3);
+  border: 0;
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-color-accent);
+  color: var(--lt-color-accent-contrast);
+  font-size: var(--lt-text-body-compact);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
+
+  &:hover {
+    background: var(--lt-color-primary-hover);
+  }
+}
+
+.lt-pdf-composer {
+  z-index: 1060;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-spacing-2);
+  width: min(340px, calc(100vw - 16px));
+  padding: var(--lt-spacing-4);
+  background: var(--lt-color-panel);
+  color: var(--lt-color-text);
+  border-radius: var(--lt-radius-panel);
+  box-shadow: 0 0 0 1px var(--lt-color-line), 0 8px 24px rgb(0 0 0 / 18%);
+  font-size: var(--lt-text-body-compact);
+
+  textarea {
+    min-height: 72px;
+    resize: vertical;
+    padding: var(--lt-spacing-2) var(--lt-spacing-3);
+    border: 1px solid var(--lt-color-field-border);
+    border-radius: var(--lt-radius-control);
+    background: var(--lt-color-input);
+    color: var(--lt-color-text);
+    font: inherit;
+
+    &:focus {
+      outline: 2px solid var(--lt-color-focus);
+      outline-offset: -1px;
+    }
+  }
+}
+
+.lt-pdf-composer-quote {
+  margin: 0;
+  padding-left: var(--lt-spacing-3);
+  border-left: 2px solid var(--lt-color-line-strong);
+  color: var(--lt-color-text-secondary);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.lt-pdf-composer-status {
+  margin: 0;
+  color: var(--lt-color-text-secondary);
+}
+
+.lt-pdf-composer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--lt-spacing-2);
+}
+
+.lt-pdf-composer-send {
+  height: var(--lt-spacing-control-compact);
+  padding: 0 var(--lt-spacing-4);
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-accent);
+  color: var(--lt-color-accent-contrast);
+  font-size: var(--lt-text-body-compact);
+
+  &:disabled {
+    opacity: 0.45;
+  }
+}
+
+.lt-pdf-pin {
+  position: absolute;
+  right: 1.5%;
+  z-index: 3;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 11px 11px 11px 3px;
+  background: var(--lt-color-accent);
+  color: var(--lt-color-accent-contrast);
+  font: 600 11px/22px var(--lt-font-ui);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 25%);
+  cursor: pointer;
+  transform: translateY(-4px);
+
+  &:empty::before {
+    content: '';
+    display: block;
+    width: 8px;
+    height: 8px;
+    margin: 7px auto;
+    border-radius: 50%;
+    background: currentcolor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lt-color-focus);
+    outline-offset: 2px;
+  }
+}
+
+.lt-pdf-thread {
+  padding-top: var(--lt-spacing-2);
+
+  & + & {
+    margin-top: var(--lt-spacing-2);
+    border-top: 1px solid var(--lt-color-line);
+  }
+}
+
+.lt-pdf-message {
+  margin-bottom: var(--lt-spacing-2);
+
+  strong {
+    font-weight: 600;
+  }
+
+  p {
+    margin: 2px 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Agent: what goes with the request (the selection, the last compile's errors), and the note on a turn that had one.
+.lt-agent-context {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-spacing-2);
+  margin-bottom: var(--lt-spacing-2);
+
+  .lt-agent-focus {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+}
+
+.lt-agent-compile {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 28px;
+  padding: 0 var(--lt-spacing-3);
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-tinted);
+  color: var(--lt-color-danger);
+  font-size: var(--lt-text-body-compact);
+  white-space: nowrap;
+}
+
+.lt-agent-focus {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-spacing-2);
+  min-height: 28px;
+  margin-bottom: var(--lt-spacing-2);
+  padding: 0 var(--lt-spacing-1) 0 var(--lt-spacing-3);
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-tinted);
+  color: var(--lt-color-text-secondary);
+  font-size: var(--lt-text-body-compact);
+
+  span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.lt-agent-about {
+  margin: 2px 0 0;
+  color: var(--lt-color-text-secondary);
+  font-size: 11px;
+}
+
+// The titlebar's layout switch: TeX only, TeX and PDF, PDF only; the current one is a raised chip.
+.lt-segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: calc(var(--lt-radius-control) + 2px);
+  background: var(--lt-color-hover);
+
+  .lt-icon-button[aria-pressed='true'] {
+    background: var(--lt-color-raised);
+    color: var(--lt-color-text);
+    box-shadow: 0 0 0 1px var(--lt-color-line);
+  }
+}
+
+// The titlebar's Layout menu (layout-menu.jsx): a quiet text button like the menu bar's, over a small card of choices.
+.lt-layout {
+  position: relative;
+  flex: none;
+}
+
+.lt-layout-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-spacing-2);
+  height: var(--lt-spacing-control-compact);
+  padding: 0 var(--lt-spacing-4);
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: transparent;
+  color: var(--lt-color-text-secondary);
+  font-size: var(--lt-text-body-compact);
+  font-weight: var(--lt-font-weight-medium);
+  white-space: nowrap;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: var(--lt-color-chrome-hover);
+    color: var(--lt-color-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lt-color-focus);
+    outline-offset: 1px;
+  }
+}
+
+.lt-menu {
+  position: absolute;
+  top: calc(100% + var(--lt-spacing-2));
+  right: 0;
+  z-index: 1060;
+  min-width: 220px;
+  padding: var(--lt-spacing-2);
+  background: var(--lt-color-panel);
+  color: var(--lt-color-text);
+  border-radius: var(--lt-radius-panel);
+  box-shadow: 0 0 0 1px var(--lt-color-line), 0 8px 24px rgb(0 0 0 / 18%);
+  font-size: var(--lt-text-body-compact);
+}
+
+.lt-menu-group + .lt-menu-group {
+  margin-top: var(--lt-spacing-2);
+}
+
+.lt-menu-heading {
+  padding: var(--lt-spacing-1) var(--lt-spacing-3);
+  color: var(--lt-color-text-secondary);
+  font-size: var(--lt-text-caption);
+  line-height: var(--lt-leading-caption);
+  font-weight: var(--lt-font-weight-medium);
+}
+
+.lt-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--lt-spacing-2);
+  width: 100%;
+  min-height: 28px;
+  padding: 0 var(--lt-spacing-3);
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: transparent;
+  color: var(--lt-color-text);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+
+  &:hover,
+  &:focus {
+    background: var(--lt-color-hover);
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lt-color-focus);
+    outline-offset: -2px;
+  }
+}
+
+.lt-menu-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  color: var(--lt-color-text-secondary);
+}
+
+.lt-menu-item[aria-checked='true'] .lt-menu-mark {
+  color: var(--lt-color-text);
+}
+
+.lt-menu-separator {
+  height: 1px;
+  margin: var(--lt-spacing-2) calc(-1 * var(--lt-spacing-2));
+  background: var(--lt-color-line);
+}
+
+// Panels on the right: the panels toggle's glyph faces them.
+.lt-window[data-layout~='right'] .lt-panels-toggle .lt-glyph {
+  transform: scaleX(-1);
+}
+
+// Focus mode: only the editor shows, so the comments margin (Overleaf's review panel) steps aside as well; the tab
+// strip and build chip take back the room it kept.
+.lt-focus .lt-editor-card {
+  .review-panel-container,
+  .review-panel-header {
+    display: none !important;
+  }
+
+  &:has(.review-panel-header) {
+    [class*='editor-tabs'],
+    .tabs-container {
+      padding-right: 120px;
+    }
+
+    .lt-editor-chip {
+      right: var(--lt-spacing-4);
+    }
+  }
+}
+
+// SyncTeX on the Preview card's bar: Code (PDF position to the source) and PDF (cursor to the PDF).
+.lt-sync {
+  display: inline-flex;
+  gap: 2px;
+}
+
+// SyncTeX arrows on the divider between the code and the PDF (as in Overleaf): two round buttons near its start,
+// wider than the divider itself, above both cards.
+.lt-sync-divider {
+  position: absolute;
+  z-index: 6;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.lt-resize-vertical > .lt-sync-divider {
+  top: 50%;
+  left: 64px;
+  transform: translateY(-50%);
+}
+
+.lt-sync-divider-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--lt-color-line);
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-color-raised);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  cursor: default;
+}
+
+.lt-resize-vertical .lt-sync-divider-buttons {
+  flex-direction: row;
+}
+
+.lt-sync-round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--lt-color-text-secondary);
+
+  &:hover:not(:disabled) {
+    background: var(--lt-color-hover);
+    color: var(--lt-color-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lt-color-focus);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+  }
+
+  // One right-pointing arrow glyph, turned to the side it jumps to.
+  &[data-arrow='left'] .lt-glyph:not(.lt-spin) {
+    transform: rotate(180deg);
+  }
+
+  &[data-arrow='down'] .lt-glyph:not(.lt-spin) {
+    transform: rotate(90deg);
+  }
+
+  &[data-arrow='up'] .lt-glyph:not(.lt-spin) {
+    transform: rotate(-90deg);
+  }
+}
+
+.lt-sync-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-spacing-1);
+  height: var(--lt-spacing-control-compact);
+  padding: 0 var(--lt-spacing-2);
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: transparent;
+  color: var(--lt-color-text-secondary);
+  font-size: var(--lt-text-body-compact);
+
+  &:hover:not(:disabled) {
+    background: var(--lt-color-hover);
+    color: var(--lt-color-text);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+  }
+}
+
+// "@Agent" in a comment thread (comment-agent.jsx): Ask or Suggest a fix under the reply box, and the badge on the
+// Agent user's replies. These sit in Overleaf's review panel, so they bring their own sizes.
+.lt-agent-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-spacing-1);
+  margin-top: var(--lt-spacing-1);
+  font-size: var(--lt-text-caption);
+  line-height: var(--lt-leading-caption);
+  p { margin: 0; }
+}
+.lt-agent-choices-row { display: flex; flex-wrap: wrap; gap: var(--lt-spacing-1) var(--lt-spacing-3); }
+.lt-agent-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-spacing-1);
+  margin: 0;
+  cursor: pointer;
+  input { margin: 0; accent-color: var(--lt-color-accent); }
+}
+.lt-agent-choices-hint { color: var(--lt-color-text-secondary); }
+.lt-agent-choices-message { color: var(--lt-color-danger); }
+.lt-agent-badge {
+  margin-left: var(--lt-spacing-1);
+  padding: 0 var(--lt-spacing-2);
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-color-accent-soft);
+  color: var(--lt-color-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+// A suggested change in the Agent tab: the lines it removes and adds, as text, with Apply and Discard below.
+.lt-agent-origin {
+  margin: 2px 0 0;
+  color: var(--lt-color-text-secondary);
+  font-size: 11px;
+}
+.lt-agent-diff {
+  border: 1px solid var(--lt-color-line);
+  border-radius: var(--lt-radius-control);
+  overflow: hidden;
+  font-size: var(--lt-text-caption);
+  p { margin: 0; padding: var(--lt-spacing-1) var(--lt-spacing-2); color: var(--lt-color-text-secondary); }
+  pre {
+    margin: 0;
+    padding: var(--lt-spacing-1) 0;
+    max-height: 280px;
+    overflow: auto;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--lt-color-text);
+    font-family: var(--lt-font-editor);
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  pre span { display: block; padding: 0 var(--lt-spacing-2); }
+}
+.lt-agent-diff-file { border-bottom: 1px solid var(--lt-color-line); }
+.lt-agent-diff-at { color: var(--lt-color-text-secondary); }
+.lt-agent-diff-add { background: var(--lt-color-success-soft); }
+.lt-agent-diff-del { background: var(--lt-color-danger-soft); }
+
+// The Agent's changes in the editor (agent-review-extension.ts): removed lines in a widget above each place, struck
+// through on a red ground and never selectable; added lines on a green ground (changed words stronger); Keep / Revert
+// beside each place and a bar above the editor. The grounds are translucent so the editor theme's own text colour
+// keeps its contrast in light and dark themes; strike-through and the place's label carry the meaning as well.
+.cm-editor .lt-review-add { background-color: rgb(46 160 98 / 20%); }
+.cm-editor .lt-review-add-soft { background-color: rgb(46 160 98 / 9%); }
+.cm-editor .lt-review-add-word { background-color: rgb(46 160 98 / 30%); border-radius: 2px; }
+.cm-editor .lt-review-place {
+  margin: 2px 0;
+  padding: 2px 0 2px 8px;
+  border-left: 3px solid var(--lt-color-danger, #bc413e);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cm-editor .lt-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--lt-font-ui, system-ui, sans-serif);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.cm-editor .lt-review-title { opacity: 0.8; }
+.cm-editor .lt-review-removed { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cm-editor .lt-review-del-line { min-height: 1.4em; background-color: rgb(214 64 60 / 14%); }
+.cm-editor .lt-review-del-whole,
+.cm-editor .lt-review-del-word { text-decoration: line-through; }
+.cm-editor .lt-review-del-word { background-color: rgb(214 64 60 / 30%); border-radius: 2px; }
+.lt-review-button {
+  min-height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--lt-radius-control, 6px);
+  // The editor's own theme may be dark while Writer is light: tint from the text colour, whatever it is.
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 120ms;
+}
+.lt-review-button:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
+.lt-review-button:active { background: color-mix(in srgb, currentColor 26%, transparent); }
+.lt-review-keep,
+.lt-review-keep-all { background: var(--lt-color-accent, #1f2328); color: var(--lt-color-accent-contrast, #fff); }
+.lt-review-keep:hover,
+.lt-review-keep-all:hover,
+.lt-review-keep:active,
+.lt-review-keep-all:active { background: var(--lt-color-primary-hover, #33383f); }
+// A dark editor inside a light window: the dark Keep button gets an edge in the editor's own text colour.
+.lt-review-keep,
+.lt-review-keep-all { box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent); }
+.lt-review-button:focus-visible { outline: 2px solid var(--lt-color-focus, currentColor); outline-offset: 2px; }
+.cm-panels .lt-review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 12px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  font-family: var(--lt-font-ui, system-ui, sans-serif);
+  font-size: 12px;
+}
+.lt-review-count { margin-right: auto; font-weight: 500; }
+.lt-review-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.lt-review-message:empty { display: none; }
+.lt-narrow .lt-review-button {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+// Phones (docs/superpowers/specs/2026-11-11-writer-on-phones-design.md) -------------------------------------------
+// The window ends where the on-screen keyboard starts (lattice-shell.jsx usePhoneViewport sets --lt-window-cut and
+// --lt-viewport-top from the window's measured box, and --lt-keyboard for fixed sheets). Never a transform here: it would become the containing block of the fixed cards and sheets
+// portaled into the window. Content stays clear of notches and the home bar; every control is at least 44px and every
+// text field at least 16px (iOS zooms in on a smaller one and stays zoomed).
+.lt-narrow.lt-window {
+  position: relative;
+  top: var(--lt-viewport-top, 0px);
+  height: calc(100% - var(--lt-window-cut, 0px) - var(--lt-viewport-top, 0px));
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.lt-narrow {
+  .lt-body,
+  .lt-columns {
+    position: relative;
+  }
+
+  // Hidden panes stay laid out, so pdf.js keeps tracking and restoring the PDF's place across builds and the editor
+  // keeps its scroll; nothing in them can be seen, focused or tapped.
+  .lt-parked {
+    position: absolute !important;
+    inset: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    * {
+      visibility: hidden !important;
+    }
+  }
+
+  // While a text field has focus the view bar, the status bar and the Agent's chat bar step aside.
+  &.lt-typing .litralib-mobile-nav,
+  &.lt-typing .lt-status,
+  &.lt-typing .lt-agent-bar {
+    display: none;
+  }
+
+  .lt-titlebar.lt-titlebar {
+    height: calc(48px + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+  }
+
+  // The view bar already switches between the text and the PDF.
+  .lt-segmented {
+    display: none;
+  }
+
+  .lt-titlebar .lt-icon-button,
+  .lt-titlebar .lt-layout-button,
+  .lt-titlebar .lt-menu-item,
+  .lt-mark,
+  .lt-share .btn,
+  .lt-project-title .dropdown-toggle,
+  .lt-chip,
+  .lt-sync-button,
+  .lt-pdf-card .lt-icon-button,
+  .lt-editor-card .lt-icon-button,
+  .lt-agent-turn-actions .btn,
+  .lt-agent-effort-option,
+  .lt-pdf-comment-offer,
+  .lt-pdf-composer-send,
+  .lt-pdf-composer .lt-cite-action {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .lt-chip-word {
+    font-weight: var(--lt-font-weight-semibold);
+  }
+
+  // The PDF toolbar (Overleaf's): every button and the page box.
+  .lt-pdf-card .pdfjs-toolbar .btn,
+  .lt-pdf-card .pdfjs-toolbar button,
+  .lt-pdf-card .pdf-toolbar-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  // A comment pin is drawn at 22px with a 44px hit area.
+  .lt-pdf-pin::after {
+    content: '';
+    position: absolute;
+    inset: -11px;
+  }
+
+  // The editor: at least 16px text (three classes outrank the theme's two), no fold gutter; lines always wrap.
+  .cm-editor .cm-content,
+  .cm-editor .cm-gutters,
+  .cm-editor .cm-cursor-primary {
+    font-size: max(16px, var(--font-size));
+  }
+
+  .cm-editor .cm-foldGutter {
+    display: none;
+  }
+
+  .lt-agent-input,
+  .lt-agent-select,
+  .lt-pdf-composer textarea,
+  .review-panel input,
+  .review-panel textarea,
+  .pdfjs-page-number-input input,
+  .lt-pdf-card input {
+    font-size: 16px;
+  }
+
+}
+
+// Overleaf's floating Add comment: phones comment from the key bar and the Comments sheet. CodeMirror puts its
+// tooltips in body, outside .lt-narrow, so this keys on the phone pane mark workspace-controls.jsx sets on html. That
+// mark is set in the stock shell too (LITRALIB_WRITING_SHELL=stock), whose phones keep the tooltip: only a page with
+// the Lattice window hides it.
+html[data-litralib-pane]:has([data-litralib-shell="lattice"]) .review-tooltip-menu-container {
+  display: none !important;
+}
+
+.lt-narrow .litralib-mobile-nav.litralib-mobile-nav {
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+}
+
+// The LaTeX key bar (key-bar.jsx): the last row of the phone window, so it sits directly above the keyboard.
+.lt-key-bar-host {
+  flex: none;
+  position: relative;
+}
+
+// The Insert sheet (insert-sheet.jsx): rises from the key bar, so it ends just above the keyboard.
+.lt-insert-sheet {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: min(55vh, 360px);
+  display: flex;
+  flex-direction: column;
+  background: var(--lt-color-chrome);
+  border-top: 1px solid var(--lt-color-line);
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 -6px 18px rgb(0 0 0 / 14%);
+  padding: 6px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left));
+}
+
+.lt-insert-tabs {
+  display: flex;
+  gap: 4px;
+  padding-bottom: 4px;
+}
+
+.lt-insert-tab {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: transparent;
+  color: var(--lt-color-text);
+  font-size: 15px;
+
+  &.lt-insert-tab-on {
+    background: var(--lt-color-panel);
+    font-weight: 600;
+  }
+}
+
+.lt-insert-rows {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.lt-insert-row {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-panel);
+  color: var(--lt-color-text);
+  font-size: 16px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  touch-action: manipulation;
+
+  &:active {
+    background: var(--lt-color-tinted);
+  }
+}
+
+.lt-key-bar {
+  display: flex;
+  gap: 2px;
+  padding: 2px max(4px, env(safe-area-inset-right)) 2px max(4px, env(safe-area-inset-left));
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--lt-color-chrome);
+  border-top: 1px solid var(--lt-color-line);
+
+  // More keys lie beyond the right edge (key-bar.jsx).
+  &.lt-key-bar-more {
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+}
+
+.lt-key {
+  flex: 1 0 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 var(--lt-spacing-2);
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-panel);
+  color: var(--lt-color-text);
+  font-size: 16px;
+  touch-action: manipulation;
+
+  &:active {
+    background: var(--lt-color-tinted);
+  }
+
+  &.lt-key-word {
+    flex: 0 0 auto;
+    font-size: var(--lt-text-body-compact);
+    font-weight: var(--lt-font-weight-medium);
+  }
+}
+
+.lt-key-glyph {
+  font-family: var(--lt-font-editor);
+  font-size: 18px;
+}
+
+// Quick requests in the Agent composer (agent-quick.mjs): one tap sends.
+.lt-agent-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.lt-agent-quick-chip {
+  padding: 3px 10px;
+  border: 1px solid var(--lt-color-line);
+  border-radius: 999px;
+  background: var(--lt-color-panel);
+  color: var(--lt-color-text);
+  font-size: var(--lt-text-body-compact);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--lt-color-tinted);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.lt-narrow .lt-agent-quick-chip {
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+// Phones: Overleaf's controls in the editor and Preview cards get 44px targets too.
+.lt-narrow {
+  .lt-editor-card .ol-cm-toolbar :is(button, a),
+  .lt-editor-card .ol-toolbar-layout-right :is(button, a),
+  .lt-editor-card .editor-file-tab-close-action,
+  .lt-pdf-card .lt-card-strip :is(button, a),
+  .lt-pdf-card .toolbar-pdf :is(button, a),
+  .lt-titlebar :is(button, a) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  // Overleaf places the pages, the logs and the code check banner below its PDF toolbar by this height.
+  .lt-pdf-card {
+    --toolbar-small-height: 48px;
+  }
+
+  .lt-card-strip,
+  .lt-pdf-card .toolbar.toolbar-pdf,
+  .lt-editor-card .ol-cm-toolbar-wrapper,
+  .lt-editor-card .ol-cm-toolbar {
+    height: auto;
+    min-height: 48px;
+  }
+}
+
+// Phones: the panel tabs (Sources, Argument, Review; Files, Outline...) are the only way between panels there.
+.lt-narrow .lt-dock-card .lt-tab {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+// The PDF tap bar (pdf-touch.jsx): at the bottom of the Preview, above the view bar.
+.lt-narrow .lt-pdf-card .lt-card-body {
+  position: relative;
+}
+
+.lt-tap-bar {
+  position: absolute;
+  left: var(--lt-spacing-3);
+  right: var(--lt-spacing-3);
+  bottom: var(--lt-spacing-3);
+  z-index: 1050;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-spacing-1);
+  padding: var(--lt-spacing-2);
+  background: var(--lt-color-panel);
+  color: var(--lt-color-text);
+  border-radius: var(--lt-radius-panel);
+  box-shadow: 0 0 0 1px var(--lt-color-line), 0 8px 24px rgb(0 0 0 / 18%);
+}
+
+.lt-tap-bar-message {
+  margin: 0;
+  padding: 0 var(--lt-spacing-2);
+  color: var(--lt-color-text-secondary);
+  font-size: var(--lt-text-body-compact);
+}
+
+.lt-tap-bar-row {
+  display: flex;
+  gap: var(--lt-spacing-1);
+}
+
+.lt-tap-action {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lt-spacing-2);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--lt-spacing-2);
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-tinted);
+  color: var(--lt-color-text);
+  font-size: var(--lt-text-body-compact);
+  font-weight: var(--lt-font-weight-medium);
+  white-space: nowrap;
+
+  &.lt-tap-close {
+    flex: 0 0 44px;
+    background: transparent;
+  }
+}
+
+// Recompile and back (sync-buttons.jsx PhoneBack): over the bottom of the editor.
+.lt-phone-back {
+  position: absolute;
+  right: var(--lt-spacing-4);
+  bottom: calc(28px + var(--lt-spacing-4));
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lt-spacing-2);
+  min-height: 44px;
+  padding: 0 var(--lt-spacing-5);
+  border: 0;
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-color-accent);
+  color: var(--lt-color-accent-contrast);
+  font-size: var(--lt-text-body-compact);
+  font-weight: var(--lt-font-weight-semibold);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
+}
+
+.lt-narrow .lt-pdf-host .pdfjs-viewer-inner {
+  touch-action: pan-x pan-y;
+}
+
+// The Comments sheet (comments-sheet.jsx): a bottom sheet above the keyboard on phones.
+.lt-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1070;
+  background: rgb(0 0 0 / 30%);
+}
+
+.lt-sheet:focus {
+  // Focused only to hold the focus inside the dialog while it opens.
+  outline: none;
+}
+
+.lt-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--lt-keyboard, 0px);
+  z-index: 1071;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - var(--lt-keyboard, 0px) - 48px);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--lt-color-panel);
+  color: var(--lt-color-text);
+  border-radius: var(--lt-radius-panel) var(--lt-radius-panel) 0 0;
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 18%);
+}
+
+.lt-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--lt-spacing-2) var(--lt-spacing-4);
+  border-bottom: 1px solid var(--lt-color-line);
+
+  h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: var(--lt-font-weight-semibold);
+  }
+
+  .lt-icon-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+.lt-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--lt-spacing-3) var(--lt-spacing-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-spacing-4);
+}
+
+.lt-sheet-muted {
+  margin: 0;
+  color: var(--lt-color-text-secondary);
+  font-size: 15px;
+}
+
+.lt-sheet-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-spacing-2);
+  padding-bottom: var(--lt-spacing-4);
+  border-bottom: 1px solid var(--lt-color-line);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.lt-sheet-label {
+  margin: 0;
+  color: var(--lt-color-text-secondary);
+  font-size: 13px;
+}
+
+.lt-sheet-quote {
+  margin: 0;
+  padding-left: var(--lt-spacing-3);
+  border-left: 2px solid var(--lt-color-line-strong);
+  color: var(--lt-color-text-secondary);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.lt-sheet-message {
+  strong {
+    font-size: 13px;
+  }
+
+  p {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+.lt-sheet-reply,
+.lt-sheet-new {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lt-spacing-2);
+}
+
+// Holds the @Agent choices for their Escape only: no box of its own, so an empty one leaves no gap.
+.lt-sheet-choices {
+  display: contents;
+}
+
+.lt-sheet textarea {
+  min-height: 64px;
+  padding: var(--lt-spacing-2) var(--lt-spacing-3);
+  border: 1px solid var(--lt-color-field-border);
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-input);
+  color: var(--lt-color-text);
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+}
+
+.lt-sheet-error {
+  margin: 0;
+  color: var(--lt-color-danger);
+}
+
+.lt-sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lt-spacing-2);
+  justify-content: flex-end;
+}
+
+.lt-sheet-button,
+.lt-sheet-primary {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--lt-spacing-4);
+  border: 0;
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-tinted);
+  color: var(--lt-color-text);
+  font-size: 15px;
+
+  &:disabled {
+    opacity: 0.45;
+  }
+}
+
+.lt-sheet-primary {
+  background: var(--lt-color-accent);
+  color: var(--lt-color-accent-contrast);
+}
+
+.lt-comments-button {
+  position: relative;
+}
+
+.lt-comments-count {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--lt-radius-pill);
+  background: var(--lt-color-accent);
+  color: var(--lt-color-accent-contrast);
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+
+// The Agent on a phone (agent-panel.jsx phone): suggestions as full-width cards with wrapped diff lines, and large
+// Apply and Discard; the composer is the column's last row, so it sits on the keyboard.
+.lt-agent-phone {
+  .lt-agent-request {
+    max-width: 100%;
+  }
+
+  .lt-agent-diff {
+    width: 100%;
+
+    pre {
+      max-height: none;
+      font-size: 14px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .lt-agent-turn-actions {
+    flex-wrap: wrap;
+
+    .btn {
+      min-height: 44px;
+    }
+
+    .btn[aria-label='Apply the suggested change'],
+    .btn[aria-label='Discard the suggestion'] {
+      flex: 1 1 0;
+      min-height: 48px;
+      font-size: 16px;
+    }
+  }
+
+  .lt-agent-composer .btn,
+  .lt-agent-focus .lt-icon-button,
+  .lt-agent-bar-button,
+  .lt-agent-older .btn,
+  .lt-chats .btn,
+  .lt-chat-open,
+  .lt-chat-match {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  // One column: a row's Rename and Delete go under its name.
+  .lt-chat-open { flex-basis: 100%; }
+  .lt-chat-actions { flex: 1 1 100%; justify-content: flex-end; }
+  .lt-chats-search input,
+  .lt-chat-rename input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+// Hand tagged comments to the Agent (comment-batch.jsx): a button under the Comments title, its dialog below it.
+.lt-hand {
+  padding: var(--lt-spacing-2) var(--lt-spacing-3);
+  border-bottom: 1px solid var(--lt-color-line);
+}
+
+.lt-hand-open,
+.lt-hand-actions button,
+.lt-agent-continue-button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--lt-color-line);
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-panel);
+  color: var(--lt-color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.lt-hand-dialog {
+  margin-top: var(--lt-spacing-2);
+  padding: var(--lt-spacing-3);
+  border: 1px solid var(--lt-color-line);
+  border-radius: 10px;
+  background: var(--lt-color-chrome);
+}
+
+.lt-hand-title {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+.lt-hand-list {
+  max-height: 240px;
+  margin: 0 0 8px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.lt-hand-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+  overflow-wrap: anywhere;
+}
+
+.lt-hand-modes {
+  margin-bottom: 8px;
+}
+
+.lt-hand-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+
+  .lt-hand-send {
+    background: var(--lt-color-text);
+    color: var(--lt-color-chrome);
+  }
+}
+
+.lt-hand-message {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.lt-agent-continue {
+  margin: 6px 0;
+}
+
+// In the review panel's header: a small button among its actions; the dialog and the message float below it.
+.lt-hand-compact {
+  padding: 0;
+  border: 0;
+
+  .lt-hand-open {
+    min-height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .lt-hand-sent {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+
+  .lt-hand-dialog {
+    position: fixed;
+    top: 96px;
+    right: 16px;
+    z-index: 1000;
+    width: min(360px, calc(100vw - 32px));
+    box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+  }
+
+}
+
+.lt-narrow {
+  .lt-hand-open,
+  .lt-hand-actions button,
+  .lt-hand-row {
+    min-height: 44px;
+  }
+}
+
+// Move sections in the Outline (outline-move.jsx): the row a dragged heading would land before, the end strip, the
+// row menu and the one-line status.
+.lt-outline-move {
+  position: relative;
+  min-height: 100%;
+  .outline-item-row[draggable='true'] { cursor: grab; }
+  .outline-item-row.lt-outline-drop { box-shadow: inset 0 2px 0 var(--lt-color-focus); }
+  &.lt-outline-drop-end { box-shadow: inset 0 -2px 0 var(--lt-color-focus); }
+  .lt-outline-menu { position: absolute; z-index: 20; min-width: 140px; }
+  .lt-outline-status { margin: 4px 12px; font-size: 12px; color: var(--lt-color-text-secondary); }
+  .lt-outline-status:empty { display: none; }
+}

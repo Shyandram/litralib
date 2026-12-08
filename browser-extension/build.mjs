@@ -1,0 +1,11 @@
+import fs from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+const root = fileURLToPath(new URL('./', import.meta.url));
+const manifest = JSON.parse(await fs.readFile(new URL('manifest.json', import.meta.url), 'utf8'));
+if (!/^\d+\.\d+\.\d+$/.test(manifest.version)) throw new Error('Invalid extension version');
+const archive = fileURLToPath(new URL(`../web/public/downloads/litralib-chrome-extension-v${manifest.version}.zip`, import.meta.url));
+const files = ['manifest.json', 'popup.html', 'popup.css', 'popup.js', 'options.html', 'options.css', 'options.js', 'capture-utils.js', 'server-settings.js', 'README.md', ...new Set(Object.values(manifest.icons))];
+await fs.rm(archive, { force: true });
+execFileSync('zip', ['-q', archive, ...files], { cwd: root });
+console.log(`Built ${archive}`);

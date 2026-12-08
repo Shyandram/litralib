@@ -1,0 +1,25 @@
+.tag-curator { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); min-width: 0; }
+.tag-curator h4 { margin: 0 0 8px; }
+.tag-curator-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+.tag-review-preview { display: grid; gap: 12px; min-width: 0; }
+.tag-review-selection { display: grid; gap: 10px; padding: 12px 0; border-block: 1px solid var(--border); }
+.tag-review-selection-heading, .tag-review-selection-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.tag-review-select-all-label { display: flex; align-items: center; gap: 9px; cursor: pointer; font-size: calc(13px + var(--font-size-offset)); font-weight: 650; }
+.tag-review-select-all { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; }
+.tag-review-selection-count { margin-left: auto; color: var(--text-muted); font-size: calc(12px + var(--font-size-offset)); }
+.tag-review-select-by { width: auto; min-width: 0; max-width: 100%; flex: 1 1 190px; }
+.tag-review-selection-actions .button { flex: 0 1 auto; }
+.tag-review-changes { max-height: 380px; overflow: auto; }
+.tag-review-change { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.tag-review-change input { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 3px; }
+.tag-review-change span { display: grid; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+.tag-review-change small { color: var(--text-muted); font-weight: normal; }
+.tag-review-preview details { overflow-wrap: anywhere; }
+.tag-dictionary { margin-top: 20px; }
+.tag-dictionary summary, .tag-review-preview summary { cursor: pointer; }
+.tag-dictionary-rows { max-height: 450px; overflow: auto; margin: 12px 0; }
+.tag-dictionary-entry { display: grid; gap: 8px; min-width: 0; margin: 0 0 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.tag-dictionary-entry label { display: grid; gap: 4px; font-size: 12px; }
+.tag-dictionary-entry input, .tag-dictionary-entry textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+.tag-dictionary-entry textarea { min-height: 64px; resize: vertical; }
+.tag-dictionary form > button { margin: 0 8px 8px 0; }

@@ -1,0 +1,38 @@
+/* LitraLib's motion, on every page (with public/workspace-motion.js): things arrive from where they live and leave
+   the way they came. Dialogs grow in over a fading backdrop; menus and popovers drop in under their button; small
+   bars lift in; folded sections fade open. Exits of panels, dialogs and menus are played by
+   workspace-motion.js on an inert copy, so the real element always hides at once. Nothing moves with reduced motion. */
+:root { --motion-enter: 220ms; --motion-exit: 180ms; --motion-quick: 140ms; --motion-ease: cubic-bezier(.2, .8, .2, 1); --motion-ease-out: cubic-bezier(.4, 0, 1, 1); }
+.motion-ghost { contain: layout paint; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes motion-grow { from { opacity: 0; transform: scale(.97); } }
+  @keyframes motion-fade { from { opacity: 0; } }
+
+  /* Dialogs: grow in over a fading backdrop. */
+  dialog[open] { animation: motion-grow var(--motion-enter) var(--motion-ease); }
+  dialog[open]::backdrop { animation: motion-fade var(--motion-enter) ease-out; }
+
+  /* Menus and popovers drop in under their button. */
+  .top-command-popover, .library-filter-panel, .reader-more-body, .map-menu > :not(summary), .community-comment-more > :not(summary),
+  .tag-menu, .community-mentions, .reader-reference-preview, .research-inbox-list, .map-inbox-list {
+    transition: opacity var(--motion-quick) ease-out, translate var(--motion-quick) var(--motion-ease);
+  }
+  @starting-style {
+    .top-command-popover, .library-filter-panel, .reader-more-body, .map-menu > :not(summary), .community-comment-more > :not(summary),
+    .tag-menu, .community-mentions, .reader-reference-preview, .research-inbox-list, .map-inbox-list { opacity: 0; translate: 0 -6px; }
+  }
+
+  /* Small bars and choosers lift in where they appear. */
+  .back-to-top, .bulk-toolbar, .reader-find, .reader-selection-tools, .reader-annotation-toast, .map-chooser-panel, .weekly-add-map, .paper-panel-dock {
+    transition: opacity var(--motion-enter) ease-out, translate var(--motion-enter) var(--motion-ease);
+  }
+  @starting-style {
+    .back-to-top, .bulk-toolbar, .reader-find, .reader-selection-tools, .reader-annotation-toast, .map-chooser-panel, .weekly-add-map, .paper-panel-dock { opacity: 0; translate: 0 6px; }
+  }
+
+  /* Folded sections: the content fades in as the section opens (drop-down menus built on <details> keep their own
+     popover motion above). An animated height is not used: browsers that do not grow ::details-content only show
+     the content late. */
+  details[open]:not(.top-command-menu, .library-filter-menu, .map-menu, .community-comment-more, .reader-more) > :not(summary) { animation: motion-fade var(--motion-enter) ease-out; }
+}

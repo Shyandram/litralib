@@ -1,0 +1,25 @@
+services:
+  paperlib-web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    container_name: paperlib-web
+    restart: unless-stopped
+    env_file:
+      - web/.env
+    ports:
+      - "${PAPERLIB_BIND:-127.0.0.1}:${PAPERLIB_PUBLIC_PORT:-3210}:3210"
+    volumes:
+      - ./web/data:/data
+      - ../papers:/papers
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3210/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+

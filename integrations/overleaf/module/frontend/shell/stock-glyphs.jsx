@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Overleaf's stock icons (Material Symbols, a filled icon font) drawn as the Phosphor line glyphs Writer's own chrome
+// uses (icon.jsx), so the editor reads as one product. Overleaf's icon component asks stockGlyph(name); a name that
+// is not listed here keeps the stock font. tests/stock-glyphs.test.mjs checks every name the pinned Overleaf uses.
+import {
+  AlignLeft, AlignRight, AppWindow, Archive, ArrowBendUpLeft, ArrowCircleUp, ArrowClockwise, ArrowCounterClockwise,
+  ArrowDown, ArrowElbowDownLeft, ArrowLeft, ArrowRight, ArrowSquareOut, ArrowUp, ArrowsClockwise, ArrowsHorizontal,
+  ArrowsInLineHorizontal, ArrowsInSimple, ArrowsLeftRight, ArrowsOutLineHorizontal, ArrowsOutSimple, ArrowsSplit,
+  Article, Bank, Bell, Boat, Book, Books, Brain, Browser, Buildings, Calculator, CaretDown, CaretLeft, CaretLineLeft,
+  CaretLineRight, CaretRight, CaretUp, CellSignalHigh, ChartLineUp, Chat, ChatCentered, ChatCenteredDots,
+  ChatCenteredText, Chats, ChatsCircle, Check, CheckCircle, Clock, ClockClockwise, ClockCounterClockwise, Code,
+  Columns, Copy, CornersOut, Crosshair, Desktop, DotsThree, DotsThreeVertical, DownloadSimple, DropHalf, Envelope, Eye,
+  EyeSlash, FileArrowUp, FileCode, FileMagnifyingGlass, FilePdf, FilePlus, FileText, Files, Fire, Flask, FolderOpen,
+  FolderPlus, Function, Gauge, GearSix, GitDiff, Globe, GlobeHemisphereWest, GridFour, Hash, Highlighter, Hourglass,
+  HourglassHigh, HourglassLow, House, IdentificationBadge, Image, ImageSquare, Info, Key, Layout, Lightbulb,
+  LightbulbFilament, Link, LinkBreak, LinkSimple, List, ListBullets, ListChecks, ListDashes, ListMagnifyingGlass,
+  ListNumbers, Lock, LockOpen, MagnifyingGlass, Megaphone, Minus, Moon, NotePencil, Numpad, PaintBrush, Password,
+  PauseCircle, PencilSimple, Plus, PlusCircle, Prohibit, Pulse, PushPin, Question, Robot, RocketLaunch, Rows,
+  Selection, ShareNetwork, Shuffle, SidebarSimple, SignOut, SlidersHorizontal, SquareSplitHorizontal, Star, Sun, Swap,
+  Table, Tag, TextAUnderline, TextAlignCenter, TextAlignJustify, TextAlignLeft, TextAlignRight, TextB, TextIndent,
+  TextItalic, TextOutdent, TextStrikethrough, TextT, ThumbsDown, ThumbsUp, Timer, ToggleLeft, Translate, Trash,
+  TrashSimple, Tray, TreeStructure, Truck, UploadSimple, User, UserCircle, UserCircleGear, UserGear, UserPlus, Users,
+  UsersThree, Warning, WarningCircle, WarningOctagon, WifiSlash, X, XCircle,
+} from '@phosphor-icons/react'
+
+const glyphs = {
+  '123': Hash, account_balance: Bank, account_circle: UserCircle, account_tree: TreeStructure,
+  add_circle: PlusCircle, add_comment: ChatCenteredDots, add_link: LinkSimple, add_photo_alternate: ImageSquare,
+  add: Plus, align_end: AlignRight, align_space_even: ArrowsOutLineHorizontal, align_start: AlignLeft,
+  archive: Archive, arrow_back: ArrowLeft, arrow_back_ios_new: CaretLeft, arrow_circle_up: ArrowCircleUp,
+  arrow_downward: ArrowDown, arrow_left_alt: ArrowLeft, arrow_right_alt: ArrowRight, arrow_upward: ArrowUp,
+  auto_delete: TrashSimple, autorenew: ArrowsClockwise, badge: IdentificationBadge, block: Prohibit, book_5: Book,
+  border_all: GridFour, border_clear: Selection, border_top: Rows, brush: PaintBrush, cached: ArrowsClockwise,
+  calculate: Calculator, call_split: ArrowsSplit, campaign: Megaphone, cancel: XCircle,
+  cell_merge: ArrowsInLineHorizontal, chat: Chat, check: Check, check_circle: CheckCircle, checklist: ListChecks,
+  chevron_left: CaretLeft, chevron_right: CaretRight, clear: X, close_fullscreen: ArrowsInSimple, close: X,
+  code: Code, columns: Columns, content_copy: Copy, create_new_folder: FolderPlus, crop_free: CornersOut,
+  delete_forever: Trash, delete: Trash, description: FileText, difference: GitDiff, directions_boat: Boat,
+  domain: Buildings, download: DownloadSimple, east: ArrowRight, edit: PencilSimple, edit_square: NotePencil,
+  email: Envelope, error: WarningCircle, expand: ArrowsOutSimple, expand_less: CaretUp, expand_more: CaretDown,
+  experiment: Flask, fact_check: ListChecks, file_copy: Files, find_in_page: FileMagnifyingGlass, find_replace: Swap,
+  first_page: CaretLineLeft, folder_open: FolderOpen, format_align_center: TextAlignCenter,
+  format_align_justify: TextAlignJustify, format_align_left: TextAlignLeft, format_align_right: TextAlignRight,
+  format_bold: TextB, format_indent_decrease: TextOutdent, format_indent_increase: TextIndent,
+  format_italic: TextItalic, format_list_bulleted: ListBullets, format_list_numbered: ListNumbers,
+  format_strikethrough: TextStrikethrough, format_text_wrap: ArrowElbowDownLeft, forum: ChatsCircle,
+  functions: Function, globe: Globe, group_add: UserPlus, groups: UsersThree, group: Users, help: Question,
+  history: ClockCounterClockwise, history_off: ClockClockwise, home: House, hourglass_bottom: HourglassLow,
+  hourglass: Hourglass, hourglass_top: HourglassHigh, image: Image, imagesmode: Image, inbox: Tray, info: Info,
+  ink_highlighter: Highlighter, insights: ChartLineUp, integration_instructions: FileCode, invert_colors: DropHalf,
+  keyboard_arrow_down: CaretDown, keyboard_arrow_right: CaretRight, keyboard_arrow_up: CaretUp, key: Key, label: Tag,
+  last_page: CaretLineRight, library_books: Books, lightbulb_2: LightbulbFilament, lightbulb: Lightbulb, link: Link,
+  link_off: LinkBreak, list: ListDashes, local_shipping: Truck, lock: Lock, lock_open: LockOpen, logout: SignOut,
+  mail: Envelope, manage_accounts: UserCircleGear, manage_search: ListMagnifyingGlass, menu: List,
+  mode_comment: ChatCentered, more_horiz: DotsThree, more_vert: DotsThreeVertical, my_location: Crosshair,
+  network_ping: Pulse, neurology: Brain, note_add: FilePlus, notifications: Bell, open_in_new: ArrowSquareOut,
+  password: Password, pause_circle: PauseCircle, person_add: UserPlus, person_edit: UserGear, person: User,
+  picture_as_pdf: FilePdf, pin: Numpad, public: GlobeHemisphereWest, push_pin: PushPin, question_answer: Chats,
+  rate_review: ChatCenteredText, redo: ArrowClockwise, refresh: ArrowsClockwise, remove: Minus,
+  report: WarningOctagon, restore_page: ArrowCounterClockwise, review: ChatCenteredText, rocket_launch: RocketLaunch,
+  schedule: Clock, science: Flask, search: MagnifyingGlass, sell: Tag, settings: GearSix, share: ShareNetwork,
+  shuffle: Shuffle, sidebar: SidebarSimple, signal_cellular_alt: CellSignalHigh, smart_toy: Robot,
+  space_dashboard: Layout, speed: Gauge, spellcheck: TextAUnderline, splitscreen_right: SquareSplitHorizontal,
+  star: Star, strikethrough_s: TextStrikethrough, table_chart: Table, text_fields: TextT, text_snippet: Article,
+  thumb_down: ThumbsDown, thumb_up: ThumbsUp, timer: Timer, toggle_off: ToggleLeft, transform: ArrowsLeftRight,
+  translate: Translate, tune: SlidersHorizontal, turn_left: ArrowBendUpLeft, undo: ArrowCounterClockwise,
+  upload_file: FileArrowUp, upload: UploadSimple, view_day: Rows, visibility: Eye, visibility_off: EyeSlash,
+  warning: Warning, web_asset: AppWindow, web: Browser, west: ArrowLeft, whatshot: Fire, width: ArrowsHorizontal,
+  wifi_off: WifiSlash,
+  // Names Overleaf builds at run time (theme switch, project list sort arrow).
+  arrow_downward_alt: ArrowDown, arrow_upward_alt: ArrowUp, computer: Desktop, dark_mode: Moon, light_mode: Sun,
+}
+
+export function stockGlyph(name) {
+  return Object.hasOwn(glyphs, name) ? glyphs[name] : undefined
+}

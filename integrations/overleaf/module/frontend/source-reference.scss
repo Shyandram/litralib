@@ -1,0 +1,16 @@
+.writer-source-notice {
+  position: absolute;
+  z-index: 1100;
+  inset: 70px 12px auto auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: min(430px, calc(100% - 24px));
+  padding: 12px;
+  border: 1px solid #999;
+  border-radius: 6px;
+  color: var(--content-primary, #222);
+  background: var(--bg-primary, #fff);
+  box-shadow: 0 4px 16px #0002;
+  button { border: 0; background: transparent; color: inherit; padding: 2px 6px; font-size: 20px; }
+}

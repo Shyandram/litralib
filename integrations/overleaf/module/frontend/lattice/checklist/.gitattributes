@@ -1,0 +1,3 @@
+# Preserve the pinned original and exactly reproduced extraction, including final blank lines.
+upstream-app-settings.ts whitespace=-blank-at-eof
+submission-templates.ts whitespace=-blank-at-eof

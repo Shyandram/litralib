@@ -1,0 +1,44 @@
+/* The figure lightbox (public/figure-lightbox.js) and the figures strip of "About this paper". The figure itself
+   always sits on white paper, as in the PDF, in every theme. Dialog motion comes from motion.css. */
+.figure-lightbox { width: min(1100px, calc(100vw - 32px)); height: min(860px, calc(100dvh - 32px)); max-width: none; max-height: none; padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); }
+.figure-lightbox[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.figure-lightbox::backdrop { background: rgba(0, 0, 0, .62); }
+.figure-lightbox .lightbox-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--border); }
+.figure-lightbox .lightbox-title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--type-md); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.figure-lightbox .lightbox-nav { display: inline-flex; align-items: center; gap: 4px; }
+.figure-lightbox .lightbox-nav[hidden] { display: none; }
+.figure-lightbox .lightbox-count { min-width: 44px; text-align: center; color: var(--text-secondary); font-size: var(--type-sm); font-variant-numeric: tabular-nums; }
+.figure-lightbox .lightbox-head .button, .figure-lightbox .lightbox-tools .button { min-width: 40px; min-height: 40px; padding: 0 12px; }
+.figure-lightbox .lightbox-close { font-size: 22px; line-height: 1; border-radius: var(--radius-pill); }
+.figure-lightbox .lightbox-stage { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; background: #fff; cursor: zoom-in; touch-action: none; user-select: none; }
+.figure-lightbox .lightbox-stage.lightbox-zoomed { cursor: grab; }
+.figure-lightbox .lightbox-stage.lightbox-zoomed:active { cursor: grabbing; }
+.figure-lightbox .lightbox-image { display: block; width: 100%; height: 100%; padding: 16px; box-sizing: border-box; object-fit: contain; transform-origin: center; will-change: transform; }
+.figure-lightbox .lightbox-caption { max-height: 22dvh; margin: 0; padding: 12px 18px 0; overflow: auto; color: var(--text-secondary); font-size: var(--type-sm); line-height: 1.55; }
+.figure-lightbox .lightbox-caption strong { color: var(--text); }
+.figure-lightbox .lightbox-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 18px 14px; }
+.figure-lightbox .lightbox-spacer { flex: 1 1 auto; }
+.figure-lightbox .lightbox-ask[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .figure-lightbox .lightbox-image.lightbox-easing { transition: transform var(--motion-quick, 140ms) var(--motion-ease, ease-out); }
+}
+@media (max-width: 640px) {
+  .figure-lightbox { width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
+  .figure-lightbox .lightbox-tools { padding: 10px 12px 12px; }
+  .figure-lightbox .lightbox-spacer { flex-basis: 100%; height: 0; }
+}
+
+/* The figures strip in "About this paper": thumbnails that scroll sideways inside their own frame. */
+.paper-about .paper-figures { margin: 0 0 26px; }
+.paper-about .paper-figures[hidden] { display: none; }
+.paper-about .paper-figure-strip { display: flex; gap: 10px; margin: 8px 0 0; padding: 2px 2px 8px; overflow-x: auto; list-style: none; scroll-snap-type: x proximity; }
+.paper-about .paper-figure-strip li { flex: 0 0 auto; scroll-snap-align: start; }
+.paper-about .paper-figure-thumb { display: grid; gap: 6px; width: 168px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface-raised); color: var(--text-secondary); font: inherit; font-size: var(--type-sm); text-align: left; cursor: zoom-in; }
+.paper-about .paper-figure-thumb:hover { border-color: var(--border-strong); }
+.paper-about .paper-figure-thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.paper-about .paper-figure-thumb img { display: block; width: 100%; height: 112px; object-fit: contain; border-radius: 6px; background: #fff; }
+.paper-about .paper-key-figure-open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.paper-about .paper-key-figure-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (forced-colors: active) {
+  .paper-about .paper-figure-thumb, .figure-lightbox { border: 1px solid CanvasText; }
+}

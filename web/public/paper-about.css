@@ -1,0 +1,130 @@
+/* "About this paper" in the middle of the library (public/paper-about.js), beside the paper's details:
+   title and byline, the Key points | Deep research switch, key points (four lengths) beside the key figure, the
+   overview, External research, "In our library", related papers, Cite and the facts. Stacks into one column when the middle is narrow. Uses the shared tokens. */
+.about-host { container: paper-about / inline-size; min-width: 0; padding: 22px 28px 72px; }
+.about-host[hidden] { display: none; }
+.paper-about { max-width: 980px; margin: 0 auto; }
+.paper-about-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title close" "byline byline"; align-items: start; gap: 4px 14px; }
+.paper-about-title { grid-area: title; margin: 2px 0 10px; font-size: clamp(calc(22px + var(--font-size-offset)), 2.6vw, calc(30px + var(--font-size-offset))); line-height: 1.2; font-weight: 700; letter-spacing: -0.015em; outline: none; overflow-wrap: anywhere; }
+.paper-about-close { grid-area: close; display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: var(--radius-pill); font-size: 22px; line-height: 1; }
+.paper-about-close-back { display: none; font-size: var(--type-sm); font-weight: 600; }
+.paper-about-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.paper-about .paper-byline { grid-area: byline; margin-bottom: 22px; }
+.paper-about-lead { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 18px; margin-bottom: 26px; }
+.paper-about-lead > :only-child, .paper-about-lead:has(> .paper-key-figure[hidden]) > .paper-keypoints { grid-column: 1 / -1; }
+.paper-about .paper-about-lead > .paper-keypoints, .paper-about .paper-about-lead > .paper-key-figure { margin: 0; }
+.paper-about .paper-related { margin-bottom: 30px; }
+.paper-about .paper-related > .section-label { margin-bottom: 10px; }
+.paper-about .paper-related-more { margin-top: 10px; min-height: 32px; border-radius: var(--radius-pill); font-size: var(--type-xs); }
+.paper-about-bottom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 18px; padding-top: 22px; border-top: 1px solid var(--border); }
+@container paper-about (max-width: 640px) {
+  .paper-about-lead, .paper-about-bottom { grid-template-columns: minmax(0, 1fr); }
+}
+/* Narrow screens: the details overlay steps aside while this is open; × returns to them. */
+@media (max-width: 1180px) {
+  .app-shell.about-open .detail-panel, .app-shell.about-open #right-panel-resizer { display: none !important; }
+  html .app-shell.about-open.with-detail ~ .back-to-top { right: 22px; }
+}
+@media (max-width: 760px) {
+  .about-host { padding: 12px 16px 96px; }
+  .paper-about-head { grid-template-columns: minmax(0, 1fr); grid-template-areas: "close" "title" "byline"; justify-items: start; }
+  .paper-about-close-x { display: none; }
+  .paper-about-close-back { display: inline; }
+}
+
+/* The sections, as on the old paper page. */
+.paper-about .paper-title-heading { margin: 0 0 14px; font-size: clamp(calc(26px + var(--font-size-offset)), 3.2vw, calc(36px + var(--font-size-offset))); line-height: 1.18; font-weight: 700; letter-spacing: -0.02em; }
+.paper-about .paper-byline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 26px; }
+.paper-about .paper-badge { padding: 3px 10px; border-radius: var(--radius-pill); background: var(--accent-tint); color: var(--text); font-size: var(--type-xs); font-weight: 700; }
+.paper-about .paper-author-chip { padding: 3px 10px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-raised); color: var(--text-secondary); font-size: var(--type-sm); }
+.paper-about .paper-author-chip.more { color: var(--text-muted); }
+.paper-about .paper-in-library { margin-bottom: 30px; padding: 16px 18px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius-panel); background: var(--surface-raised); }
+.paper-about .paper-in-library ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: var(--type-md); line-height: 1.55; color: var(--text-secondary); }
+.paper-about .paper-in-library a { color: var(--text); }
+.paper-about .paper-keypoints { margin: 4px 0 22px; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface-raised); }
+.paper-about .paper-keypoints-lead { margin: 0 0 14px; font-size: var(--type-lead); line-height: 1.5; font-weight: 550; }
+.paper-about .paper-keypoints-heading { margin: 0 0 6px; color: var(--text-secondary); font-size: var(--type-sm); font-weight: 650; }
+.paper-about .paper-keypoints-results { display: grid; gap: 6px; margin: 0; padding-left: 20px; font-family: var(--reading-font); font-size: calc(16px + var(--font-size-offset)); line-height: 1.6; }
+.paper-about .paper-keypoints .paper-key-figure { margin-bottom: 0; }
+.paper-about .paper-equations, .paper-about .paper-reading-guide { margin-bottom: 34px; }
+.paper-about .paper-equations > .section-label, .paper-about .paper-reading-guide > .section-label { margin-bottom: 10px; }
+.paper-about .paper-equation { display: grid; gap: 6px; margin-top: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface-raised); }
+.paper-about .paper-equation-title { margin: 0; font-size: var(--type-md); font-weight: 650; }
+.paper-about .paper-equation p { margin: 0; font-family: var(--reading-font); font-size: calc(16px + var(--font-size-offset)); line-height: 1.6; overflow-wrap: anywhere; }
+.paper-about .paper-equation .paper-equation-formula { overflow-x: auto; padding: 4px 0; text-align: center; }
+.paper-about .paper-equation .paper-equation-source { color: var(--text-secondary); font-family: var(--ui-font); font-size: var(--type-xs); }
+.paper-about .paper-equation-symbols { display: grid; gap: 2px; margin: 0; padding-left: 18px; color: var(--text-secondary); font-size: var(--type-sm); line-height: 1.55; }
+.paper-about .paper-equation-walk summary { cursor: pointer; color: var(--text-secondary); font-size: var(--type-sm); font-weight: 600; }
+.paper-about .paper-equation-walk ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: var(--type-sm); line-height: 1.55; }
+.paper-about .paper-reading-guide .paper-overview-steps li { font-family: var(--reading-font); font-size: calc(16px + var(--font-size-offset)); line-height: 1.6; }
+.paper-about .paper-facts-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: var(--type-sm); line-height: 1.5; }
+.paper-about .paper-facts-list dt { color: var(--text-secondary); font-weight: 600; }
+.paper-about .paper-facts-list dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+.paper-about .paper-fact-chip { display: inline-block; margin: 0 2px 2px 0; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--radius-pill); font-size: var(--type-xs); line-height: 1.7; }
+.paper-about .paper-overview { margin-bottom: 34px; }
+.paper-about .paper-overview-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.paper-about .paper-overview-source { color: var(--text-muted); font-size: var(--type-xs); }
+.paper-about .paper-overview-copy { margin-left: auto; min-height: 30px; padding: 0 12px; border-radius: var(--radius-pill); font-size: var(--type-xs); }
+.paper-about .paper-overview-outdated { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface-muted); color: var(--text-secondary); font-size: var(--type-sm); }
+.paper-about .paper-overview-empty { margin: 0; color: var(--text-secondary); font-size: var(--type-md); }
+.paper-about .paper-overview-lead { margin: 0 0 18px; font-size: var(--type-lead); line-height: 1.55; font-weight: 500; }
+.paper-about .paper-overview-heading { margin: 22px 0 8px; font-size: var(--type-title); line-height: 1.3; font-weight: 650; letter-spacing: -0.01em; }
+.paper-about .paper-overview p, .paper-about .paper-overview-steps li { font-family: var(--reading-font); font-size: calc(17px + var(--font-size-offset)); line-height: 1.7; }
+.paper-about .paper-overview p { margin: 0 0 10px; }
+.paper-about .paper-overview-steps { margin: 0 0 10px; padding-left: 22px; display: grid; gap: 6px; }
+.paper-about .paper-page-marker { display: inline-block; padding: 0 6px; border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--text-secondary); font-family: var(--ui-font); font-size: var(--type-xs); font-weight: 600; line-height: 1.5; text-decoration: none; white-space: nowrap; vertical-align: 1px; }
+.paper-about .paper-page-marker:hover { border-color: var(--text-secondary); color: var(--text); }
+.paper-about .paper-page-marker:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.paper-about .paper-key-figure { margin: 18px 0 8px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: #fff; }
+.paper-about .paper-key-figure[hidden] { display: none; }
+.paper-about .paper-key-figure img { display: block; max-width: 100%; max-height: 520px; height: auto; margin: 0 auto; }
+.paper-about .paper-key-figure figcaption { margin-top: 10px; color: #4b5563; font-size: var(--type-sm); line-height: 1.5; }
+.paper-about .paper-key-figure figcaption strong { color: #111827; }
+.paper-about .paper-side-group { display: grid; gap: 8px; min-width: 0; }
+.paper-about .paper-side-group[hidden] { display: none; }
+.paper-about .paper-links { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: var(--type-md); }
+.paper-about .paper-links a { color: var(--text); }
+.paper-about .paper-bibtex { margin: 0; max-height: 180px; overflow: auto; padding: 10px; border-radius: var(--radius-md); background: var(--surface-muted); color: var(--text-secondary); font-size: var(--type-xs); line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.paper-about .paper-side-group > .button { justify-self: start; min-height: 32px; border-radius: var(--radius-pill); font-size: var(--type-xs); }
+.paper-about .paper-related-status { margin: 0; color: var(--text-secondary); font-size: var(--type-sm); }
+.paper-about .paper-related-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.paper-about .paper-related-list li { display: grid; gap: 2px; }
+.paper-about .paper-related-list li[hidden] { display: none; }
+.paper-about .paper-related-title { color: var(--text); font-size: var(--type-md); font-weight: 600; line-height: 1.4; }
+.paper-about .paper-related-meta { color: var(--text-muted); font-size: var(--type-xs); }
+.paper-about .paper-missing { display: grid; gap: 12px; justify-items: start; }
+/* Key points | Deep research, the note lengths, and External research (its tables scroll inside their own frame). */
+.paper-about .about-pane[hidden], .paper-about .external-research[hidden], .paper-about .note-length[hidden] { display: none; }
+.paper-about .about-mode, .paper-about .note-length { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-muted); }
+.paper-about .about-mode { margin: 0 0 18px; }
+.paper-about .note-length { margin: 0 0 14px; }
+.paper-about .about-mode-button, .paper-about .note-length-button { min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--type-sm); font-weight: 600; cursor: pointer; }
+.paper-about .note-length-button { min-height: 30px; padding: 0 12px; font-size: var(--type-xs); }
+.paper-about .about-mode-button[aria-pressed="true"], .paper-about .note-length-button[aria-pressed="true"] { background: var(--surface-raised); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+.paper-about .about-mode-button:focus-visible, .paper-about .note-length-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.paper-about .note-body > .paper-keypoints-heading:not(:first-child) { margin-top: 14px; }
+.paper-about .note-generate, .paper-about .research-generate { min-height: 36px; margin-top: 4px; padding: 0 14px; border-radius: var(--radius-pill); font-size: var(--type-sm); }
+.paper-about .variant-missing { margin: 0; color: var(--text-secondary); font-size: var(--type-sm); }
+.paper-about .variant-outdated { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; padding: 8px 12px; border-radius: var(--radius-md); background: var(--surface-muted); color: var(--text-secondary); font-size: var(--type-sm); }
+.paper-about .variant-outdated .note-generate, .paper-about .variant-outdated .research-generate { min-height: 30px; margin: 0; }
+.paper-about .external-research { min-width: 0; margin-bottom: 34px; }
+.paper-about .external-research > .section-label { margin-bottom: 10px; }
+.paper-about .external-research .paper-overview-heading:first-of-type { margin-top: 8px; }
+.paper-about .variant-source { margin: 0 0 8px; color: var(--text-muted); font-size: var(--type-xs); font-style: italic; }
+.paper-about .variant-table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface-raised); }
+.paper-about .variant-table-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.paper-about .variant-table-scroll table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: var(--type-sm); line-height: 1.5; }
+.paper-about .variant-table-scroll th { padding: 8px 12px; border-bottom: 1px solid var(--border); color: var(--text-secondary); font-size: var(--type-xs); font-weight: 650; text-align: left; white-space: nowrap; }
+.paper-about .variant-table-scroll td { padding: 8px 12px; border-top: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+.paper-about .variant-table-scroll tbody tr:first-child td { border-top: 0; }
+.paper-about .variant-table-scroll td:first-child { font-weight: 600; }
+.paper-about .variant-table-scroll .variant-page { width: 1%; white-space: nowrap; }
+.paper-about .background-terms { display: grid; gap: 6px; }
+.paper-about .background-terms details { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-raised); }
+.paper-about .background-terms summary { cursor: pointer; font-size: var(--type-md); font-weight: 600; }
+.paper-about .background-terms p { margin: 6px 0 0; color: var(--text-secondary); font-size: var(--type-sm); line-height: 1.55; }
+.paper-about .caveats { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: var(--type-md); line-height: 1.55; }
+@media (forced-colors: active) {
+  .paper-about .about-mode-button[aria-pressed="true"], .paper-about .note-length-button[aria-pressed="true"] { outline: 2px solid CanvasText; }
+  .paper-about .paper-in-library, .paper-about .paper-keypoints, .paper-about .paper-equation, .paper-about .paper-author-chip, .paper-about .paper-key-figure { border: 1px solid CanvasText; }
+}

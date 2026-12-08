@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The Git dialogs (New project from Git, the editor's Git dialog). Lattice tokens come from theme.scss, which every
+// Writer page loads. ASCII only (shell-scss-ascii).
+.lt-git-dialog {
+  .lt-git-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lt-spacing-2, 4px);
+    margin-bottom: var(--lt-spacing-8, 16px);
+
+    label { margin: 0; font-weight: 700; }
+  }
+
+  .lt-git-heading { margin: var(--lt-spacing-8, 16px) 0 var(--lt-spacing-4, 8px); font-size: 14px; font-weight: 700; }
+  .lt-git-subheading { margin: var(--lt-spacing-4, 8px) 0 var(--lt-spacing-2, 4px); font-weight: 700; }
+  .lt-git-note { margin: 0; color: var(--lt-color-text-secondary, #5f5f5f); font-size: 13px; }
+  .lt-git-status { min-height: 1.4em; margin: var(--lt-spacing-4, 8px) 0 0; }
+  .lt-git-error { margin: var(--lt-spacing-4, 8px) 0 0; color: var(--lt-color-danger, #bc413e); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  .lt-git-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lt-spacing-4, 8px);
+    margin-bottom: var(--lt-spacing-6, 12px);
+  }
+
+  .lt-git-push input { flex: 1 1 220px; min-width: 0; }
+  .lt-git-secret { font-family: var(--lt-font-editor, monospace); font-size: 12px; }
+
+  .lt-git-access {
+    margin-top: var(--lt-spacing-8, 16px);
+    padding-top: var(--lt-spacing-4, 8px);
+    border-top: 1px solid var(--lt-color-line, #d9d9d9);
+  }
+
+  .lt-git-credentials,
+  .lt-git-list {
+    list-style: none;
+    margin: 0 0 var(--lt-spacing-6, 12px);
+    padding: 0;
+    display: grid;
+    gap: var(--lt-spacing-2, 4px);
+  }
+
+  .lt-git-list li { overflow-wrap: anywhere; font-family: var(--lt-font-editor, monospace); font-size: 12px; }
+
+  .lt-git-credential {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lt-spacing-4, 8px);
+    padding: var(--lt-spacing-2, 4px) var(--lt-spacing-4, 8px);
+    border: 1px solid var(--lt-color-line, #d9d9d9);
+    border-radius: var(--lt-radius-control, 6px);
+  }
+
+  .lt-git-credential-text { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+
+  .lt-git-link {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--lt-spacing-2, 4px) var(--lt-spacing-6, 12px);
+    margin: 0 0 var(--lt-spacing-4, 8px);
+
+    dt { font-weight: 700; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+  }
+
+  .lt-git-sync { color: var(--lt-color-text-secondary, #5f5f5f); }
+  .lt-git-confirm { margin-bottom: var(--lt-spacing-6, 12px); }
+  .lt-git-confirm > p:first-child { overflow-wrap: anywhere; }
+  .lt-git-confirm > p:first-child:focus { outline: none; }
+  .lt-git-replace { margin-bottom: var(--lt-spacing-6, 12px); }
+  .lt-git-replace > .lt-git-row, .lt-git-replace > .lt-git-confirm { margin-top: var(--lt-spacing-4, 8px); }
+  .lt-git-replace .lt-git-row .btn { white-space: normal; text-align: left; }
+  .lt-git-more summary { cursor: pointer; font-weight: 700; }
+  .lt-git-result { margin-top: var(--lt-spacing-4, 8px); }
+  .lt-git-result-line { margin: 0 0 var(--lt-spacing-4, 8px); font-weight: 700; }
+
+  // One row per conflicted file: its path (wraps anywhere) and the two sides.
+  .lt-git-list li.lt-git-choice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lt-spacing-2, 4px) var(--lt-spacing-6, 12px);
+    padding: var(--lt-spacing-2, 4px) var(--lt-spacing-4, 8px);
+    border: 1px solid var(--lt-color-line, #d9d9d9);
+    border-radius: var(--lt-radius-control, 6px);
+    font-family: inherit;
+    font-size: 13px;
+  }
+
+  .lt-git-choice-path { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; font-family: var(--lt-font-editor, monospace); font-size: 12px; }
+  .lt-git-choice-sides { display: inline-flex; flex-wrap: wrap; gap: var(--lt-spacing-6, 12px); }
+
+  .lt-git-choice-side {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lt-spacing-2, 4px);
+    margin: 0;
+    font-weight: 400;
+    cursor: pointer;
+  }
+
+  .lt-git-conflict .lt-git-subheading:focus { outline: none; }
+  .lt-git-conflict .lt-git-subheading:focus-visible { outline: 2px solid var(--lt-color-focus, #2f6fdf); outline-offset: 2px; }
+}

@@ -1,0 +1,71 @@
+// LitraLib's neutral action accents; keep upstream warning and error semantics.
+:root:root {
+  --bg-accent-01: #354051;
+  --bg-accent-02: #202938;
+  --bg-accent-03: #eef1f5;
+  --link-web: #354051;
+  --link-web-hover: #202938;
+  --link-web-visited: #354051;
+}
+// SPDX-License-Identifier: AGPL-3.0-only
+.litralib-mobile-nav { display: none; }
+@media (max-width: 760px) {
+  .litralib-mobile-nav {
+    display: flex; flex: 0 0 auto; order: 1; gap: 4px; padding: 6px 10px;
+    border-bottom: 1px solid var(--border-divider, #d5d9e0);
+    background: var(--bg-primary-themed, #fff);
+    button { flex: 1; min-height: 44px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: inherit; font: inherit; }
+    button[aria-pressed='true'] { background: var(--bg-secondary-themed, #eef1f5); border-color: var(--border-divider, #aeb8c8); font-weight: 600; }
+    button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+  }
+  .ide-redesign-body { order: 2; min-height: 0; }
+  .ide-redesign-main { height: 100dvh; }
+  [data-litralib-pane] .ide-redesign-inner > [data-panel-resize-handle-id] { display: none; }
+  [data-litralib-pane='sources'] [data-panel-id^='ide-redesign-sidebar-panel-'] { flex: 1 1 0% !important; min-width: 0 !important; }
+  [data-litralib-pane='sources'] [data-panel-id='ide-redesign-editor-and-pdf-panel'] { display: none; }
+  [data-litralib-pane='editor'] [data-panel-id^='ide-redesign-sidebar-panel-'],
+  [data-litralib-pane='pdf'] [data-panel-id^='ide-redesign-sidebar-panel-'] { display: none; }
+  [data-litralib-pane='editor'] [data-panel-id='ide-redesign-editor-and-pdf-panel'],
+  [data-litralib-pane='pdf'] [data-panel-id='ide-redesign-editor-and-pdf-panel'] { flex: 1 1 0% !important; min-width: 0 !important; }
+  [data-litralib-pane='editor'] [data-panel-id='ide-redesign-editor-panel'],
+  [data-litralib-pane='pdf'] [data-panel-id='ide-redesign-pdf-panel'] { flex: 1 1 0% !important; min-width: 0 !important; }
+  [data-litralib-pane='editor'] [data-panel-id='ide-redesign-pdf-panel'],
+  [data-litralib-pane='pdf'] [data-panel-id='ide-redesign-editor-panel'],
+  [data-litralib-pane] [data-panel-id='ide-redesign-editor-and-pdf-panel'] [data-panel-resize-handle-id] { display: none; }
+  .litralib-panel { padding: 18px; }
+  .litralib-panel header { position: sticky; top: -18px; padding: 12px 0; background: var(--bg-primary-themed, #fff); z-index: 1; }
+  .litralib-panel input:not([type='checkbox']) { font-size: 16px; }
+}
+.ide-redesign-main .ide-rail {
+  --ide-rail-link-active-color: var(--content-primary-themed);
+  --ide-rail-link-active-background: var(--bg-secondary-themed);
+}
+@media (max-width: 760px) {
+  .ide-redesign-main .ide-redesign-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; height: auto; flex-shrink: 0; gap: 0; }
+  .ide-redesign-main .ide-redesign-toolbar-menu { grid-column: 1 / -1; height: 40px; gap: 8px; }
+  .ide-redesign-main .ide-redesign-toolbar-project-dropdown { min-width: 0; max-width: 100%; }
+  .ide-redesign-main .ide-redesign-toolbar-actions-wrapper { min-height: 40px; padding-left: 4px; }
+  .ide-redesign-main .ide-redesign-toolbar-project-dropdown-toggle { max-width: 100%; }
+  .ide-redesign-main .toolbar-editor { overflow-x: auto; scrollbar-width: thin; min-height: 40px; height: auto; }
+  .ide-redesign-main .ol-cm-toolbar-wrapper { overflow-x: auto; scrollbar-width: thin; }
+}
+
+@media (max-width: 760px) {
+  // History owns both its file-tree portal and its diff/timeline. Keep all three
+  // native components reachable instead of treating the open rail as a source tab.
+  [data-litralib-pane='history'] .ide-redesign-inner { flex-direction: column !important; }
+  [data-litralib-pane='history'] [data-panel-id^='ide-redesign-sidebar-panel-'] {
+    flex: 0 0 140px !important; width: 100%; min-width: 0 !important; min-height: 0;
+    border-bottom: 1px solid var(--border-divider, #d5d9e0);
+  }
+  [data-litralib-pane='history'] [data-panel-id='ide-redesign-editor-and-pdf-panel'] {
+    flex: 1 1 0% !important; width: 100%; min-width: 0 !important; min-height: 0;
+  }
+  [data-litralib-pane='history'] .history-react { flex-direction: column; justify-content: start; }
+  [data-litralib-pane='history'] .history-react .doc-panel { min-height: 0; min-width: 0; }
+  [data-litralib-pane='history'] .history-react .change-list {
+    flex: 0 0 42%; width: 100%; min-height: 120px; min-width: 0; box-sizing: border-box;
+    border-top: 1px solid var(--border-divider, #d5d9e0); border-left: 0;
+  }
+  [data-litralib-pane='history'] .history-react .toolbar-container { overflow-x: auto; }
+}

@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "LitraLib Web Capture",
+  "version": "1.2.0",
+  "description": "Capture the current research paper and review it in your private LitraLib website.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": {
+    "default_title": "Add to LitraLib",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/litralib-bookmark-v1-16.png",
+      "32": "icons/litralib-bookmark-v1-32.png",
+      "48": "icons/litralib-bookmark-v1-48.png",
+      "128": "icons/litralib-bookmark-v1-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/litralib-bookmark-v1-16.png",
+    "32": "icons/litralib-bookmark-v1-32.png",
+    "48": "icons/litralib-bookmark-v1-48.png",
+    "128": "icons/litralib-bookmark-v1-128.png"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  }
+}

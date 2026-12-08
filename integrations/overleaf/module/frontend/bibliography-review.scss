@@ -1,0 +1,34 @@
+.writer-bibliography-review {
+  .modal-body { max-height: 65vh; overflow: auto; overflow-wrap: anywhere; }
+  button { min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+  .modal-header .btn-close { min-width: 44px; }
+  #writer-bibliography-filter { display: block; width: 100%; min-height: 44px; padding: 8px; margin-bottom: 16px; border: 1px solid currentColor; border-radius: 5px; color: inherit; background: transparent; }
+  .writer-bibliography-coverage { margin: 12px 0; }
+  .writer-bibliography-coverage summary { cursor: pointer; padding: 10px 0; }
+  .writer-bibliography-limit { border-left: 3px solid currentColor; padding-left: 10px; }
+  .writer-bibliography-entries { padding-left: 24px; }
+  .writer-bibliography-entries > li { padding: 12px 0; border-top: 1px solid #8885; }
+  .writer-bibliography-entries h3 { font-size: 16px; margin: 0 0 6px; }
+  .writer-bibliography-entries li p { margin: 6px 0; }
+  .writer-bibliography-pages { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .modal-footer { display: flex; flex-wrap: wrap; gap: 8px; }
+  :focus-visible { outline-offset: 2px; }
+}
+.writer-bibliography-review {
+  .writer-audit-controls { margin: 16px 0; padding: 14px; border: 1px solid #8886; border-radius: 8px; }
+  .writer-audit-controls h3 { font-size: 17px; margin: 0 0 8px; }
+  .writer-audit-consent, .writer-audit-select { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 8px 0; cursor: pointer; }
+  .writer-audit-consent input, .writer-audit-select input { flex: 0 0 auto; width: 20px; height: 20px; accent-color: #556bd8; }
+  .writer-audit-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .writer-audit-result { margin: 12px 0; padding: 12px; border-left: 3px solid #6b7fbd; background: #7688ba0c; }
+  .writer-audit-preview { margin: 10px 0; }
+  .writer-audit-preview summary { cursor: pointer; padding: 10px 0; }
+  .writer-audit-preview h4 { font-size: 14px; margin-top: 12px; }
+  .writer-audit-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; padding: 10px; border: 1px solid #8885; border-radius: 5px; color: inherit; }
+  .writer-audit-limits, .writer-audit-sources { font-size: 13px; }
+  @media (max-width: 600px) { .writer-audit-controls { padding: 10px; } .writer-audit-actions > button { flex: 1 1 160px; } }
+}
+.writer-bibliography-review {
+  .writer-online-panel > summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 600; }
+  .writer-audit-lookup { font-size: 13px; }
+}

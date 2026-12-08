@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LitraLib Web Capture</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main>
+      <header><img src="icons/litralib-bookmark-v1-48.png" alt="" /><div><strong>LitraLib</strong><span>Web Capture</span></div></header>
+      <section id="preview" class="preview" aria-live="polite">
+        <p class="eyebrow">1 · CAPTURE THIS PAPER</p>
+        <h1 id="paper-title">Reading paper metadata…</h1>
+        <p id="paper-meta" class="paper-meta"></p>
+        <p id="paper-url" class="paper-url"></p>
+      </section>
+      <p class="destination">2 · Review in <strong id="server-name">your library</strong></p>
+      <p id="status" class="status" role="status"></p>
+      <button id="retry-button" type="button" hidden>Read this tab again</button>
+      <button id="add-button" class="primary" type="button" disabled>Review in LitraLib</button>
+      <div class="footer"><button id="open-button" type="button">Open library</button><button id="settings-button" type="button">Server settings</button></div>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

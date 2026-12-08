@@ -1,0 +1,14 @@
+.math-expression { max-width:100%; }
+.math-expression img { max-width:100%; vertical-align:middle; }
+.math-inline { display:inline-block; vertical-align:middle; max-width:100%; }
+.math-inline img { max-height:1.8em; width:auto; }
+.pi-equation-symbols .math-inline img { max-height:1.25em; }
+.math-display { display:block; overflow-x:auto; padding:12px 0; margin:8px 0; text-align:center; }
+.math-display img { height:auto; min-height:1.2em; }
+.math-expression code { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.9em; }
+:root:is([data-theme="dark"], [data-theme="dim"]) .math-expression img { filter:invert(1); }
+.pi-equation { padding:14px 0; border-top:1px solid var(--border); }
+.pi-equation h5 { margin:0 0 8px; font-size:14px; }
+.pi-equation-symbols { padding-left:20px; font-size:12px; line-height:1.7; }
+.pi-equation-source { font-size:11px; color:var(--text-muted); }
+.pi-equation-walkthrough { padding-left:22px; font-size:13px; line-height:1.8; }

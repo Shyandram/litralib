@@ -1,0 +1,89 @@
+{
+  "repository": "https://github.com/leo1oel/lattice",
+  "commit": "c8c19080c177c28439e1dc810c6e5201ad2fb431",
+  "license": "Apache-2.0",
+  "notices": "../LICENSE and ../NOTICE; original first-party parsers with explicit recorded localization, export, boundary/cache and whitespace adaptations",
+  "files": {
+    "latex-symbols.ts": {
+      "upstreamPath": "src/editor/latex/latex-symbols.ts",
+      "sourceSha256": "034a9a0740944ee61bebff10cbcf78ea417a1a50c63439dc58df7f70da8358ff",
+      "sha256": "034a9a0740944ee61bebff10cbcf78ea417a1a50c63439dc58df7f70da8358ff",
+      "adaptations": []
+    },
+    "latex-text.ts": {
+      "upstreamPath": "src/editor/latex/latex-text.ts",
+      "sourceSha256": "07a362d942b2de40411b904b29984ac7caabc340bfb9a1abf2270f5e5cb71de0",
+      "sha256": "301b89353dec5512b4f36b5d98e946671229b3018def634b6802899241be90f4",
+      "adaptations": [
+        [
+          "import { msg } from \"@lingui/core/macro\";\nimport type { MessageDescriptor } from \"@lingui/core\";\nimport { i18n } from \"../../i18n\";",
+          "import { msg, i18n, type MessageDescriptor } from \"./localization\";"
+        ],
+        [
+          "\"../../lib/escape-regexp\"",
+          "\"./escape-regexp\""
+        ],
+        [
+          "  return macros;\n}\n\n",
+          "  return macros;\n}\n"
+        ],
+        [
+          "from \"./localization\"",
+          "from \"./localization.ts\""
+        ],
+        [
+          "from \"./escape-regexp\"",
+          "from \"./escape-regexp.ts\""
+        ]
+      ]
+    },
+    "escape-regexp.ts": {
+      "upstreamPath": "src/lib/escape-regexp.ts",
+      "sourceSha256": "01eb16223b59e9705646c1428faf712b29ec46d35c784103d8231abe651c58ea",
+      "sha256": "01eb16223b59e9705646c1428faf712b29ec46d35c784103d8231abe651c58ea",
+      "adaptations": []
+    },
+    "bib-format.ts": {
+      "upstreamPath": "src/papers/bib-format.ts",
+      "sourceSha256": "cdbced35eb3d6c8d2476f02bc412075ceda086911a4989459bca9b327cde4970",
+      "sha256": "7bb2a86dccf21a37c6894af80ed2abf0c91127c88a40804f338715c9731fa5de",
+      "adaptations": [
+        [
+          "import { msg } from \"@lingui/core/macro\";\nimport { i18n } from \"../i18n\";",
+          "import { msg, i18n } from \"./localization\";"
+        ],
+        [
+          "function findEntryEnd(",
+          "export function findEntryEnd("
+        ]
+      ]
+    },
+    "latex-visible-source.ts": {
+      "upstreamPath": "src/editor/latex/latex-visible-source.ts",
+      "sourceSha256": "d36894c3686c7d708216ba755d3990511a64d9b16fb523077dac39830c4b27e1",
+      "sha256": "13e31ba169c67a4d76c34ef7e7bb1aece7596700a13126ebf54e959fa4fc229e",
+      "adaptations": [
+        [
+          "/* eslint-disable lingui/no-unlocalized-strings",
+          "import { indexedGroupEnd, nextSourceBrace } from \"../../source-group-boundaries\";\n\n/* eslint-disable lingui/no-unlocalized-strings"
+        ],
+        [
+          "export function groupEnd(text: string, at: number, open = \"{\", close = \"}\"): number | null {\n  if (text[at] !== open) return null;\n  let braces = 0;\n  for (let index = at + 1; index < text.length; index++) {\n    const inert = skipInert(text, index);\n    if (inert !== index) {\n      index = inert - 1;\n      continue;\n    }\n    const char = text[index];\n    if (char === close && braces === 0) return index + 1;\n    if (char === \"{\") braces++;\n    else if (char === \"}\") {\n      // A stray `}` inside `[…]` closes the group that holds the brackets.\n      if (braces === 0) return null;\n      braces--;\n    }\n  }\n  return null;\n}",
+          "export function groupEnd(text: string, at: number, open = \"{\", close = \"}\"): number | null {\n  return indexedGroupEnd(text, at, open, close);\n}"
+        ],
+        [
+          "const body = text.indexOf(\"{\", target[1]);",
+          "const body = nextSourceBrace(text, target[1]);"
+        ],
+        [
+          "const RECENT_LIMIT = 32;",
+          "const RECENT_LIMIT = 0;"
+        ],
+        [
+          "from \"../../source-group-boundaries\"",
+          "from \"../../source-group-boundaries.ts\""
+        ]
+      ]
+    }
+  }
+}

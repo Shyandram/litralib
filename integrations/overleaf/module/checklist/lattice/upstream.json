@@ -1,0 +1,58 @@
+{
+  "repository": "https://github.com/leo1oel/lattice",
+  "commit": "c8c19080c177c28439e1dc810c6e5201ad2fb431",
+  "license": "Apache-2.0",
+  "notices": "../../frontend/lattice/LICENSE and NOTICE",
+  "files": {
+    "deadline-time.mjs": {
+      "upstreamPath": "src/project/deadline-time.ts",
+      "sourceSha256": "6f07782a5dddc9c0e5dc80f661444e806a662535bc1e0a6a3358f089a4643484",
+      "sha256": "a846952db0ff4584544b0ffdc19a5f1978fbef5dfbb25483e041245c6098aeb2",
+      "adaptations": [
+        [
+          "replace",
+          "import type { ProjectDeadline } from \"../app-types\";\n",
+          ""
+        ]
+      ],
+      "finalTransform": "node:module.stripTypeScriptTypes (erase only; generated at development time, no runtime TypeScript); trim line-end whitespace and final blank lines"
+    },
+    "submission-item-state.mjs": {
+      "upstreamPath": "src/project/submission-item-state.ts",
+      "sourceSha256": "08e7668026b0ca0998e3b7c3415158343185b15f4403a5e1d58101372b1354d9",
+      "sha256": "fac102e52e190b22e0ec3bafd0b71dda96570cce8356f27b1c255af7b3ac3178",
+      "adaptations": [
+        [
+          "truncateAt",
+          1225
+        ],
+        [
+          "replace",
+          "import { useEffect, useState } from \"react\";\n",
+          ""
+        ],
+        [
+          "replace",
+          "import { invoke } from \"@tauri-apps/api/core\";\n",
+          ""
+        ],
+        [
+          "replaceAll",
+          "confirmedMtimeMs",
+          "confirmedRevision"
+        ],
+        [
+          "replaceAll",
+          "mtimeMs",
+          "revision"
+        ],
+        [
+          "replace",
+          "import type { SubmissionItem } from \"../app-types\";\n",
+          ""
+        ]
+      ],
+      "finalTransform": "node:module.stripTypeScriptTypes (erase only; generated at development time, no runtime TypeScript); trim line-end whitespace and final blank lines"
+    }
+  }
+}

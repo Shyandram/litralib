@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LitraLib Web Capture settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">LITRALIB WEB CAPTURE</p>
+      <h1>Server settings</h1>
+      <p>Choose the private LitraLib website that receives captured papers.</p>
+      <form id="options-form">
+        <label>LitraLib server URL<input id="server-url" type="url" required placeholder="https://paperlib.acmlab.cc" /></label>
+        <small>HTTPS is required except for localhost development. Passwords and session cookies are never stored by this extension.</small>
+        <button type="submit">Save server</button>
+        <output id="status" role="status"></output>
+      </form>
+    </main>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

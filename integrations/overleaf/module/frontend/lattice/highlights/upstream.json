@@ -1,0 +1,105 @@
+{
+  "repository": "https://github.com/leo1oel/lattice",
+  "commit": "c8c19080c177c28439e1dc810c6e5201ad2fb431",
+  "license": "Apache-2.0",
+  "notices": "../LICENSE and ../NOTICE",
+  "files": {
+    "latex-highlights.ts": {
+      "upstreamPath": "src/editor/latex/latex-highlights.ts",
+      "sourceSha256": "94ebec78886f90632c1d4c8070c55e21f6df562e7066fefe26a3d495f61ceb81",
+      "sha256": "d1261e0729e70d606e7f085c3221a2949aaf015b253deb044ef78993148ed6bf",
+      "adaptations": [
+        [
+          "import type { TextEdit } from \"./latex-edits\";",
+          "import type { TextEdit } from \"./latex-edits\";\nimport { indexedGroupEnd } from \"../../source-group-boundaries\";"
+        ],
+        [
+          "function groupEnd(text: string, open: number): number {\n  let depth = 0;\n  for (let index = open; index < text.length; index += 1) {\n    const char = text[index];\n    if (char === \"\\\\\") index += 1;\n    else if (char === \"{\") depth += 1;\n    else if (char === \"}\" && --depth === 0) return index + 1;\n  }\n  return -1;\n}\n",
+          "function groupEnd(text: string, open: number): number {\n  return indexedGroupEnd(text, open) ?? -1;\n}\n"
+        ],
+        [
+          "export function latexHighlights(text: string): LatexHighlight[] {",
+          "export function latexHighlights(text: string, limit = 2001): LatexHighlight[] {"
+        ],
+        [
+          "    if (highlight) found.push(highlight);",
+          "    if (highlight) found.push(highlight);\n    if (found.length >= limit) break;"
+        ],
+        [
+          "const REACH = 4000;",
+          "const REACH = 8192;"
+        ],
+        [
+          "const close = text.indexOf(\"]\", index);",
+          "const relative = text.slice(index,index+66).indexOf(\"]\");\n      const close = relative < 0 ? -1 : index + relative;"
+        ],
+        [
+          "if (specEnd < 0) return null;",
+          "if (specEnd < 0 || specEnd-index > 258) return null;"
+        ]
+      ]
+    },
+    "latex-edits.ts": {
+      "upstreamPath": "src/editor/latex/latex-edits.ts",
+      "sourceSha256": "7bc8e342f468d0a310387438a63f3805c81fc9d906d461b01e142205a1c1bae2",
+      "sha256": "7bc8e342f468d0a310387438a63f3805c81fc9d906d461b01e142205a1c1bae2",
+      "adaptations": []
+    },
+    "latex-protected.ts": {
+      "upstreamPath": "src/editor/latex/latex-protected.ts",
+      "sourceSha256": "407f8fad9a16cff2e9e0fdd67c7ab5db9b4f6650392695b1661c341cbd57c5c6",
+      "sha256": "407f8fad9a16cff2e9e0fdd67c7ab5db9b4f6650392695b1661c341cbd57c5c6",
+      "adaptations": []
+    },
+    "highlighters.ts": {
+      "upstreamPath": "src/editor/latex/highlighters.ts",
+      "sourceSha256": "b4db7d81db2403645157f0932b290ff427cf0f8fe7fc7acfe15f0b7d1c2fccd9",
+      "sha256": "358287d58c84c38ec199ec4eecfdf216ae3914c18638ebed192be79e01ee8649",
+      "adaptations": [
+        [
+          "import { msg } from \"@lingui/core/macro\";\nimport { useLingui } from \"@lingui/react/macro\";\nimport type { MessageDescriptor } from \"@lingui/core\";\nimport { persistSetting } from \"../../settings/app-settings\";",
+          "import {msg,i18n,type MessageDescriptor} from \"../context/localization\";\nimport {persistSetting,readHighlightSetting,highlightPreferenceScope} from \"../../highlight-preference-native\";\nconst useLingui=()=>({i18n});"
+        ],
+        [
+          "{ hex: \"#CFEFC6\", name: msg`Green`, meaning: msg`Keep`, key: \"2\" }",
+          "{ hex: \"#EEE5D7\", name: msg`Sand`, meaning: msg`Keep`, key: \"2\" }"
+        ],
+        [
+          "const raw = localStorage.getItem(key);",
+          "const raw = readHighlightSetting(key);"
+        ],
+        [
+          "const snapshot = () => prefs ??= load();",
+          "let scope: string | null | undefined;\nconst snapshot = () => { const current=highlightPreferenceScope(); if(current!==scope){scope=current;prefs=null} return prefs ??= load(); };"
+        ]
+      ]
+    },
+    "latex-highlight-paint.ts": {
+      "upstreamPath": "src/editor/latex/latex-highlight-paint.ts",
+      "sourceSha256": "149314857480d4180f2e2768779eb9bba4a4014a88c3970c4c6d34144b2148fc",
+      "sha256": "a245018351d4100bc61de9347767fa021bb1fa91928b5035eeb9194af639d4eb",
+      "adaptations": [
+        [
+          "import { latexHighlights } from \"./latex-highlights\";",
+          "import { latexHighlights } from \"./latex-highlights\";\nimport {highlightFrame} from \"../../highlight-edit\";\nimport {readsDarkOn} from \"./highlighters\";"
+        ],
+        [
+          "const MARGIN = 2000;",
+          "const MARGIN = 8192;"
+        ],
+        [
+          "  constructor(readonly hex: string) {\n    super();\n  }",
+          "  readonly hex: string;\n  constructor(hex: string) {\n    super(); this.hex=hex;\n  }"
+        ],
+        [
+          "latexHighlights(view.state.sliceDoc(from, to))",
+          "latexHighlights(highlightFrame(view).scan.visible.slice(from,to))"
+        ],
+        [
+          "class: \"cm-hl-paint\", attributes:",
+          "class: readsDarkOn(hex) ? \"cm-hl-paint\" : \"cm-hl-paint cm-hl-low-contrast\", attributes:"
+        ]
+      ]
+    }
+  }
+}

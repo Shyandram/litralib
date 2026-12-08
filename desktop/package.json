@@ -1,0 +1,19 @@
+{
+  "name": "litralib-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node tests/reader.browser.mjs",
+    "test:native": "node tests/native.browser.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "electron": "44.9.0"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "repository": "https://github.com/leo1oel/lattice",
+  "commit": "c8c19080c177c28439e1dc810c6e5201ad2fb431",
+  "license": "Apache-2.0",
+  "files": {
+    "latex-heading-title.ts": {
+      "upstreamPath": "src/editor/latex/latex-heading-title.ts",
+      "sha256": "95c09dbb8d6999c7eddd72d346558b92bf63fdbf54a9f2850aa832d09153b944",
+      "modified": false
+    },
+    "latex-visible-source.ts": {
+      "upstreamPath": "src/editor/latex/latex-visible-source.ts",
+      "sha256": "d36894c3686c7d708216ba755d3990511a64d9b16fb523077dac39830c4b27e1",
+      "modified": false
+    },
+    "LICENSE": {
+      "upstreamPath": "LICENSE",
+      "sha256": "7a9364906449d6fb1f65e168f1d6210ad624afa2078d2f978231750ffcc033b3",
+      "modified": false
+    },
+    "NOTICE": {
+      "upstreamPath": "NOTICE",
+      "sha256": "87c899f8e109753a82059645bca8b334451a9aad29e36bda954a18e74a2073d4",
+      "modified": false
+    }
+  }
+}

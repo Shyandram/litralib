@@ -1,0 +1,20 @@
+/* Settings → Reading */
+#reading-settings { display: grid; gap: 14px; min-width: 0; max-width: 65ch; }
+#reading-settings label { display: grid; gap: 6px; font-weight: 600; }
+#reading-settings label small { font-weight: 400; color: var(--text-secondary); }
+#reading-settings p { margin: 0; }
+#reading-settings .memory-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#reading-settings .memory-head h4 { margin: 0; font-size: calc(13px + var(--font-size-offset)); }
+#reading-settings .memory-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+#reading-settings .memory-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); min-width: 0; }
+#reading-settings .memory-text { min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
+#reading-settings .memory-actions { display: inline-flex; flex: 0 0 auto; gap: 6px; }
+#reading-settings .memory-editing { flex-wrap: wrap; }
+#reading-settings .memory-edit-input { flex: 1 1 200px; min-width: 0; }
+#reading-settings .memory-add { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#reading-settings .memory-add input { flex: 1 1 200px; min-width: 0; }
+#reading-settings .memory-counter { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  #reading-settings .memory-item { flex-direction: column; align-items: stretch; }
+  #reading-settings .memory-actions { justify-content: flex-end; }
+}

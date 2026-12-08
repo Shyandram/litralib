@@ -1,0 +1,22 @@
+% Synthetic offline examples. These are not real metadata for the numerical IDs.
+% Keep pubstate=preprint on the first entry; the second deliberately conflicts.
+% Both should finish without arXiv or Crossref network requests.
+
+@misc{KeepDeclaredPreprint,
+  title = {Synthetic explicitly retained preprint},
+  author = {Example Writer},
+  year = {2024},
+  eprint = {2401.12345v2},
+  archiveprefix = {arXiv},
+  pubstate = {preprint},
+  note = {Private demonstration note stays unchanged},
+}
+
+@misc{ConflictingArxivIdentity,
+  title = {Synthetic contradictory identity},
+  author = {Example Writer},
+  year = {2024},
+  eprint = {2401.12345v2},
+  archiveprefix = {arXiv},
+  url = {https://arxiv.org/abs/2401.54321v2},
+}

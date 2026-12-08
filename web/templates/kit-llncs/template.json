@@ -1,0 +1,2 @@
+{ "id": "kit-llncs", "name": "Springer LNCS proceedings (llncs)", "venue": "Springer LNCS", "version": "2.26", "description": "Springer's llncs class and splncs04 bibliography style, with a short starter document added by LitraLib.", "main": "main.tex", "compiler": "pdflatex",
+  "license": { "name": "CC BY 4.0", "file": "README.md", "source": "https://ctan.org/pkg/llncs", "checked": "2026-11-10" } }

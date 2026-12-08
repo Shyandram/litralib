@@ -1,0 +1,30 @@
+% Synthetic examples for Writer's local bibliography check.
+@article{writerAuditMissing,
+  title = {An example <img src=x onerror=window.WRITER_AUDIT_UNSAFE=true> title},
+  year = {bad}
+}
+@misc{writerAuditDuplicate,
+  title = {A duplicate example},
+  doi = {10.1234/WRITER-EXAMPLE}
+}
+@article{writerAuditValid,
+  author = {Example Writer},
+  title = {A complete local example},
+  journaltitle = {Synthetic Journal},
+  date = {2026-11}
+}
+@incollection{writerAuditInherited,
+  crossref = {exampleParent},
+  pages = {1--2}
+}
+@misc{writerAuditExpression,
+  title = {An unevaluated expression example},
+  year = {20} # {26}
+}
+
+% Equivalent repeated names are advisory findings, never silently removed.
+@misc{writerAuditRepeated,
+  title = {A repeated-author example},
+  author = {Alice Smith and Smith, Alice},
+  year = {2024},
+}

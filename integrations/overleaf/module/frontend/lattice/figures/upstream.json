@@ -1,0 +1,27 @@
+{
+  "repository": "https://github.com/leo1oel/lattice",
+  "commit": "c8c19080c177c28439e1dc810c6e5201ad2fb431",
+  "license": "Apache-2.0",
+  "upstreamPath": "src/project/figure-inventory.ts",
+  "notices": "../LICENSE and ../NOTICE",
+  "sourceSha256": "11fa571d3e1b776ba0ef37db86be692abaa5abfb2db2ea5789b57efd595b44ff",
+  "sha256": "66fc3ba64f1e312513b265142c39617dd53772a2af0661a03faa67289dd55542",
+  "adaptations": [
+    [
+      "import { t } from \"@lingui/core/macro\";",
+      "const t = (parts: TemplateStringsArray) => parts.join(\"\");"
+    ],
+    [
+      "\"../editor/latex/latex-text\"",
+      "\"../context/latex-text\""
+    ],
+    [
+      "\"../editor/latex/latex-symbols\"",
+      "\"../context/latex-symbols\""
+    ],
+    [
+      "const lineAt = (text: string, at: number) => text.slice(0, at).split(\"\\n\").length;",
+      "const lineIndexes = new Map<string, number[]>();\n  const lineAt = (text: string, at: number) => {\n    let starts = lineIndexes.get(text);\n    if (!starts) { starts = [0]; for (let pos = text.indexOf(\"\\n\"); pos >= 0; pos = text.indexOf(\"\\n\", pos + 1)) starts.push(pos + 1); lineIndexes.set(text, starts); }\n    let low = 0, high = starts.length;\n    while (low + 1 < high) { const mid = (low + high) >>> 1; if (starts[mid] <= at) low = mid; else high = mid; }\n    return low + 1;\n  };"
+    ]
+  ]
+}

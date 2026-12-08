@@ -1,0 +1,219 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+.litralib-panel {
+  height: 100%; overflow-y: auto; padding: 16px; color: inherit;
+  button:not(:disabled) { cursor: pointer; }
+  button:hover:not(:disabled) { background: var(--bg-secondary-themed, #eef1f5); }
+  a { color: var(--link-ui); }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  h2 { font-size: 18px; margin: 0; } h3 { font-size: 16px; }
+  form { display: grid; gap: 8px; margin: 16px 0; }
+  button, input:not([type='checkbox']) { min-height: 40px; border: 1px solid var(--border-divider, #d5d9e0); border-radius: 8px; padding: 8px; color: inherit; background: transparent; }
+  input:not([type='checkbox']) { width: 100%; min-width: 0; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button[aria-pressed='true'] { outline: 2px solid currentColor; outline-offset: -3px; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  p { line-height: 1.6; overflow-wrap: anywhere; }
+  .litralib-hint { font-size: 12px; }
+  .litralib-status { min-height: 22px; margin: 12px 0; }
+  .litralib-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .litralib-results { list-style: none; padding: 0; margin: 16px 0; }
+  .litralib-results li { padding: 14px 0; border-bottom: 1px solid var(--border-divider, #d5d9e0); overflow-wrap: anywhere; }
+  .litralib-results label { font-weight: normal; }
+  .litralib-results a { display: inline-block; margin: 8px 0; }
+  pre { max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; padding: 12px; background: transparent; color: inherit; border: 1px solid currentColor; }
+  .litralib-references { margin: 8px 0 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border-divider, #d5d9e0); }
+  h4 { font-size: 14px; margin: 16px 0 8px; }
+  .litralib-plan { display: grid; gap: 8px; margin: 12px 0; padding: 12px; border: 1px solid var(--border-divider, #d5d9e0); border-radius: 8px; }
+  .litralib-plan ul, .litralib-links { list-style: none; padding: 0; margin: 0; }
+  .litralib-plan li, .litralib-links li { padding: 10px 0; border-bottom: 1px solid var(--border-divider, #d5d9e0); overflow-wrap: anywhere; }
+  .litralib-plan li button { margin-left: 8px; }
+  .litralib-link { border: 0 !important; padding: 0 4px !important; min-height: 0 !important; text-decoration: underline; color: var(--link-ui) !important; }
+  .litralib-state { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+  .litralib-state-changed, .litralib-state-missing, .litralib-state-duplicate, .litralib-state-conflict, .litralib-state-gone { font-weight: 600; }
+  // The project's references (Papers panel): title first, then byline, key and state.
+  .litralib-refs-head { display: flex; align-items: baseline; gap: 8px; h3 { margin: 0; } }
+  .litralib-count { font-size: 12px; opacity: .7; }
+  .litralib-refs-head + .litralib-hint { margin: 4px 0 0; opacity: .8; }
+  .litralib-filter { margin: 4px 0 8px; }
+  .litralib-refs li { display: grid; gap: 4px; padding: 10px 0; }
+  .litralib-ref-title { font-weight: 600; line-height: 1.4; }
+  .litralib-ref-byline { margin: 0; font-size: 12px; opacity: .8; line-height: 1.4; }
+  .litralib-ref-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; code { font-size: 12px; } }
+  .litralib-cited { opacity: .75; }
+  .litralib-state-uncited, .litralib-state-unlinked { border-style: dashed; opacity: .8; }
+  .litralib-refs .litralib-actions button, .litralib-refs .litralib-actions a { min-height: 32px; padding: 4px 8px; font-size: 12px; }
+  .litralib-add { margin-top: 16px; padding-top: 4px; border-top: 1px solid var(--border-divider, #d5d9e0); h4 { margin-bottom: 0; } }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+  th, td { text-align: left; vertical-align: top; padding: 4px; border-bottom: 1px solid var(--border-divider, #d5d9e0); overflow-wrap: anywhere; }
+  details { margin: 12px 0; } summary { cursor: pointer; min-height: 32px; }
+  .litralib-quotes { list-style: none; padding: 0; margin: 8px 0; }
+  .litralib-quotes li { padding: 8px 0; border-top: 1px solid var(--border-divider, #d5d9e0); }
+  .litralib-quotes blockquote { margin: 0 0 4px; padding-left: 10px; border-left: 3px solid var(--border-divider, #d5d9e0); overflow-wrap: anywhere; }
+  .litralib-check { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; min-height: 0 !important; }
+  .litralib-check input { min-height: 0 !important; margin-top: 3px; }
+  .litralib-check em { overflow-wrap: anywhere; }
+  .litralib-map-sections select { width: 100%; max-width: 100%; min-height: 36px; }
+  .litralib-notes section + section { border-top: 1px solid var(--border-divider, #d5d9e0); padding-top: 8px; }
+  .litralib-notes h5 { margin: 0 0 6px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .litralib-notes ul ul { padding-left: 18px; margin: 4px 0; }
+  .litralib-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .litralib-compare h5 { margin: 0 0 4px; font-size: 13px; }
+  .litralib-pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+  .litralib-argument { display: grid; gap: 8px; margin: 8px 0 12px; min-width: 0; }
+  .litralib-argument h5 { margin: 8px 0 2px; font-size: 13px; }
+  .litralib-coverage { margin: 0; font-weight: 600; }
+  .litralib-here { padding: 10px 12px; border: 1px solid var(--border-divider, #d5d9e0); border-radius: 8px; }
+  .litralib-here h5 { margin-top: 0; }
+  .litralib-here-title { margin: 0 0 4px; overflow-wrap: anywhere; }
+  .litralib-points { list-style: none; padding: 0; margin: 0; }
+  .litralib-points li { padding: 8px 0; border-top: 1px solid var(--border-divider, #d5d9e0); overflow-wrap: anywhere; }
+  .litralib-points li:first-child { border-top: 0; }
+  .litralib-points .litralib-pre { font-size: 12px; opacity: .85; max-height: 9em; overflow: auto; }
+  .litralib-points .litralib-hint { margin: 2px 0; }
+  .litralib-points .litralib-actions { margin-top: 4px; }
+  .litralib-points .litralib-actions button { min-height: 32px; padding: 4px 8px; font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .litralib-point-type { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+  .litralib-storyline > summary { cursor: pointer; font-weight: 600; }
+  @media (max-width: 760px) { button, .litralib-link, summary, .litralib-check, .litralib-map-sections select { min-height: 44px !important; } summary { box-sizing: border-box; padding-block: 11px; } }
+}
+// The paper's places in the Lattice shell (Argument, Review): the same panel look, with their own lists.
+.litralib-place { height: 100%; overflow: auto; }
+.litralib-review-rows { list-style: none; margin: 8px 0 0; padding: 0; }
+.litralib-review-rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-divider, #d5d9e0); }
+.litralib-review-rows li > div { display: grid; gap: 2px; min-width: 0; }
+.litralib-review-state { font-size: 12px; opacity: .8; }
+.litralib-review-rows button { flex: none; }
+@media (max-width: 760px) { .litralib-review-rows button, .litralib-place button { min-height: 44px; } }
+.litralib-welcome { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--border-divider, #d5d9e0); border-radius: 10px; }
+.litralib-welcome h3 { margin: 0 0 6px; font-size: 15px; }
+.litralib-welcome ul { margin: 0 0 10px; padding-left: 18px; }
+.litralib-welcome li { line-height: 1.5; }
+
+
+// ---- The Lattice look for the paper's places (Sources, Argument, Review) ---------------------------------------
+// Inside the Lattice shell the panels use the shell's own tokens: quiet filled buttons, soft state chips, cards
+// instead of ruled lists, small section labels. The stock shell keeps the plain look above.
+.lt-window .litralib-panel {
+  padding: var(--lt-spacing-6) var(--lt-spacing-6) var(--lt-spacing-8);
+  color: var(--lt-color-text);
+  font-size: var(--lt-text-body);
+  line-height: var(--lt-leading-body);
+
+  p { margin: 0 0 var(--lt-spacing-3); line-height: var(--lt-leading-body); }
+  a { color: var(--lt-color-text-secondary); text-decoration: none; font-size: var(--lt-text-caption); }
+  a:hover { color: var(--lt-color-text); text-decoration: underline; }
+  header { margin-bottom: var(--lt-spacing-4); }
+  header h2 { font-family: var(--lt-font-display); font-size: var(--lt-text-title); font-weight: var(--lt-font-weight-regular); }
+
+  // Section labels: small, quiet, with the count as a chip.
+  h3, h4, h5 {
+    margin: var(--lt-spacing-8) 0 var(--lt-spacing-3);
+    color: var(--lt-color-text-secondary);
+    font-size: var(--lt-text-micro);
+    font-weight: var(--lt-font-weight-semibold);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .litralib-refs-head { align-items: center; h3 { margin: 0; } }
+  .litralib-count { padding: 0 var(--lt-spacing-3); border-radius: 999px; background: var(--lt-color-hover); color: var(--lt-color-text-secondary); font-size: var(--lt-text-micro); line-height: var(--lt-leading-caption); opacity: 1; font-variant-numeric: tabular-nums; }
+  .litralib-hint { color: var(--lt-color-text-secondary); font-size: var(--lt-text-caption); line-height: var(--lt-leading-subtitle); opacity: 1; }
+  .litralib-status { min-height: 0; margin: var(--lt-spacing-3) 0; color: var(--lt-color-text-secondary); font-size: var(--lt-text-caption); &:empty { display: none; } }
+
+  // Buttons: quiet and filled; the one that commits a form is the dark one.
+  button {
+    min-height: var(--lt-spacing-control-compact);
+    padding: 0 var(--lt-spacing-5);
+    border: 0;
+    border-radius: var(--lt-radius-control);
+    background: var(--lt-color-accent-soft);
+    color: var(--lt-color-text);
+    font-size: var(--lt-text-body-compact);
+    font-weight: var(--lt-font-weight-medium);
+    transition: background var(--lt-motion-fast, 120ms), color var(--lt-motion-fast, 120ms);
+  }
+  button:hover:not(:disabled) { background: var(--lt-color-tinted); }
+  button:active:not(:disabled) { background: var(--lt-color-tinted-hover); }
+  button:disabled { background: var(--lt-color-disabled-surface); color: var(--lt-color-disabled-ink); opacity: 1; }
+  button[type='submit'], .litralib-draft { background: var(--lt-color-accent); color: var(--lt-color-accent-contrast); }
+  button[type='submit']:hover:not(:disabled), .litralib-draft:hover:not(:disabled) { background: var(--lt-color-primary-hover); }
+  button[type='submit']:disabled, .litralib-draft:disabled { background: var(--lt-color-disabled-surface); color: var(--lt-color-disabled-ink); }
+  button[aria-pressed='true'], button[aria-expanded='true'] { outline: 0; background: var(--lt-color-tinted-hover); }
+  .litralib-link { background: transparent !important; color: var(--lt-color-text-secondary) !important; text-decoration: none; font-weight: var(--lt-font-weight-regular); }
+  .litralib-link:hover:not(:disabled) { color: var(--lt-color-text) !important; text-decoration: underline; }
+  :focus-visible { outline: var(--lt-spacing-focus-ring) solid var(--lt-color-focus); outline-offset: 1px; }
+
+  // Fields.
+  label { color: var(--lt-color-text-secondary); font-size: var(--lt-text-caption); font-weight: var(--lt-font-weight-medium); }
+  input:not([type='checkbox']), select, textarea {
+    min-height: var(--lt-spacing-control-default);
+    padding: 0 var(--lt-spacing-5);
+    border: 1px solid var(--lt-color-field-border);
+    border-radius: var(--lt-radius-control);
+    background: var(--lt-color-input);
+    color: var(--lt-color-text);
+    font-size: var(--lt-text-body);
+  }
+  textarea { padding: var(--lt-spacing-3) var(--lt-spacing-5); }
+  input:hover, select:hover, textarea:hover { border-color: var(--lt-color-field-border-hover); }
+  input:focus-visible, select:focus-visible, textarea:focus-visible { outline: var(--lt-spacing-focus-ring) solid var(--lt-color-focus); outline-offset: -1px; border-color: transparent; }
+  form { gap: var(--lt-spacing-3); margin: var(--lt-spacing-4) 0; }
+  .litralib-filter { margin: var(--lt-spacing-3) 0 var(--lt-spacing-4); }
+
+  // Lists become cards.
+  .litralib-references { margin: 0 0 var(--lt-spacing-6); padding-bottom: 0; border-bottom: 0; }
+  .litralib-links, .litralib-results, .litralib-quotes, .litralib-points { display: grid; gap: var(--lt-spacing-4); margin: var(--lt-spacing-3) 0; }
+  .litralib-links > li, .litralib-results > li, .litralib-quotes > li, .litralib-plan li, .litralib-refs li {
+    padding: var(--lt-spacing-5) var(--lt-spacing-6);
+    border: 0;
+    border-radius: var(--lt-radius-panel);
+    background: var(--lt-color-raised);
+    box-shadow: 0 0 0 1px var(--lt-color-line);
+  }
+  .litralib-links > li:hover, .litralib-results > li:hover { box-shadow: 0 0 0 1px var(--lt-color-line-strong); }
+  .litralib-points > li { padding: var(--lt-spacing-4) 0; border-top: 1px solid var(--lt-color-line); }
+  .litralib-points > li:first-child { border-top: 0; }
+  .litralib-ref-title { font-size: var(--lt-text-body); font-weight: var(--lt-font-weight-semibold); line-height: var(--lt-leading-subtitle); }
+  .litralib-ref-byline { color: var(--lt-color-text-secondary); opacity: 1; }
+  .litralib-ref-meta code, code { padding: 1px var(--lt-spacing-2); border-radius: var(--lt-radius-compact); background: var(--lt-color-hover); color: var(--lt-color-text-secondary); font-family: var(--lt-font-editor); font-size: var(--lt-text-micro); }
+  .litralib-cited { color: var(--lt-color-text-secondary); opacity: 1; }
+  .litralib-actions { gap: var(--lt-spacing-3); margin-top: var(--lt-spacing-2); }
+  .litralib-refs .litralib-actions button, .litralib-points .litralib-actions button { min-height: var(--lt-spacing-control-compact); padding: 0 var(--lt-spacing-4); font-size: var(--lt-text-caption); }
+  .litralib-results a { margin: 0; }
+
+  // State chips: a soft ground that says what kind of state it is, never colour alone (the words stay).
+  .litralib-state { padding: 1px var(--lt-spacing-4); border: 0; border-radius: 999px; background: var(--lt-color-hover); color: var(--lt-color-text-secondary); font-size: var(--lt-text-micro); font-weight: var(--lt-font-weight-medium); line-height: var(--lt-leading-caption); opacity: 1; }
+  .litralib-state-current, .litralib-state-same { background: var(--lt-color-success-soft); color: var(--lt-color-success); }
+  .litralib-state-changed, .litralib-state-outdated, .litralib-state-unknown { background: var(--lt-color-warning-soft); color: var(--lt-color-warning); }
+  .litralib-state-missing, .litralib-state-duplicate, .litralib-state-conflict, .litralib-state-gone, .litralib-state-unavailable { background: var(--lt-color-danger-soft); color: var(--lt-color-danger); }
+  .litralib-state-uncited, .litralib-state-unlinked { border: 0; opacity: 1; }
+  .litralib-point-type { color: var(--lt-color-text-secondary); opacity: 1; }
+
+  // Grouped content.
+  .litralib-plan, .litralib-here { padding: var(--lt-spacing-6); border: 0; border-radius: var(--lt-radius-panel); background: var(--lt-color-accent-soft); }
+  .litralib-plan li { background: var(--lt-color-raised); }
+  .litralib-add { margin-top: var(--lt-spacing-8); padding-top: 0; border-top: 0; }
+  .litralib-coverage { font-size: var(--lt-text-body); font-weight: var(--lt-font-weight-semibold); }
+  .litralib-quotes blockquote { padding-left: var(--lt-spacing-5); border-left: 2px solid var(--lt-color-line-strong); color: var(--lt-color-text); font-family: var(--lt-font-display); font-size: var(--lt-text-typeset); line-height: var(--lt-leading-typeset); }
+  pre, .litralib-entry { border: 0; border-radius: var(--lt-radius-control); background: var(--lt-color-hover); font-family: var(--lt-font-editor); font-size: var(--lt-text-micro); }
+  table { font-size: var(--lt-text-caption); }
+  th { color: var(--lt-color-text-secondary); font-weight: var(--lt-font-weight-medium); }
+  th, td { padding: var(--lt-spacing-3) var(--lt-spacing-2); border-bottom: 1px solid var(--lt-color-line); }
+  details { margin: var(--lt-spacing-6) 0; }
+  summary { display: flex; align-items: center; min-height: var(--lt-spacing-control-default); padding: 0 var(--lt-spacing-4); border-radius: var(--lt-radius-control); color: var(--lt-color-text-secondary); font-size: var(--lt-text-caption); font-weight: var(--lt-font-weight-medium); }
+  summary:hover { background: var(--lt-color-hover); color: var(--lt-color-text); }
+  .litralib-notes section + section { border-top: 1px solid var(--lt-color-line); }
+}
+
+// Review: one card per check, the state under its name.
+.lt-window .litralib-review-rows { display: grid; gap: var(--lt-spacing-4); margin-top: var(--lt-spacing-5); }
+.lt-window .litralib-review-rows li { padding: var(--lt-spacing-5) var(--lt-spacing-6); border: 0; border-radius: var(--lt-radius-panel); background: var(--lt-color-raised); box-shadow: 0 0 0 1px var(--lt-color-line); }
+.lt-window .litralib-review-rows strong { font-size: var(--lt-text-body); font-weight: var(--lt-font-weight-semibold); }
+.lt-window .litralib-review-state { color: var(--lt-color-text-secondary); font-size: var(--lt-text-caption); opacity: 1; }
+
+// The welcome: a tinted card with the display face for its heading.
+.lt-window .litralib-welcome { margin: 0 0 var(--lt-spacing-8); padding: var(--lt-spacing-6) var(--lt-spacing-8); border: 0; border-radius: var(--lt-radius-panel); background: var(--lt-color-accent-soft); }
+.lt-window .litralib-panel .litralib-welcome h3 { margin: 0 0 var(--lt-spacing-3); color: var(--lt-color-text); font-family: var(--lt-font-display); font-size: var(--lt-text-title); font-weight: var(--lt-font-weight-regular); letter-spacing: 0; text-transform: none; }
+.lt-window .litralib-welcome ul { margin: 0 0 var(--lt-spacing-5); padding: 0; list-style: none; display: grid; gap: var(--lt-spacing-2); }
+.lt-window .litralib-welcome li { color: var(--lt-color-text-secondary); font-size: var(--lt-text-caption); line-height: var(--lt-leading-subtitle); strong { color: var(--lt-color-text); } }
+.lt-window .litralib-panel .litralib-welcome button { background: var(--lt-color-accent); color: var(--lt-color-accent-contrast); }
+.lt-window .litralib-panel .litralib-welcome button:hover { background: var(--lt-color-primary-hover); }

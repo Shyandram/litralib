@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Paper Reader</title>
+    <link rel="stylesheet" href="./vendor/pdf_viewer.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="/motion.css?v=2" />
+    <link rel="stylesheet" href="./shared/evidence-review.css" />
+  </head>
+  <body>
+    <header class="appbar">
+      <a class="brand" href="/" aria-label="Paper Reader home"
+        ><span class="brand-mark">P<span>r</span></span
+        ><span>Paper Reader<small>A space for close reading</small></span></a
+      >
+      <div class="file-heading" id="file-heading" hidden>
+        <span id="filename"></span
+        ><small id="save-state">Saved in this browser</small>
+      </div>
+      <button id="references-open" type="button">References</button
+      ><button id="research-open" type="button">Research</button
+      ><button id="sync-settings" type="button">Annotation sync</button
+      ><button id="open" class="primary">Open PDF <span>↗</span></button
+      ><input id="file" type="file" accept="application/pdf,.pdf" hidden />
+    </header>
+    <main id="welcome">
+      <section class="welcome-intro">
+        <p class="eyebrow">YOUR READING WORKSPACE</p>
+        <h1>Stay with<br />the paper.</h1>
+        <p class="intro">
+          Read with a question. Keep the original evidence.<br />Build an answer
+          you can trace back to the paper.
+        </p>
+        <button id="choose" class="primary large">
+          Open a paper <span>＋</span>
+        </button>
+        <p class="privacy">
+          PDFs stay on your device. Notes are saved in this browser.<br />Optional
+          annotation sync. No PDF uploads.
+        </p>
+      </section>
+      <section class="welcome-library">
+        <div class="section-heading">
+          <h2>Continue reading</h2>
+          <span id="recent-count">Your papers</span>
+        </div>
+        <div id="recent"></div>
+        <div
+          id="dropzone"
+          tabindex="0"
+          role="button"
+          aria-label="Choose or drop a PDF"
+        >
+          <span class="drop-icon">↧</span><strong>Drop a PDF here</strong
+          ><span>or click to browse · up to 64 MB</span>
+        </div>
+        <p class="storage-note">
+          Browser storage is device-specific and can be cleared. Export
+          important notes to keep a copy.
+        </p>
+      </section>
+    </main>
+    <section id="workspace" hidden aria-label="PDF reading workspace">
+      <div class="toolbar">
+        <div class="tool-group">
+          <button
+            id="contents"
+            aria-label="Toggle contents"
+            aria-expanded="false"
+          >
+            ☰ <span>Contents</span></button
+          ><button
+            id="find-toggle"
+            aria-label="Find in paper"
+            aria-expanded="false"
+          >
+            ⌕ <span>Find</span>
+          </button>
+        </div>
+        <div class="tool-group pagination">
+          <button id="previous" aria-label="Previous page">‹</button
+          ><label
+            ><span class="sr-only">Page number</span
+            ><input id="page" type="number" min="1" value="1" /></label
+          ><span id="pages">/ 0</span
+          ><button id="next" aria-label="Next page">›</button
+          ><span class="divider"></span
+          ><label
+            ><span class="sr-only">Zoom</span
+            ><select id="zoom">
+              <option value="page-width">Fit width</option>
+              <option value="page-fit">Fit page</option>
+              <option value="1">100%</option>
+              <option value="1.25">125%</option>
+              <option value="1.5">150%</option>
+              <option value="2">200%</option>
+            </select></label
+          >
+        </div>
+        <div class="tool-group">
+          <button
+            id="focus"
+            aria-label="Toggle focus reading"
+            aria-pressed="false"
+          >
+            ⛶ <span>Focus</span></button
+          ><button
+            id="notes-toggle"
+            aria-label="Toggle notes"
+            aria-expanded="false"
+          >
+            ✎ <span>Notes</span
+            ><span id="note-count" class="badge">0</span></button
+          ><button id="close" aria-label="Return to papers">×</button>
+        </div>
+      </div>
+      <div id="reading-question" hidden>
+        <span>Reading for <strong id="reading-question-title"></strong></span
+        ><button id="reading-question-open" type="button">
+          Review evidence
+        </button>
+      </div>
+      <form id="find" hidden>
+        <input
+          id="query"
+          type="search"
+          placeholder="Find a phrase in this paper"
+          aria-label="Search document"
+        /><span id="matches" role="status"></span
+        ><button id="find-previous" type="button" aria-label="Previous match">
+          ↑</button
+        ><button type="submit" aria-label="Next match">↓</button
+        ><button id="find-close" type="button" aria-label="Close search">
+          ×
+        </button>
+      </form>
+      <div class="reading-layout">
+        <aside id="outline-panel" hidden aria-label="Document contents">
+          <div class="panel-heading">
+            <h2>Contents</h2>
+            <button id="outline-close" aria-label="Close contents">×</button>
+          </div>
+          <nav id="outline"></nav>
+        </aside>
+        <div id="document-area">
+          <div id="viewer-container" tabindex="0" aria-label="PDF pages">
+            <div id="viewer" class="pdfViewer"></div>
+          </div>
+          <div id="loading" role="status" hidden>Opening your paper…</div>
+        </div>
+        <aside id="notes-panel" hidden aria-label="Paper notes">
+          <div class="panel-heading">
+            <h2>Notes & highlights</h2>
+            <button id="notes-close" aria-label="Close notes">×</button>
+          </div>
+          <p class="panel-intro">
+            Select a passage to highlight it, or leave a note on the current
+            page.
+          </p>
+          <div class="note-tools">
+            <button id="add-note">＋ Page note</button
+            ><button id="export">Export</button>
+          </div>
+          <div id="note-list"></div>
+        </aside>
+      </div>
+      <footer class="statusbar">
+        <span id="reading-status">Ready to read</span
+        ><span>Ctrl/⌘ F to find · G to go to a page</span>
+      </footer>
+    </section>
+    <div id="selection-tools" hidden>
+      <label
+        ><span class="sr-only">Annotation style</span
+        ><select id="mark-style">
+          <option value="highlight">Highlight</option>
+          <option value="underline">Underline</option>
+          <option value="strikeout">Strike through</option>
+        </select></label
+      ><label
+        ><span class="sr-only">Annotation color</span
+        ><select id="mark-color">
+          <option value="yellow">Yellow</option>
+          <option value="green">Green</option>
+          <option value="blue">Blue</option>
+          <option value="pink">Pink</option>
+          <option value="purple">Purple</option>
+          <option value="orange">Orange</option>
+        </select></label
+      ><button id="highlight">Highlight</button
+      ><button id="comment">Comment</button
+      ><button id="selection-research" class="primary">Add to question</button
+      ><button id="selection-reference">Look up citation</button>
+    </div>
+    <dialog id="note-dialog">
+      <form id="note-form">
+        <p class="eyebrow">YOUR THOUGHTS</p>
+        <h2 id="note-title">Page note</h2>
+        <blockquote id="note-quote" hidden></blockquote>
+        <label for="note-text">Note</label
+        ><textarea
+          id="note-text"
+          rows="5"
+          maxlength="4000"
+          placeholder="What is worth coming back to?"
+        ></textarea
+        ><label for="note-style" id="note-style-label">Mark style</label
+        ><select id="note-style">
+          <option value="highlight">Highlight</option>
+          <option value="underline">Underline</option>
+          <option value="strikeout">Strike through</option>
+          <option value="note">Page note</option></select
+        ><label for="note-color">Color</label
+        ><select id="note-color">
+          <option value="yellow">Yellow</option>
+          <option value="green">Green</option>
+          <option value="blue">Blue</option>
+          <option value="pink">Pink</option>
+          <option value="purple">Purple</option>
+          <option value="orange">Orange</option>
+        </select>
+        <div class="dialog-actions">
+          <button id="note-cancel" type="button">Cancel</button
+          ><button class="primary" type="submit">Save note</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="sync-dialog">
+      <form id="sync-form">
+        <p class="eyebrow">ANNOTATION SYNC</p>
+        <h2>Keep your marks connected.</h2>
+        <p>
+          PDFs stay on your device. Sync sends a document fingerprint, selected
+          passages, note text, colors and positions to this server.
+        </p>
+        <p id="sync-status" role="status">
+          Sync is off. Notes are saved in this browser.
+        </p>
+        <label for="sync-key">Existing sync key (optional)</label
+        ><input
+          id="sync-key"
+          type="password"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Leave empty to create a private workspace"
+        />
+        <p class="storage-note">
+          The key gives access to your annotations. Download it after enabling
+          sync to connect another browser. You must open the same PDF there.
+        </p>
+        <div id="sync-conflict" hidden>
+          <p>
+            Both this browser and the server have changed. Choose which version
+            to keep for this paper; neither will be overwritten automatically.
+          </p>
+          <button id="sync-use-server" type="button">
+            Use server annotations</button
+          ><button id="sync-use-local" type="button">
+            Keep browser annotations
+          </button>
+        </div>
+        <div class="dialog-actions">
+          <button id="sync-disconnect" type="button">Disconnect</button
+          ><button id="sync-download" type="button" disabled>
+            Download key</button
+          ><button id="sync-enable" type="submit" class="primary">
+            Enable sync</button
+          ><button id="sync-close" type="button">Close</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="research-dialog">
+      <div class="research-heading">
+        <div>
+          <p class="eyebrow">READ → EVIDENCE → QUESTION</p>
+          <h2>Research workspace</h2>
+        </div>
+        <button id="research-close" aria-label="Close research workspace">
+          ×
+        </button>
+      </div>
+      <fieldset id="research-controls">
+        <legend class="sr-only">Research question actions</legend>
+        <p class="panel-intro">
+          Captured passages, paper labels and research notes are saved in your
+          private sync workspace. PDF files stay on this device.
+        </p>
+        <p id="research-status" role="status">
+          Only passages you choose are included.
+        </p>
+        <button id="research-connect" type="button">
+          Enable annotation sync</button
+        ><label for="research-select">Saved research questions</label
+        ><select id="research-select">
+          <option value="">Choose a saved question</option>
+        </select>
+        <details id="research-create-section" open>
+          <summary>Start another question</summary>
+          <div class="research-create">
+            <label for="research-new-question">Start a question</label
+            ><input
+              id="research-new-question"
+              maxlength="800"
+              placeholder="What do these papers tell us about…?"
+            /><button id="research-create" type="button">
+              Create question
+            </button>
+          </div>
+        </details>
+        <section id="research-empty" class="research-empty">
+          <h3>One question. A trail back to the papers.</h3>
+          <p>
+            1. Choose a question above.<br />2. Select a passage in the PDF and
+            choose Add to question.<br />3. Assess the evidence, then write your
+            answer.
+          </p>
+        </section>
+        <section id="research-pending" hidden>
+          <h3>Capture selected passage</h3>
+          <blockquote id="research-pending-quote"></blockquote>
+          <label for="research-concepts"
+            >Shared concepts (optional, comma-separated)</label
+          ><input
+            id="research-concepts"
+            placeholder="e.g. attention, visual recognition"
+          /><button id="research-capture" type="button">
+            Capture as evidence
+          </button>
+        </section>
+        <section id="research-current" hidden>
+          <div class="research-title-row">
+            <h3 id="research-title"></h3>
+            <span id="research-saved">Saved</span>
+          </div>
+          <div id="research-review"></div>
+          <div
+            class="research-stage-tabs"
+            role="tablist"
+            aria-label="Research steps"
+          >
+            <button
+              id="research-tab-gather"
+              type="button"
+              role="tab"
+              aria-controls="research-stage-gather"
+            >
+              1 · Gather
+            </button>
+            <button
+              id="research-tab-assess"
+              type="button"
+              role="tab"
+              aria-controls="research-stage-assess"
+            >
+              2 · Assess
+            </button>
+            <button
+              id="research-tab-write"
+              type="button"
+              role="tab"
+              aria-controls="research-stage-write"
+            >
+              3 · Write
+            </button>
+          </div>
+          <section
+            id="research-stage-gather"
+            role="tabpanel"
+            aria-labelledby="research-tab-gather"
+          >
+            <p class="panel-intro">
+              Find connections in the passages you captured. To add evidence,
+              return to the PDF and choose Add to question.
+            </p>
+            <button id="research-find" type="button">
+              Find relevant passages
+            </button>
+            <div id="research-results"></div>
+          </section>
+          <section
+            id="research-stage-assess"
+            role="tabpanel"
+            aria-labelledby="research-tab-assess"
+          >
+            <div class="research-actions">
+              <button id="research-refresh" type="button">
+                Refresh sources</button
+              ><label class="sr-only" for="research-filter"
+                >Filter saved evidence</label
+              ><select id="research-filter">
+                <option value="all">All saved evidence</option>
+                <option value="unresolved">Unassessed · current</option>
+                <option value="supports">Supports · current</option>
+                <option value="challenges">Challenges · current</option>
+                <option value="context">Context · current</option>
+                <option value="changed">Changed or unavailable sources</option>
+              </select>
+            </div>
+            <h3>Saved evidence</h3>
+            <p class="panel-intro">
+              Assessments are yours. Colors and marking styles do not imply
+              support or disagreement.
+            </p>
+            <div id="research-evidence"></div>
+            <p id="research-filter-empty" class="empty-panel" hidden>
+              No passages match this view. Try All saved evidence or capture
+              more sources.
+            </p>
+          </section>
+          <section
+            id="research-stage-write"
+            role="tabpanel"
+            aria-labelledby="research-tab-write"
+          >
+            <label for="research-answer">My working answer</label
+            ><textarea
+              id="research-answer"
+              rows="5"
+              maxlength="8000"
+              placeholder="Write your interpretation and use Cite in answer to retain source references."
+            ></textarea>
+            <div
+              id="research-citations"
+              class="research-actions"
+              aria-label="Working answer sources"
+            ></div>
+            <label for="research-next">Next steps</label
+            ><textarea id="research-next" rows="2" maxlength="4000"></textarea>
+          </section>
+          <div class="research-save-row">
+            <button id="research-export" type="button">Export brief</button
+            ><button id="research-save" type="button" class="primary">
+              Save research
+            </button>
+          </div>
+          <p class="storage-note">
+            Your interpretations stay separate from the original quotes. This
+            workspace uses saved passages; it does not generate AI answers.
+          </p>
+        </section>
+      </fieldset>
+    </dialog>
+    <dialog id="references-dialog">
+      <div class="research-heading">
+        <div>
+          <p class="eyebrow">FOLLOW THE SOURCES</p>
+          <h2>References</h2>
+        </div>
+        <button id="references-close" aria-label="Close references">×</button>
+      </div>
+      <p class="panel-intro">
+        PDF links and reference text are read on your device. Online lookup
+        sends only the citation text or DOI you choose.
+      </p>
+      <p id="references-status" role="status"></p>
+      <div class="references-grid">
+        <section>
+          <h3>In this paper</h3>
+          <button id="references-scan" type="button">
+            Read PDF references
+          </button>
+          <div id="references-list"></div>
+        </section>
+        <section>
+          <label for="reference-query">Citation text, title or DOI</label
+          ><textarea
+            id="reference-query"
+            rows="5"
+            maxlength="2000"
+            placeholder="Choose a reference, or paste a title / DOI."
+          ></textarea>
+          <div id="reference-links" class="research-actions"></div>
+          <button id="reference-lookup" type="button" class="primary">
+            Check Crossref
+          </button>
+          <p id="reference-match-status" role="status"></p>
+          <div id="reference-results"></div>
+        </section>
+      </div>
+    </dialog>
+    <div id="sync-indicator" role="status">Local notes</div>
+    <div id="notice" role="status" hidden></div>
+    <script type="module" src="./app.mjs"></script>
+  </body>
+</html>

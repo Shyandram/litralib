@@ -1,0 +1,27 @@
+{
+  "repository": "https://github.com/leo1oel/lattice",
+  "commit": "c8c19080c177c28439e1dc810c6e5201ad2fb431",
+  "license": "Apache-2.0",
+  "notices": "../LICENSE and ../NOTICE",
+  "originalPath": "src-tauri/src/citation_audit/scan.rs",
+  "files": {
+    "upstream-scan.rs": "2d7e41a3de1c79b3fda7e1719232c03c251940b00878dff039d6cfdd2bf8e8a5",
+    "local-validation.ts": "288f8a31126a7e41de19357ca5f62b537df73fe7c80e7bd5970915c0cb955401",
+    "author-names.ts": "389bb3ba968db80fbad2f778dc712bcfe0541e5b5d2cb15a2d9caf37700a16bf",
+    "inline-references.ts": "fedd3ba8f99e2449b3008b1c0ffd572e0e8ded2a0b37fa7f6646c95e45ef163f",
+    "upstream-inline.rs": "9a9cdfeb8de86d894f077c21236421eee6ce1e559d0a7439b1c388f5f0a47610",
+    "upstream-identity.rs": "def21ca9cc919d4bae61e49312bcc74169717996115c896865309c6288067ca2"
+  },
+  "adaptations": [
+    "TypeScript port of supported types, required-field alternatives and local_validation subset; original Rust is retained as provenance, not executed.",
+    "Native authorized source index replaces desktop filesystem reads. Bounded field reader distinguishes literals from unresolved expressions. Partial fields suppress absence/venue conclusions.",
+    "Unlike the original first-present inheritance lookup, any nonempty crossref/xref/xdata suppresses absence-dependent required and venue findings.",
+    "DOI/title duplicate grouping is implemented in the native adapter, with conservative literal identity checks; it does not resolve TeX macros or verify publications.",
+    "Unlike the original delimiter-literal test, a year containing an unresolved TeX macro is not declared invalid.",
+    "Shared author-names.ts extracts the genuine existing identity.rs port for both native metadata and browser findings. Comma/given-name order, known accents and protected organizations are retained; unknown commands and unresolved expressions do not yield conclusive repeated-author findings.",
+    "inline-references.ts ports inline.rs read_item/segments/author_list/details_venue/plain into a bounded read-only source reader. Native source visibility additionally ignores definitions/literal commands/environments while preserving exact offsets, optional labels and source navigation. Filesystem root-document enumeration is replaced by available authorized editable .tex snapshots; include/root execution order is not evaluated.",
+    "Inline prose remains immutable. Inline selection now uses this same reader on the server; bounded Crossref online comparisons support ordered abbreviated-author prefixes and manual differences. Additional arXiv/Anthology/publisher/proceedings refinement is still incomplete.",
+    "Explicit .ts import specifiers allow this same source reader and visibility graph to run under pinned Node24 native type stripping as well as the browser bundle; no divergent server parser or runtime transpiler is used.",
+    "Explicit arXiv versions in inline prose are preserved in the parsed arxiv/eprint fields for exact official-record lookup. Official abs/pdf/html links and arXiv DOI forms are supported; identity conflicts remain manual rather than silently requesting a different version."
+  ]
+}

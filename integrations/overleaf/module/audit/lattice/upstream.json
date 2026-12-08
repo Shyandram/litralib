@@ -1,0 +1,51 @@
+{
+  "repository": "https://github.com/leo1oel/lattice",
+  "commit": "c8c19080c177c28439e1dc810c6e5201ad2fb431",
+  "license": "Apache-2.0",
+  "notices": "../../frontend/lattice/LICENSE and ../../frontend/lattice/NOTICE",
+  "originalPath": "src-tauri/src/citation_health.rs",
+  "files": {
+    "citation-health.rs": "645983b871ac8c13bc8a7f492bbbaef6feac0202b72865fd6d316264c2268e30",
+    "health.mjs": "321485a5a3b059024007022ff7127b61c60af1ca165a1fe0354b354b20e34f97",
+    "bib-entry.mjs": "b6442c97d4c66a55a2b4874f46a472e1b9cb2746055180805750c07e3f33a565",
+    "bib-format.ts.source": "cdbced35eb3d6c8d2476f02bc412075ceda086911a4989459bca9b327cde4970",
+    "identity.rs": "def21ca9cc919d4bae61e49312bcc74169717996115c896865309c6288067ca2",
+    "proposal.rs": "af4d3e7c9e6d12f32cbded5f91f00c1ef83ebf3888feea2b2292ac8b1fd8cf75",
+    "check.rs": "281826dd6d6f7d3bffb98458ea9b3af5a974bedcaf736feaab91052a3bfbc80f",
+    "bibtex.rs": "0c5201c6ca02f7e1eb9ccc99814a9cd5a4a7787b9336a61dc8a55c09ad345247",
+    "../identity.mjs": "7aec6b3392d5ad81d4108513829b4f891ef0271d79ac721419ee8ad3d7182bd8",
+    "../proposal.mjs": "6d257d2ea856a2092bbf0a5ab83466eb9c6d8bec659b8b4f2afdfa1224727cfd",
+    "../../frontend/lattice/audit/author-names.ts": "389bb3ba968db80fbad2f778dc712bcfe0541e5b5d2cb15a2d9caf37700a16bf",
+    "../inline-comparison.mjs": "18c4c4d5b36cfc3617f42e0f774dc30c177bcc33999dc448474672085a65d3bf",
+    "../../frontend/lattice/audit/upstream-inline.rs": "9a9cdfeb8de86d894f077c21236421eee6ce1e559d0a7439b1c388f5f0a47610",
+    "arxiv-citation.rs": "d087561e72f32d5d86ec2f3d3aa69f12c78fd13b367f27c99e09be270f5148b8",
+    "arxiv-ids.rs": "0bd5044a43a976a2f9fd981444a646639a544b8f9f6ae7b9c48a90a7405a28d8",
+    "../arxiv-identity.mjs": "27abf9f3f39c7bac60a9721229489604831b87c1cd2a511108e59d92790a2830",
+    "../arxiv-record.mjs": "1e05a3ad7c3ff2bd9e0364c84f1dab752f3870f6f2bd86fa41e2ea32440206ab"
+  },
+  "adaptations": [
+    "JavaScript port of exact-DOI update selection, severity/classification and 24h stale/cache-retention semantics; retained original Rust is provenance, not executed.",
+    "Hosted lookup transport, distributed provider queue, permission-checked report persistence and cancellation replace desktop filesystem cache/network threads and are implemented separately. This pure module performs no network or disk I/O.",
+    "Notice links use normalized fixed-origin DOI resolver URLs rather than arbitrary remote URL values. Strings, record counts and update lists are bounded; malformed responses fail safely and pagination/record truncation marks limited coverage.",
+    "Identity uses bounded normalized DOI with ASCII case folding; unknown or missing notices are never represented as a healthy/publication verification verdict. Cache failure preserves prior notices with their original checked time and explicit stale state.",
+    "bib-entry.mjs copies only findEntryEnd from original src/papers/bib-format.ts, adds export and strips TypeScript types; the complete source is retained as bib-format.ts.source.",
+    "identity.mjs and proposal.mjs port citation_audit identity/ordered-author/accent/short-name/year/type/venue and reviewed allowed-field semantics. Corporate protected authors remain grouped; unresolved identity macros are conservative candidates. Native surgical value edits retain untouched source/comments instead of rebuilding every field; BibLaTeX date/journaltitle aliases update in place and external literal text is escaped.",
+    "Native engine.mjs follows check.rs DOI/title/preprint dispatch and preserves explicit pubstate=preprint; it calls bounded Crossref JSON directly instead of the desktop bibcite command. Crossref publication matching requires exact normalized title/full ordered authors and identifier/year/type/venue guards. Semantic Scholar/DBLP/OpenAlex, arXiv title search and authoritative publisher/proceedings refinement remain explicit coverage gaps. Exact arXiv records now follow the official-record flow recorded below.",
+    "proposal.mjs also ports mixed-case word protection, conservative repeated-author/corporate-name cleanup, annual TMLR/ICLR year-volume removal, obsolete-venue/primaryclass/howpublished removal and malformed article-with-booktitle correction. Surgical span edits retain local comments and untouched field expressions; separate localRepair proposals never import rejected remote metadata.",
+    "DOI fields added from metadata use a normalized bare DOI; safe display URLs use only the fixed DOI resolver. Common escaped literal TeX punctuation/accents normalize for identity and are serialized once. Unknown identity commands remain non-applicable. Non-applicable candidates are capped at16KiB and explicitly flagged if truncated.",
+    "Cached notice retention in engine.mjs requires the same normalized DOI; a new publication DOI cannot inherit notices belonging to an older/different identifier. No absent/unknown notice is a positive publication-validity verdict.",
+    "Author/accent normalization is now a single shared pure TypeScript port used by metadata identity and local repeated-author findings. Native preparation copies that same file into the document-updater shared dependencies; no independent diverging browser matcher is maintained.",
+    "inline-comparison.mjs ports original inline.rs names_agree/person/people/differences/venue_matches for read-only Crossref comparison. Ordered family-name/initial prefixes require valid people and explicit truncation for omitted authors; malformed/null identities fail closed. Native identity DOI/year/type guards still apply. Absent pages/publisher/DOI are not proposed prose edits, and no after/localRepair is returned.",
+    "arxiv-identity.mjs and arxiv-record.mjs port papers/ids.rs explicit identity and papers/citation.rs official-record verification/preprint rendering. Hosted transport uses official Atom with the existing native xml2js dependency instead of desktop HTML. IDs/versions and all source identifiers must agree; unsafe URLs, unresolved eprint expressions, invalid months/versions, conflicting source IDs, ambiguous fields/namespaces and unbounded XML fail closed. Publisher DOI and journal text remain author-supplied hints outside the preprint BibTeX. check.rs independent-publication verification is enforced against both the original entry and full official arXiv record before any proposed merge. Inline abbreviated authors remain read-only and cannot bypass the full official author list."
+  ],
+  "originalPaths": {
+    "citation-health.rs": "src-tauri/src/citation_health.rs",
+    "identity.rs": "src-tauri/src/citation_audit/identity.rs",
+    "proposal.rs": "src-tauri/src/citation_audit/proposal.rs",
+    "check.rs": "src-tauri/src/citation_audit/check.rs",
+    "bibtex.rs": "src-tauri/src/citation_audit/bibtex.rs",
+    "bib-format.ts.source": "src/papers/bib-format.ts",
+    "arxiv-citation.rs": "src-tauri/src/papers/citation.rs",
+    "arxiv-ids.rs": "src-tauri/src/papers/ids.rs"
+  }
+}

@@ -1,0 +1,2 @@
+{ "id": "kit-nolicense", "name": "No License", "venue": "DEMO", "version": "2026", "description": "A demo kit for tests.", "main": "main.tex", "compiler": "pdflatex",
+  "license": { "name": "Demo License", "file": "LICENSE", "source": "https://example.org/demo-kit", "checked": "2026-11-10" } }

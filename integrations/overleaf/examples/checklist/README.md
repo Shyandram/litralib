@@ -1,0 +1,9 @@
+# Shared submission materials and AoE deadlines
+
+Upload main.tex into a native Writer project. Open Submission checklist from the source toolbar. Add Coauthor source approval, edit the material, link main.tex and choose Awaiting review. Save it, review the source, then choose Confirm material. The sign-off uses the native file identity, version and content. After editing the source, refresh the checklist: the item asks for a new confirmation. A settings save does not renew it.
+
+Open Budgets and AoE deadline to save targets and a conference date/time in fixed UTC−12. For example, 2028-02-29 23:59 AoE is 2028-03-01 11:59 UTC. Refresh or reopen after a concurrent-save conflict or uncertain save outcome; do not resubmit blindly. Collaborators share the checklist. Reader access can inspect and open linked sources; writer access is required to change it.
+
+This checkpoint supports native indexed TeX/Bib text sources and unlinked manual requirements. Binary/PDF links, saved templates and requirement-read dates are pending. Automatic word/body-page/build/unused-symbol/figure/anonymity/font checks remain unmeasured here. Saved budgets and confirmed manual requirements do not establish submission readiness. The source manuscript itself is unchanged by checklist actions. No provider/model call is used.
+
+Native recoverable project deletion keeps checklist and private audit metadata available for undelete. Final native expiration removes those rows through the integration's internal projectExpired hook; there is no public cleanup endpoint. In the Codex18320 fixture only, project-metadata-expiry-native.mjs demonstrates actual active/soft-delete/undelete/final-expire behavior with fresh synthetic projects. Production backup and restore acceptance belongs to the later approved deployment.

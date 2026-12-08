@@ -1,0 +1,57 @@
+.project-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-bottom: 1rem; }
+.project-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.project-columns:has(#project-tree:not([hidden])) { grid-template-columns: minmax(12rem, 1fr) minmax(0, 4fr); }
+.project-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.project-breadcrumb button { background: transparent; border: 0; color: var(--text-secondary); cursor: pointer; overflow-wrap: anywhere; }
+.project-topic-head { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: .65rem; }
+.project-topic-head h1 { margin: .4rem 0; font-size: 1.75rem; line-height: 1.3; overflow-wrap: anywhere; }
+.project-topic-head p { white-space: pre-wrap; }
+.project-check { display: inline-flex; align-items: center; gap: .4rem; }
+.project-check input { min-height: 0; }
+#project-tree { border: 1px solid var(--border); border-radius: .75rem; padding: .75rem; height: fit-content; }
+#project-tree ul { padding-inline-start: .8rem; margin: 0; list-style: none; }
+#project-tree > ul { padding: 0; }
+.project-tree-row { display: flex; align-items: center; gap: .15rem; }
+.project-tree-row button { flex: 0 0 auto; }
+.project-tree-row button:last-child { flex: 1 1 auto; min-width: 0; line-height: 1.35; text-align: start; overflow-wrap: anywhere; }
+.project-tree-row [aria-current=true] { background: var(--surface-muted); font-weight: 700; }
+.project-list { list-style: none; padding: 0; margin: 0 0 1rem; }
+.project-list > li { padding: .8rem 0; border-block-end: 1px solid var(--border); overflow-wrap: anywhere; }
+.project-list h2 { margin: 0; font-size: 1.125rem; }
+.project-list p { margin: .4rem 0; }
+.project-areas-list { max-width: 55rem; }
+.project-areas-list summary { cursor: pointer; overflow-wrap: anywhere; }
+.project-area-group > summary { padding-block: .6rem; font-weight: 700; }
+.project-area-group > .project-area { margin-inline-start: .9rem; }
+.project-area { border-block-end: 1px solid var(--border); }
+.project-area > summary { cursor: pointer; padding-block: .85rem; font-weight: 660; }
+.project-area-body { padding-block: .25rem .85rem; }
+.project-area-subtopics, .research-topic-tree { list-style: none; margin: 0; padding-inline-start: .85rem; }
+.project-area-subtopics > li, .research-topic-tree > li { margin-block: .2rem; }
+.project-area-subtopics summary, .research-topic-tree summary { padding-block: .7rem; }
+.project-area-subtopics button, .research-topic-tree a { max-width: 100%; overflow-wrap: anywhere; white-space: normal; text-align: start; }
+.project-area-subtopics [aria-pressed="true"] { border-color: var(--border-strong); background: var(--surface-muted); }
+.project-area-papers a { color: var(--accent-link); overflow-wrap: anywhere; }
+.project-paper-labels { list-style: none; padding: 0; margin: .55rem 0; }
+.project-paper-labels:not([hidden]) { display: flex; flex-wrap: wrap; gap: .3rem .4rem; }
+.project-paper-labels .chip { max-width: 100%; overflow-wrap: anywhere; font-size: .8125rem; }
+.project-label-type { margin-inline-end: .25rem; color: var(--text-muted); }
+.project-list details, .project-view-tools { margin: .7rem 0; }
+.project-list details summary, .project-range summary { cursor: pointer; min-height: 44px; padding-block: .6rem; }
+.project-list .settings-form { margin-block: .4rem 1rem; }
+.project-range label { display: grid; margin-block: .55rem; gap: .25rem; }
+.project-range input[type=number] { width: 7rem; }
+.project-summary-counts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.project-results-form { display: grid; gap: .65rem; max-width: 44rem; }
+.project-results-form fieldset { border: 1px solid var(--border); border-radius: .5rem; }
+.project-results-form fieldset .project-controls { margin: 0; }
+.project-compare { max-width: 40rem; }
+.project-comparison { max-width: 100%; overflow-x: auto; }
+.project-comparison table { width: 100%; border-collapse: collapse; }
+.project-comparison :is(th, td) { padding: .65rem; border-bottom: 1px solid var(--border); text-align: start; min-width: 8rem; white-space: pre-line; vertical-align: top; }
+.project-comparison thead th { background: var(--surface-muted); }
+.project-search-input { width: 100%; }
+@media (max-width: 720px) {
+  .project-columns:has(#project-tree:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+  .project-columns:has(#project-tree:not([hidden])) .project-content { display: none; }
+}

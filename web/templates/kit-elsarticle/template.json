@@ -1,0 +1,2 @@
+{ "id": "kit-elsarticle", "name": "Elsevier journal article (elsarticle)", "venue": "Elsevier", "version": "3.5", "description": "Elsevier's elsarticle class with the numbered-citation template. Author-year templates are in the project too.", "main": "elsarticle-template-num.tex", "compiler": "pdflatex",
+  "license": { "name": "LPPL 1.3", "file": "README", "source": "https://ctan.org/pkg/elsarticle", "checked": "2026-11-10" } }

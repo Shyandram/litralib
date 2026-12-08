@@ -1,0 +1,178 @@
+/* Settings owns its scrolling and spacing; other dialogs keep their layout. */
+#settings-dialog {
+  width: min(1040px, calc(100vw - 48px));
+  height: min(820px, calc(100dvh - 64px));
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+}
+@media (min-width: 761px) {
+  #settings-dialog[data-width="narrow"] { width: min(800px, calc(100vw - 48px)); }
+}
+#settings-dialog .settings-shell {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+}
+#settings-dialog .modal-head {
+  grid-column: 1 / -1;
+  align-items: center;
+  margin: 0;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+}
+#settings-dialog .modal-head .eyebrow { margin: 0 0 5px; color: var(--text-muted); }
+#settings-dialog .modal-head h2 { font-size: calc(24px + var(--font-size-offset)); }
+#settings-dialog .modal-head .icon-button { width: 40px; height: 40px; }
+#settings-dialog .settings-category-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 4px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 16px 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface-muted);
+}
+#settings-dialog .settings-category-button { min-width: 0; min-height: 58px; padding: 10px 12px; gap: 3px; }
+#settings-dialog .settings-category-button strong { font-size: calc(12px + var(--font-size-offset)); }
+#settings-dialog .settings-category-button small { font-size: calc(10px + var(--font-size-offset)); }
+#settings-dialog .settings-category-button.active { box-shadow: none; }
+#settings-dialog .settings-category-content {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 0 30px 24px;
+  border-left: 1px solid var(--border);
+  scroll-padding: 24px;
+}
+#settings-dialog .settings-category-content:focus-visible { outline: 2px solid var(--border-strong); outline-offset: -3px; }
+#settings-dialog .settings-section { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 26px 0; border-top: 0; border-bottom: 1px solid var(--border); }
+#settings-dialog .settings-section > * { min-width: 0; }
+#settings-dialog .settings-section-copy { max-width: 65ch; }
+#settings-dialog .settings-section-copy h3 { font-size: calc(18px + var(--font-size-offset)); margin-bottom: 7px; }
+#settings-dialog .settings-section-copy p { font-size: calc(12px + var(--font-size-offset)); line-height: 1.65; }
+#settings-dialog .settings-form { gap: 16px; }
+#settings-dialog .settings-form label { min-width: 0; font-size: calc(12px + var(--font-size-offset)); }
+#settings-dialog .settings-form small { font-size: calc(11px + var(--font-size-offset)); line-height: 1.55; }
+#settings-dialog .settings-form .switch-label { display: flex; align-items: flex-start; }
+#settings-dialog .settings-form .button { width: fit-content; max-width: 100%; }
+#settings-dialog .form-error:empty { display: none; }
+#settings-dialog input:not([type="checkbox"]):not([type="range"]),
+#settings-dialog select, #settings-dialog textarea { max-width: 100%; box-sizing: border-box; }
+#settings-dialog #profile-form { max-width: 480px; }
+#settings-dialog #auto-logout-select { max-width: 340px; }
+#settings-dialog #password-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#settings-dialog #password-form > :first-child,
+#settings-dialog #password-form > small,
+#settings-dialog #password-form > p,
+#settings-dialog #password-form > button { grid-column: 1 / -1; }
+#settings-dialog [data-settings-panel="appearance"] .settings-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#settings-dialog [data-settings-panel="appearance"] .settings-form > :nth-child(n+3) { grid-column: 1 / -1; }
+#settings-dialog .ios-install-note { margin-top: 12px; }
+#settings-dialog .settings-form ol { margin: 0; padding-left: 20px; color: var(--text-secondary); font-size: calc(12px + var(--font-size-offset)); line-height: 1.7; }
+#settings-dialog .settings-form li + li { margin-top: 7px; }
+#settings-dialog .settings-library-tools { display: grid; gap: 24px; }
+#settings-dialog .tag-curator { margin: 0; padding: 0; border: 0; }
+#settings-dialog .tag-curator > h4 { font-size: calc(15px + var(--font-size-offset)); }
+#settings-dialog .tag-curator > p { font-size: calc(12px + var(--font-size-offset)); line-height: 1.6; }
+#settings-dialog .settings-tag-manager { border-top: 1px solid var(--border); padding-top: 20px; }
+#settings-dialog .settings-tag-manager > summary { cursor: pointer; font-size: calc(13px + var(--font-size-offset)); font-weight: 700; }
+#settings-dialog .settings-tag-manager[open] > summary { margin-bottom: 14px; }
+#settings-dialog .folder-settings-row { grid-template-columns: minmax(110px, 1fr) minmax(100px, 145px) auto; gap: 10px; background: transparent; padding: 12px 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; }
+#settings-dialog .folder-settings-actions { flex-wrap: wrap; }
+#settings-dialog .plugin-settings { grid-template-columns: minmax(0, 1fr); }
+#settings-dialog .plugin-card { min-width: 0; }
+#settings-dialog .pi-usage-label { margin-top: 0; }
+#settings-dialog .pi-summary-section { margin-top: 16px; }
+#settings-dialog .tag-dictionary-entry { display: block; padding: 0; margin: 0; border: 0; border-radius: 0; border-bottom: 1px solid var(--border); }
+#settings-dialog .tag-dictionary-entry > summary { padding: 13px 2px; cursor: pointer; font-size: calc(12px + var(--font-size-offset)); font-weight: 650; }
+#settings-dialog .tag-dictionary-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, .45fr); gap: 14px; padding: 4px 2px 16px; }
+#settings-dialog .tag-dictionary-fields > :nth-child(n+3) { grid-column: 1 / -1; }
+#settings-dialog .tag-dictionary-fields .button { justify-self: start; }
+#settings-dialog .tag-dictionary-entry input,
+#settings-dialog .tag-dictionary-entry textarea { margin: 3px 0 0; }
+
+@media (max-width: 760px) {
+  #settings-dialog { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  #settings-dialog .settings-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+  #settings-dialog .modal-head { padding: max(16px, env(safe-area-inset-top)) 18px 16px; }
+  #settings-dialog .modal-head .eyebrow { display: none; }
+  #settings-dialog .modal-head .icon-button { width: 44px; height: 44px; }
+  #settings-dialog .settings-category-nav { display: flex; gap: 5px; overflow: auto hidden; padding: 8px 12px; border-bottom: 1px solid var(--border); scrollbar-width: thin; scroll-padding: 12px; }
+  #settings-dialog .settings-category-button { min-height: 42px; padding: 10px 13px; flex: 0 0 auto; }
+  #settings-dialog .settings-category-button strong { font-size: 13px; }
+  #settings-dialog .settings-category-button small { display: none; }
+  #settings-dialog .settings-category-content { border-left: 0; padding: 0 18px max(24px, env(safe-area-inset-bottom)); }
+  #settings-dialog .settings-section { padding: 24px 0; gap: 18px; }
+  #settings-dialog .settings-section-copy p,
+  #settings-dialog .settings-form small,
+  #settings-dialog .tag-curator > p { font-size: 13px; }
+  #settings-dialog .settings-form label { font-size: 13px; }
+  #settings-dialog .folder-settings-row { grid-template-columns: minmax(0, 1fr) minmax(100px, 1fr); }
+  #settings-dialog .folder-settings-actions { grid-column: 1 / -1; }
+  #settings-dialog .folder-settings-actions .button { min-height: 40px; }
+}
+@media (max-width: 480px) {
+  #settings-dialog #password-form,
+  #settings-dialog [data-settings-panel="appearance"] .settings-form,
+  #settings-dialog .tag-dictionary-fields { grid-template-columns: minmax(0, 1fr); }
+  #settings-dialog .tag-dictionary-fields > * { grid-column: 1; }
+  #settings-dialog .tag-curator-controls .button { flex: 1 1 auto; }
+}
+
+#ai-connection-settings { min-width: 0; display: grid; gap: 18px; }
+#ai-connection-settings .ai-connection-current { margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); font-size: 13px; overflow-wrap: anywhere; }
+#ai-connection-settings .ai-provider-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+#ai-connection-settings .ai-provider-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+#ai-connection-settings .ai-provider-list strong, #ai-connection-settings .ai-provider-list small { display: block; overflow-wrap: anywhere; }
+#ai-connection-settings .ai-provider-list small { font-size: 12px; }
+#settings-dialog .ai-setting-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#ai-connection-settings .ai-connection-current, #ai-connection-settings .ai-model-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#ai-connection-settings .ai-test-result { display: block; font-size: 12px; overflow-wrap: anywhere; }
+#ai-connection-settings .ai-test-result:empty { display: none; }
+#ai-connection-settings .ai-model-access { min-width: 0; border: 0; padding: 0; margin: 0; }
+#ai-connection-settings .ai-model-access legend { font-size: 15px; font-weight: 650; padding: 0; }
+#ai-connection-settings .ai-model-access > p { margin: 6px 0 12px; font-size: 12px; }
+#ai-connection-settings .ai-model-catalog { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; align-items: end; }
+#ai-connection-settings .ai-model-catalog label { display: grid; gap: 5px; min-width: 0; font-size: 12px; }
+#ai-connection-settings .ai-model-catalog select, #ai-connection-settings .ai-model-catalog input { width: 100%; min-width: 0; }
+#ai-connection-settings .ai-model-catalog label:nth-child(3) { grid-column: 1 / -1; }
+#settings-dialog .ai-connection-fields { min-width: 0; border: 0; padding: 0; margin: 0; display: grid; gap: 16px; }
+.ai-api-fields { display: grid; gap: 16px; min-width: 0; }
+.ai-key-field { display: grid; gap: 7px; min-width: 0; }
+.ai-key-control { display: flex; gap: 8px; min-width: 0; }
+.ai-key-control input { flex: 1; min-width: 0; width: 100%; }
+.ai-key-control button { flex: 0 0 auto; min-height: 44px; }
+#settings-dialog .ai-key-status, #settings-dialog .ai-connection-status { font-size: 12px; color: var(--text-secondary); line-height: 1.6; margin: 0; }
+#settings-dialog .ai-connection-status:empty { display: none; }
+#settings-dialog .ai-connection-form .muted { font-size: 12px; line-height: 1.65; }
+#settings-dialog .ai-api-fields input, #settings-dialog .ai-api-fields select { min-height: 44px; }
+@media (max-width: 480px) {
+  #settings-dialog .ai-api-fields input, #settings-dialog .ai-api-fields select { font-size: 16px; }
+  #ai-connection-settings .ai-model-actions { flex-direction: column; align-items: stretch; }
+  #ai-connection-settings .ai-model-catalog { grid-template-columns: minmax(0, 1fr); }
+  #ai-connection-settings .ai-model-catalog input, #ai-connection-settings .ai-model-catalog select { font-size: 16px; }
+}
+#settings-dialog .fulltext-settings-counts { font-variant-numeric: tabular-nums; }
+
+#pi-allowance-settings { display: grid; gap: 12px; margin-bottom: 20px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+#pi-allowance-settings :is(h4, h5, p) { margin: 0; }
+#pi-allowance-settings p:empty { display: none; }
+.allowance-form, .allowance-rules { display: grid; gap: 12px; min-width: 0; }
+.allowance-form label { display: grid; gap: 5px; min-width: 0; font-weight: 650; }
+.allowance-form > label { max-width: 260px; }
+#pi-allowance-settings .button { justify-self: start; }
+.allowance-roles, .allowance-rule { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; }
+.allowance-role, .allowance-rule { min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.allowance-role legend { font-weight: 700; }
+.allowance-role label + label { margin-top: 8px; }
+.allowance-rule { align-items: end; }
+.allowance-rule input[type="checkbox"] { width: 20px; min-height: 20px; margin: 4px 0; }
+.allowance-rule select { text-overflow: ellipsis; }

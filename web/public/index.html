@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#eeeeee" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="LitraLib" />
+    <title>LitraLib | Your Research Workspace</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/litralib-bookmark-v1-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/litralib-bookmark-v1-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link id="__________cytoscape_stylesheet" rel="stylesheet" href="/design.css?v=2026-12-dialog-width-1" />
+    <link rel="stylesheet" href="/math.css?v=2026-11-readray-1" />
+    <link rel="stylesheet" href="/community-comments.css?v=0.31.0-mentions-1" />
+    <link rel="stylesheet" href="/reader.css?v=0.33.0-flow-1" />
+    <link rel="stylesheet" href="/slide-menu.css?v=1" />
+    <link rel="stylesheet" href="/tags.css?v=2" />
+    <link rel="stylesheet" href="/tag-curator.css?v=0.24.0-selection-1" />
+    <link rel="stylesheet" href="/settings-layout.css?v=7" />
+    <link rel="stylesheet" href="/agent-tokens.css?v=1" />
+    <link rel="stylesheet" href="/reading-settings.css?v=2026-11-readray-1" />
+    <link rel="stylesheet" href="/paper-cards.css?v=2026-11-readray-1" />
+    <link rel="stylesheet" href="/research-workbench.css?v=5" />
+    <link rel="stylesheet" href="/pi-model-choice.css?v=1" />
+    <link rel="stylesheet" href="/evidence-review.css?v=1" />
+    <link rel="stylesheet" href="/login-background.css?v=2026-11-readray-1" />
+    <link rel="stylesheet" href="/paper-graph.css?v=0.26.0-insights-1" />
+    <link rel="stylesheet" href="/discovery.css?v=3" />
+    <script type="module" src="/app.js?v=2026-12-research-topics-1"></script>
+    <link rel="stylesheet" href="/paper-relations.css?v=1" />
+    <link rel="stylesheet" href="/glass.css?v=2026-11-readray-1" />
+    <link rel="stylesheet" href="/workspace.css?v=2026-11-readray-1" />
+    <link rel="stylesheet" href="/motion.css?v=2" />
+    <link rel="stylesheet" href="/mobile-tabbar.css?v=2-tokens" />
+    <link rel="stylesheet" href="/add-to-map.css?v=1" />
+    <link rel="stylesheet" href="/paper-about.css?v=2026-11-readray-1" />
+    <link rel="stylesheet" href="/figure-lightbox.css?v=2026-11-readray-1" />
+    <link rel="stylesheet" href="/tag-ask.css?v=2026-11-readray-1" />
+  </head>
+  <body>
+    <section id="discovery" class="discovery" aria-label="Explore papers" hidden>
+      <header class="discovery-header">
+        <a href="/" class="discovery-brand"><img src="/brand/litralib-bookmark-v1-32.png" alt="" />LitraLib</a>
+        <div class="discovery-actions">
+          <a id="discovery-projects" class="button ghost" href="/projects" hidden>Research topics</a>
+          <button id="discovery-library" class="button ghost" type="button">Library</button>
+        </div>
+      </header>
+      <main class="discovery-main">
+        <div class="discovery-query">
+          <h1>Explore papers</h1>
+          <form id="discovery-search" role="search">
+            <label class="sr-only" for="discovery-query">Search papers</label>
+            <input id="discovery-query" name="q" type="search" placeholder="Keywords, DOI, arXiv ID, or paper link" maxlength="400" autocomplete="off" />
+            <button class="button primary" type="submit">Search</button>
+          </form>
+        </div>
+        <div class="discovery-workspace">
+          <section class="discovery-results-pane" aria-label="Search results">
+            <div class="discovery-filters">
+              <label for="discovery-source">Source</label>
+              <select id="discovery-source"><option value="all">All sources</option><option value="library">Library</option><option value="online">Online indexes</option></select>
+              <label><input id="discovery-exact" type="checkbox" /> Exact phrase</label>
+              <button id="discovery-clear-author" class="button ghost" type="button" hidden></button>
+            </div>
+            <p id="discovery-status" class="discovery-muted" role="status"></p>
+            <button id="discovery-save-search" class="button ghost" type="button" hidden>Save search to research</button>
+            <ol id="discovery-results" class="discovery-results"></ol>
+            <nav id="discovery-pages" class="discovery-actions" aria-label="Results pages" hidden>
+              <button id="discovery-prev" class="button ghost" type="button">Previous</button>
+              <button id="discovery-next" class="button ghost" type="button">Next</button>
+            </nav>
+          </section>
+          <div id="discovery-divider" class="preview-divider" role="separator" aria-label="Paper preview width" aria-orientation="vertical" aria-controls="discovery-paper" tabindex="0" hidden></div>
+          <aside id="discovery-paper" class="discovery-paper" aria-label="Paper details" hidden></aside>
+        </div>
+      </main>
+    </section>
+    <dialog id="add-discovery-paper" class="modal compact-modal" aria-labelledby="add-discovery-title">
+      <form class="settings-form">
+        <h2 id="add-discovery-title">Add to a research topic</h2>
+        <label>Root topic <select name="project"></select></label>
+        <label>Research topic <select name="topic"></select></label>
+        <label id="add-discovery-child" hidden>New subtopic name (optional) <input name="childTitle" maxlength="160" /></label>
+        <p data-project-message role="status"></p>
+        <a data-new-project href="/projects" hidden>Create a research topic</a>
+        <div class="modal-actions">
+          <button class="button ghost" type="button" id="add-discovery-cancel">Cancel</button>
+          <button class="button primary" type="submit">Add paper</button>
+        </div>
+      </form>
+    </dialog>
+    <section id="login-screen" class="login-screen" aria-labelledby="login-title" hidden>
+      <div class="login-art" aria-hidden="true">
+        <p class="eyebrow">Your research, in one place</p>
+        <h1>Your research.<br />Connected.</h1>
+        <p class="login-intro">Build a shared paper library. Follow original sources. Develop your own evidence-backed answers.</p>
+      </div>
+      <div class="login-panel">
+        <form id="login-form" class="login-card" method="post" action="/api/session">
+          <div class="brand brand-login">
+            <img src="/brand/litralib-bookmark-v1-512.png" alt="" />
+            <span class="brand-copy"><span>LitraLib</span><small>Your research workspace</small></span>
+          </div>
+          <p class="eyebrow">Your workspace</p>
+          <h2 id="login-title">Welcome back</h2>
+          <p class="muted">Your papers. Your research.</p>
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" aria-describedby="login-password-help" />
+          <p id="login-password-help" class="login-password-help">Leave blank only for a passwordless Visitor account.</p>
+          <div id="login-hint-row" class="login-hint-row" hidden><button id="password-hint-button" class="text-button" type="button">Show password hint</button></div>
+          <p id="login-password-hint" class="login-password-hint" role="status" hidden></p>
+          <p id="login-error" class="form-error" role="alert"></p>
+          <!-- Enabled by app.js once it handles the form: an earlier press would post the form as a page and show an error. -->
+          <button class="button primary wide" type="submit" disabled>Sign in <span aria-hidden="true">→</span></button>
+          <p id="invite-only-note" class="login-invite-note">LitraLib is invitation only. To create an account, open the invite link Admin sent you.</p>
+          <p class="privacy-note">Your library, on your server.</p>
+          <p class="build-signature">LitraLib v0.23.0 · Shyandram © 2026</p>
+        </form>
+      </div>
+    </section>
+
+    <dialog id="signup-dialog" class="modal compact-modal" aria-labelledby="signup-title">
+      <form id="signup-form">
+        <div class="modal-head">
+          <div><p class="eyebrow">Invitation</p><h2 id="signup-title">Create your account</h2></div>
+          <button class="icon-button" value="cancel" type="button" aria-label="Close">×</button>
+        </div>
+        <p id="signup-policy-note" class="muted">Checking your invite…</p>
+        <input name="invite" type="hidden" />
+        <div class="settings-form">
+          <label>Username <input name="username" minlength="3" maxlength="40" pattern="[a-zA-Z0-9._-]+" autocomplete="username" required /></label>
+          <label>Display name <input name="displayName" maxlength="80" autocomplete="name" /></label>
+          <label>Email <input name="email" type="email" maxlength="320" autocomplete="email" placeholder="Optional; visible only to Admin" /><small>Used only for account administration.</small></label>
+          <label>Password <input name="password" type="password" minlength="9" autocomplete="new-password" required /></label>
+          <label>Confirm password <input name="confirmPassword" type="password" minlength="9" autocomplete="new-password" required /></label>
+          <label id="signup-password-hint-field" hidden>Password hint <input name="passwordHint" maxlength="160" autocomplete="off" placeholder="Optional; never enter the password itself" /><small>Shown only when someone requests a hint for your exact username.</small></label>
+        </div>
+        <p id="signup-error" class="form-error" role="alert"></p>
+        <div class="modal-actions">
+          <button class="button ghost" value="cancel" type="button">Cancel</button>
+          <button class="button primary" type="submit">Create account</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="app" class="app-shell" hidden>
+      <aside id="library-sidebar" class="sidebar">
+        <button id="mobile-library-toggle" class="button ghost mobile-library-toggle" type="button" aria-expanded="false" aria-controls="library-navigation">Library</button>
+        <div class="brand">
+          <img src="/brand/litralib-bookmark-v1-512.png" alt="" />
+          <span class="brand-copy"><span>LitraLib</span><small>Your research workspace</small></span>
+        </div>
+        <nav id="library-navigation" aria-label="Library views">
+          <p class="nav-label">Library</p>
+          <button class="nav-item active" data-filter="all">All papers <b id="all-count">0</b></button>
+          <button class="nav-item contributor-only" data-filter="reading-list">Reading list <b id="reading-list-count">0</b></button>
+          <button class="nav-item" data-filter="flagged">Starred <b id="flagged-count">0</b></button>
+          <button class="nav-item" data-filter="recent">Recently added</button>
+          <button class="nav-item contributor-only" data-filter="slides">Slides <b id="slides-count">0</b></button>
+          <p class="nav-label workspace-nav-label">Explore &amp; research</p>
+          <button class="nav-item" id="open-discovery" type="button">Explore papers</button>
+          <a class="nav-item contributor-only" href="/projects">Research topics</a>
+          <button class="nav-item" id="paper-graph-button" type="button">Paper connections</button>
+          <a class="nav-item contributor-only" href="/weekly">Weekly papers</a>
+          <a class="nav-item contributor-only" href="/reader/" target="_blank" rel="noopener">Local PDF reader ↗</a>
+          <button class="nav-item contributor-only" id="research-questions-button" type="button" title="Open Research in a new tab">Research map ↗</button>
+          <a class="nav-item contributor-only" id="writing-link" href="/writing.html" hidden>Writer</a>
+          <button class="nav-item contributor-only" id="research-inbox-button" type="button" aria-expanded="false" aria-controls="research-inbox-list" hidden>Research inbox <b id="research-inbox-count">0</b></button>
+          <div id="research-inbox-list" class="research-inbox-list contributor-only" role="group" aria-label="Research proposals waiting for review" hidden></div>
+          <button class="nav-item contributor-only" id="discussion-inbox-button" type="button" aria-expanded="false" aria-controls="discussion-inbox-list" hidden>Replies to you <b id="discussion-inbox-count" hidden>0</b></button>
+          <div id="discussion-inbox-list" class="research-inbox-list contributor-only" role="group" aria-label="Replies and mentions in paper discussions" hidden></div>
+          <div id="tags-section" class="nav-section tag-nav-section">
+            <div class="nav-section-head">
+              <button id="tags-toggle" class="nav-section-toggle" type="button" aria-expanded="true" aria-controls="tag-nav" aria-label="Collapse tags" title="Collapse tags">
+                <span class="nav-chevron" aria-hidden="true"></span>
+                <span class="nav-section-title">Tags</span>
+                <span id="tags-total" class="nav-section-count" aria-label="0 tags">0</span>
+              </button>
+              <span class="nav-header-actions">
+                <button id="new-tag-button" class="nav-header-action icon-only contributor-only" type="button" aria-label="New tag" title="New tag">+</button>
+                <span id="tags-more" class="contributor-only"></span>
+              </span>
+            </div>
+            <div id="tag-nav"></div>
+          </div>
+        </nav>
+        <div class="sidebar-footer">
+          <div class="sidebar-tool-row" role="group" aria-label="Library tools">
+            <button id="import-button" class="utility-icon-button contributor-only" type="button" aria-label="Import library" data-tooltip="Import library" data-tooltip-align="start"><svg class="utility-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button>
+            <button id="guide-button" class="utility-icon-button" type="button" aria-label="User Guide" data-tooltip="User Guide" data-tooltip-align="start"><svg class="utility-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.3-2.4 3.6"/><path d="M12 17h.01"/></svg></button>
+            <button id="users-button" class="utility-icon-button admin-only" type="button" aria-label="User management" data-tooltip="User management"><svg class="utility-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="8" r="3.5"/><path d="M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/></svg></button>
+            <button id="settings-button" class="utility-icon-button" type="button" aria-label="Settings" data-tooltip="Settings" data-tooltip-align="end"><svg class="utility-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+            <button id="logout-button" class="utility-icon-button" type="button" aria-label="Lock library" data-tooltip="Lock library" data-tooltip-align="end"><svg class="utility-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
+          </div>
+          <div class="server-status"><i></i><span id="session-status">Private server online</span><button id="pi-usage-badge" class="pi-usage-badge" type="button" hidden aria-label="LLM usage: open Settings"></button></div>
+          <p class="build-signature">LitraLib v0.23.0 · Shyandram © 2026</p>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="top-search-row">
+            <button id="sidebar-toggle" class="button ghost sidebar-toggle" type="button" aria-expanded="true" aria-controls="library-sidebar" aria-label="Collapse library sidebar" title="Collapse library sidebar" data-tooltip="Collapse library sidebar" hidden>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 9l-3 3 3 3"/></svg>
+            </button>
+            <div class="search-wrap">
+              <label class="sr-only" for="search">Search papers</label>
+              <input id="search" type="search" placeholder="Search papers, authors, tags, or DOI" autocomplete="off" />
+              <kbd>/</kbd>
+            </div>
+            <button id="online-search-button" class="button ghost contributor-only" type="button" hidden>Search online</button>
+          </div>
+          <div class="top-actions">
+            <button id="add-paper-button" class="button primary contributor-only top-add-paper-button" type="button" aria-label="Add paper"><span aria-hidden="true">+</span><span>Add paper</span></button>
+            <details id="top-command-menu" class="top-command-menu">
+              <summary class="button ghost">More</summary>
+              <div class="top-command-popover" role="group" aria-label="Library commands">
+                <button id="mobile-select-all" class="top-command-item mobile-select-all" type="button">Select all</button>
+                <button id="command-palette-button" class="top-command-item command-palette-trigger contributor-only" type="button"><span>Command palette</span><kbd>Ctrl Shift K</kbd></button>
+                <a id="export-bibtex-button" class="top-command-item" href="/api/export/bibtex" download>Export BibTeX</a>
+                <button id="desktop-paperlib-button" class="top-command-item admin-only" type="button">Export all to Paperlib</button>
+                <button id="upload-papers-button" class="top-command-item admin-only" hidden>Upload PDFs</button>
+              </div>
+            </details>
+            <input id="upload-papers-input" type="file" accept="application/pdf,.pdf" multiple hidden />
+          </div>
+        </header>
+
+        <div id="library-list-view">
+        <div id="top-sentinel" class="top-sentinel" aria-hidden="true"></div>
+        <section class="library-header">
+          <div>
+            <p class="eyebrow" id="view-eyebrow">Shared library</p>
+            <h1 id="view-title">All papers</h1>
+            <p class="library-view-hint">Choose a paper to read, find connections, or use it in your research.</p>
+            <div id="active-tag-filters" class="active-tag-filters" aria-label="Active tag filters" hidden></div>
+            <button id="ask-these-papers" class="button ghost ask-these-papers" type="button" hidden>Ask these papers</button>
+          </div>
+          <div class="library-header-actions">
+            <details id="library-filter-menu" class="library-filter-menu">
+              <summary class="button ghost" aria-label="Filter papers"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filter</span><b id="library-filter-count" class="library-filter-count" hidden>0</b></summary>
+              <div id="library-filter-panel" class="library-filter-panel" role="group" aria-label="Filter papers"></div>
+            </details>
+            <div class="library-view-toggle" role="group" aria-label="Library view">
+              <button class="library-view-button" type="button" data-library-view="cards" aria-pressed="true">Cards</button>
+              <button class="library-view-button" type="button" data-library-view="table" aria-pressed="false">Table</button>
+            </div>
+            <button id="library-density" class="button ghost" type="button" aria-label="Compact view" aria-pressed="false" title="Show more papers with tighter spacing">Compact</button>
+            <label class="sort-control"><span>Sort</span><select id="paper-sort" aria-label="Sort papers">
+              <option value="modified-desc">Modified: newest</option>
+              <option value="modified-asc">Modified: oldest</option>
+              <option value="added-desc" selected>Added: newest</option>
+              <option value="added-asc">Added: oldest</option>
+              <option value="year-desc">Year: newest</option>
+              <option value="year-asc">Year: oldest</option>
+              <option value="title-asc">Title: A to Z</option>
+              <option value="title-desc">Title: Z to A</option>
+              <option value="collection-asc">Collection: A to Z</option>
+              <option value="collection-desc">Collection: Z to A</option>
+              <option value="tags-asc">Tags: A to Z</option>
+              <option value="tags-desc">Tags: Z to A</option>
+              <option value="slides-desc">Slides: available first</option>
+              <option value="slides-asc">Slides: unavailable first</option>
+              <option value="author-asc">Author: A to Z</option>
+              <option value="priority-desc">Priority: high to low</option>
+              <option value="priority-asc">Priority: low to high</option>
+            </select></label>
+            <div class="library-meta"><span id="result-count">0 papers</span><span id="search-fulltext-status" class="search-fulltext-status" aria-live="polite"></span></div>
+          </div>
+        </section>
+
+        <section id="insight-batch-toolbar" class="bulk-toolbar" aria-label="Insight batch" hidden>
+          <span id="bulk-insights-status" class="bulk-insights-status" role="status" hidden></span>
+          <button id="bulk-insights-cancel" class="button ghost" type="button" hidden>Stop insights</button>
+          <button id="bulk-insights-dismiss" class="button ghost" type="button" hidden>Dismiss</button>
+        </section>
+
+        <section id="bulk-toolbar" class="bulk-toolbar" hidden>
+          <strong id="selected-count">0 selected</strong>
+          <button id="bulk-tags-button" class="button primary contributor-only" type="button" aria-haspopup="dialog" title="Tag the selected papers">Tags…</button>
+          <!-- The other selection actions: one small "More" menu (Use in research, Generate insights, Star, Edit, Delete, at most five). -->
+          <span id="bulk-more-host"></span>
+          <button id="clear-selection-button" class="button ghost" type="button">Clear</button>
+        </section>
+
+        <section class="paper-area">
+          <div id="empty-state" class="empty-state" hidden>
+            <div class="empty-mark"><img src="/brand/litralib-bookmark-v1-512.png" alt="" /></div>
+            <h2 id="empty-title">Your library is ready</h2>
+            <p id="empty-copy">Add your first paper, or import an existing JSON or BibTeX library.</p>
+            <div class="empty-actions">
+              <button id="empty-add" class="button primary contributor-only" data-action="new">Add your first paper</button>
+              <button id="empty-reset" class="button ghost" type="button" hidden>Clear search and filters</button>
+              <button id="empty-online" class="button ghost contributor-only" type="button" hidden>Search online</button>
+            </div>
+          </div>
+          <div id="paper-cards" class="paper-cards" aria-label="Papers" hidden></div>
+          <div id="paper-table-wrap" class="paper-table-wrap">
+            <table class="paper-table">
+              <thead>
+                <tr><th class="star-column"><input id="select-all-papers" type="checkbox" aria-label="Select all visible papers" /><span class="sr-only">Select, star, or set priority</span></th><th data-paper-sort="title" aria-sort="none"><button class="paper-sort-button" type="button">Paper <span class="paper-sort-indicator" aria-hidden="true">↕</span></button></th><th data-paper-sort="year" aria-sort="none"><button class="paper-sort-button" type="button">Year <span class="paper-sort-indicator" aria-hidden="true">↕</span></button></th><th data-paper-sort="collection" aria-sort="none"><button class="paper-sort-button" type="button">Collection <span class="paper-sort-indicator" aria-hidden="true">↕</span></button></th><th data-paper-sort="tags" aria-sort="none"><button class="paper-sort-button" type="button">Tags <span class="paper-sort-indicator" aria-hidden="true">↕</span></button></th><th class="slides-column contributor-only" data-paper-sort="slides" aria-sort="none"><button class="paper-sort-button" type="button">Slides <span class="paper-sort-indicator" aria-hidden="true">↕</span></button></th><th class="menu-column"><span class="sr-only">Actions</span></th></tr>
+              </thead>
+              <tbody id="paper-list"></tbody>
+            </table>
+          </div>
+          <div id="library-more" class="library-more" hidden>
+            <span id="library-shown" role="status"></span>
+            <button id="library-show-more" class="button ghost" type="button" aria-controls="paper-list">Show more papers</button>
+          </div>
+          <section id="reading-suggestions" class="reading-suggestions" aria-labelledby="reading-suggestions-title" hidden>
+            <p id="reading-list-empty-note" class="reading-list-empty-note" hidden><strong>Your reading list is empty.</strong> Set a paper to Want to read or Reading from its card, and it will wait for you here.</p>
+            <div class="reading-suggestions-head">
+              <h2 id="reading-suggestions-title">Suggested next</h2>
+              <p>Papers you have not started, connected to what you are reading or have finished. Only you see this.</p>
+            </div>
+            <div id="reading-suggestions-list" class="paper-cards"></div>
+          </section>
+        </section>
+        </div>
+        <section id="reader-host" class="reader-host" aria-label="Paper reading workspace" hidden></section>
+        <section id="graph-host" class="reader-host graph-host" aria-label="Paper connections workspace" hidden></section>
+        <section id="about-host" class="about-host" aria-label="About this paper" hidden></section>
+      </main>
+
+      <nav id="mobile-tabbar" class="mobile-tabbar" aria-label="Main">
+        <button class="mobile-tab" type="button" data-tab="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h4v14H4zM10 5h4v14h-4zM16 6l3.5-1 3 13.5-3.5 1z"/></svg><span>Library</span></button>
+        <button class="mobile-tab contributor-only" type="button" data-tab="reading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg><span>Reading</span></button>
+        <button class="mobile-tab" type="button" data-tab="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2"/></svg><span>Search</span></button>
+        <button class="mobile-tab contributor-only" type="button" data-tab="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="17" cy="17" r="2"/><path d="M7.5 16.5 16.5 7.5M8 18h7"/></svg><span>Research</span></button>
+      </nav>
+
+      <aside id="detail-panel" class="detail-panel" hidden>
+        <button id="close-detail" class="icon-button detail-close" aria-label="Close details">×</button>
+        <div id="detail-content"></div>
+      </aside>
+      <div id="left-panel-resizer" class="panel-resizer left-resizer" role="separator" tabindex="0" aria-label="Resize library sidebar" aria-orientation="vertical" aria-controls="app" title="Drag to resize · Double-click to reset"></div>
+      <div id="right-panel-resizer" class="panel-resizer right-resizer" role="separator" tabindex="0" aria-label="Resize paper details" aria-orientation="vertical" aria-controls="detail-panel" title="Drag to resize · Double-click to reset"></div>
+    </div>
+
+    <dialog id="paper-dialog" class="modal">
+      <form id="paper-form" method="dialog">
+        <div class="modal-head">
+          <div><p class="eyebrow">Library record</p><h2 id="paper-dialog-title">Add paper</h2></div>
+          <button class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button>
+        </div>
+        <input id="paper-id" name="id" type="hidden" />
+        <div class="form-grid paper-form-essential">
+          <label class="span-2">Title <input name="title" required maxlength="1000" /></label>
+          <label class="span-2">Title abbreviation <input name="titleAbbr" maxlength="80" placeholder="Optional short title, for example SAM" /><small>Shown in the main paper list; the full title remains in paper details.</small></label>
+          <label class="span-2">Authors <input name="authors" placeholder="Ada Lovelace; Alan Turing" /></label>
+        </div>
+        <div class="metadata-lookup quick-metadata-lookup">
+          <select id="metadata-provider" aria-label="Metadata provider"></select>
+          <button id="metadata-lookup-button" class="button ghost" type="button">Fetch metadata</button>
+          <span id="metadata-lookup-status" role="status"></span>
+          <span id="metadata-collection-preview" class="metadata-collection-preview" role="status">Collection: Library</span>
+        </div>
+        <div id="paper-duplicate-preflight" class="paper-duplicate-preflight" role="status" hidden>
+          <span class="paper-duplicate-preflight-mark" aria-hidden="true">!</span>
+          <div><strong>Already in your library</strong><p id="paper-duplicate-preflight-copy"></p></div>
+          <button id="paper-duplicate-preflight-open" class="button ghost" type="button">View existing paper</button>
+        </div>
+        <details class="paper-form-section">
+          <summary><span>Publication and links</span><small>Year, venue, identifiers, and metadata lookup</small></summary>
+          <div class="form-grid">
+          <label>Year <input name="year" inputmode="numeric" maxlength="12" /></label>
+          <label>Type
+            <select name="type">
+              <option value="article">Journal article</option><option value="inproceedings">Conference paper</option><option value="preprint">Preprint</option><option value="book">Book</option><option value="incollection">Book chapter</option><option value="phdthesis">PhD thesis</option><option value="mastersthesis">Master's thesis</option><option value="techreport">Technical report</option><option value="misc">Other</option>
+            </select>
+          </label>
+          <label class="span-2">Publication <input name="journal" placeholder="Journal or conference" /></label>
+          <label class="span-2">Paper URL
+            <span class="url-input-row"><input name="url" type="url" placeholder="https://publisher.example/paper" /><button id="scrape-link-button" class="button ghost" type="button">Index link</button></span>
+            <small id="scrape-link-status" role="status">Supports OpenReview forum/PDF links, DOI links and official publisher pages such as IEEE, Elsevier/ScienceDirect, ACM, Springer, and Wiley; no PDF is downloaded.</small>
+          </label>
+          <label class="span-2">GitHub repositories
+            <span class="github-input-row"><textarea name="githubUrls" rows="2" placeholder="https://github.com/owner/repository"></textarea><button id="github-search-button" class="button ghost" type="button">Find repository</button></span>
+            <small id="github-search-status" role="status">Search GitHub REST by paper title, or enter one repository URL per line.</small>
+          </label>
+          <label>DOI <input name="doi" placeholder="10.1000/xyz123" /></label>
+          <label>arXiv <input name="arxiv" placeholder="2401.00001" /></label>
+          </div>
+        </details>
+        <details class="paper-form-section">
+          <summary><span>Library organization</span><small>Public tags, private tags, and your starred state</small></summary>
+          <div class="form-grid">
+          <label class="span-2 public-tag-manager-only">Public tags <input name="folders" list="folder-options" placeholder="Reading list, Favorites" /><small>Shared with everyone. Admin and Editors can create, assign, or remove public tags.</small></label>
+          <datalist id="folder-options"></datalist>
+          <label class="span-2 contributor-only">My private tags <input name="privateTags" list="private-tag-options" placeholder="To read, Thesis" /><small>Visible only to your account. Private tags can be attached to any paper without changing its shared record.</small></label>
+          <datalist id="private-tag-options"></datalist>
+          <label class="check-label span-2"><input name="flagged" type="checkbox" /> Mark as starred</label>
+          </div>
+        </details>
+        <details class="paper-form-section">
+          <summary><span>Abstract and notes</span><small>Reading context and your annotations</small></summary>
+          <div class="form-grid">
+          <label class="span-2">Abstract <textarea name="abstract" rows="4"></textarea></label>
+          <label class="span-2">Notes <textarea name="note" rows="5" placeholder="Your reading notes…"></textarea></label>
+          </div>
+        </details>
+        <div class="modal-actions"><button class="button ghost" value="cancel" formnovalidate>Cancel</button><button class="button primary" id="save-paper-button" value="default">Save paper</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="bulk-insights-dialog" class="modal compact-modal" aria-labelledby="bulk-insights-title">
+      <form method="dialog">
+        <div class="modal-head"><h2 id="bulk-insights-title">Generate Insights</h2><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
+        <div class="settings-form">
+          <label class="switch-label"><input type="checkbox" name="onlyMissing" checked /> Only papers without Insights</label>
+          <p class="muted">Clear this to also refresh outdated Insights.</p>
+          <label>Model for this batch <select name="modelChoice"></select></label>
+          <p id="bulk-insights-plan" class="muted" role="status"></p>
+          <p id="bulk-insights-estimate" class="muted" aria-live="polite"></p>
+        </div>
+        <div class="modal-actions">
+          <button class="button ghost" value="cancel">Cancel</button>
+          <button class="button primary" value="generate">Generate insights</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="bulk-edit-dialog" class="modal compact-modal">
+      <form id="bulk-edit-form" method="dialog">
+        <div class="modal-head">
+          <div><p class="eyebrow">Bulk actions</p><h2>Edit selected papers</h2></div>
+          <button class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button>
+        </div>
+        <div class="settings-form">
+          <label>Star status
+            <select name="flagged"><option value="">Keep current status</option><option value="true">Star selected</option><option value="false">Unstar selected</option></select>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="button ghost" value="cancel" formnovalidate>Cancel</button>
+          <button class="button primary" id="apply-bulk-edit" value="default">Apply changes</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="new-tag-dialog" class="modal compact-modal" aria-labelledby="new-tag-title">
+      <form method="dialog" class="new-tag-form">
+        <div class="modal-head"><div><h2 id="new-tag-title">New tag</h2><p class="new-tag-papers muted"></p></div><button class="icon-button" type="button" data-cancel aria-label="Close">×</button></div>
+        <label>Name <input name="name" maxlength="100" autocomplete="off" required /></label>
+        <div class="new-tag-existing" hidden></div>
+        <fieldset class="new-tag-kinds"><legend>Who sees it</legend>
+          <label data-kind="private"><input type="radio" name="kind" value="private" checked /> Only me <small>private</small></label>
+          <label data-kind="shared"><input type="radio" name="kind" value="shared" /> People I choose <small>shared</small></label>
+          <label data-kind="public" hidden><input type="radio" name="kind" value="public" /> <span class="new-tag-public-text">Everyone</span> <small>public, for the selected papers</small></label>
+        </fieldset>
+        <fieldset class="new-tag-colors"><legend>Colour</legend>
+          <label class="tag-color-pick"><input type="radio" name="color" value="" checked /><span class="tag-dot" data-color="none"></span><span class="sr-only">No colour</span></label>
+          <label class="tag-color-pick" title="Red"><input type="radio" name="color" value="red" /><span class="tag-dot" data-color="red"></span><span class="sr-only">Red</span></label>
+          <label class="tag-color-pick" title="Orange"><input type="radio" name="color" value="orange" /><span class="tag-dot" data-color="orange"></span><span class="sr-only">Orange</span></label>
+          <label class="tag-color-pick" title="Yellow"><input type="radio" name="color" value="yellow" /><span class="tag-dot" data-color="yellow"></span><span class="sr-only">Yellow</span></label>
+          <label class="tag-color-pick" title="Green"><input type="radio" name="color" value="green" /><span class="tag-dot" data-color="green"></span><span class="sr-only">Green</span></label>
+          <label class="tag-color-pick" title="Blue"><input type="radio" name="color" value="blue" /><span class="tag-dot" data-color="blue"></span><span class="sr-only">Blue</span></label>
+          <label class="tag-color-pick" title="Purple"><input type="radio" name="color" value="purple" /><span class="tag-dot" data-color="purple"></span><span class="sr-only">Purple</span></label>
+          <label class="tag-color-pick" title="Gray"><input type="radio" name="color" value="gray" /><span class="tag-dot" data-color="gray"></span><span class="sr-only">Gray</span></label>
+        </fieldset>
+        <p class="form-error" role="alert"></p>
+        <div class="modal-actions"><button class="button ghost" type="button" data-cancel>Cancel</button><button class="button primary" type="submit">Create tag</button></div>
+      </form>
+    </dialog>
+    <dialog id="shared-tag-dialog" class="modal compact-modal" aria-labelledby="shared-tag-dialog-title">
+      <form id="shared-tag-form" method="dialog">
+        <div class="modal-head">
+          <div><p class="eyebrow">Collaborative paper folder</p><h2 id="shared-tag-dialog-title">Create shared tag</h2></div>
+          <button class="icon-button" value="cancel" formnovalidate aria-label="Close">×</button>
+        </div>
+        <input id="shared-tag-id" name="id" type="hidden" />
+        <div class="settings-form">
+          <label>Tag name <input name="name" maxlength="100" placeholder="Team reading list" required /></label>
+          <fieldset class="shared-members-fieldset">
+            <legend>People with access</legend>
+            <p class="muted">Share with all current contributors or choose specific people. Every selected Admin, Editor, or User can rename this tag, manage its members, and add or remove papers. Visitors cannot be invited.</p>
+            <label class="shared-select-all">
+              <input id="shared-tag-select-all" type="checkbox" />
+              <span><strong>Select all eligible people</strong><small>Or choose specific people below</small></span>
+            </label>
+            <div id="shared-tag-members" class="shared-members-list"></div>
+          </fieldset>
+        </div>
+        <p id="shared-tag-error" class="form-error" role="alert"></p>
+        <div class="modal-actions">
+          <button id="delete-shared-tag-button" class="button danger" type="button" hidden>Delete shared tag</button>
+          <span class="modal-action-spacer"></span>
+          <button class="button ghost" value="cancel" formnovalidate>Cancel</button>
+          <button class="button primary" id="save-shared-tag-button" value="default">Save shared tag</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="import-dialog" class="modal compact-modal">
+      <form method="dialog">
+        <div class="modal-head">
+          <div><p class="eyebrow">Bring your data</p><h2>Import library</h2></div>
+          <button class="icon-button" value="cancel" aria-label="Close">×</button>
+        </div>
+        <p class="muted">Choose a LitraLib backup JSON file or a BibTeX <code>.bib</code> file. Existing DOI/title matches are skipped.</p>
+        <label class="file-drop" for="import-file"><strong>Choose a file</strong><small>JSON or BibTeX, up to 10 MB</small></label>
+        <input id="import-file" type="file" accept=".json,.bib,application/json,application/x-bibtex,text/plain" hidden />
+      </form>
+    </dialog>
+
+    <dialog id="settings-dialog" class="modal settings-modal" aria-labelledby="settings-title">
+      <div class="settings-shell">
+        <div class="modal-head">
+          <div><p class="eyebrow">Your workspace</p><h2 id="settings-title">Settings</h2></div>
+          <div class="dialog-head-actions">
+            <label class="dialog-width-control">Width
+              <select data-dialog-width><option value="narrow">Narrow</option><option value="wide" selected>Wide</option></select>
+            </label>
+            <button class="icon-button" id="close-settings" type="button" aria-label="Close Settings" autofocus>×</button>
+          </div>
+        </div>
+        <nav class="settings-category-nav" aria-label="Settings categories">
+          <button class="settings-category-button active" type="button" data-settings-category="account" aria-pressed="true"><strong>Account</strong><small>Profile and security</small></button>
+          <button class="settings-category-button" type="button" data-settings-category="appearance" aria-pressed="false"><strong>Appearance</strong><small>Theme, layout, text</small></button>
+          <button class="settings-category-button contributor-only" type="button" data-settings-category="reading" aria-pressed="false"><strong>Reading</strong><small>Answer language, memory</small></button>
+          <button class="settings-category-button public-tag-manager-only" type="button" data-settings-category="library" aria-pressed="false"><strong>Library</strong><small>Public tags and review</small></button>
+          <button class="settings-category-button contributor-only" type="button" data-settings-category="capture" aria-pressed="false"><strong>Capture</strong><small>Browser tools</small></button>
+          <button class="settings-category-button contributor-only" type="button" data-settings-category="agents" aria-pressed="false"><strong>Agent access</strong><small>Tokens for your AI tools</small></button>
+          <button class="settings-category-button pi-only" type="button" data-settings-category="pi" aria-pressed="false"><strong>LLM service</strong><small>Allowance and usage log</small></button>
+          <button class="settings-category-button admin-only" type="button" data-settings-category="ai" aria-pressed="false"><strong>AI connection</strong><small>Provider and API keys</small></button>
+          <button class="settings-category-button contributor-only" type="button" data-settings-category="feedback" aria-pressed="false"><strong>Feedback</strong><small>Send to Admin</small></button>
+          <button class="settings-category-button admin-only" type="button" data-settings-category="writer" aria-pressed="false"><strong>Writer templates</strong><small>Kits and uploads</small></button>
+          <button class="settings-category-button admin-only" type="button" data-settings-category="integrations" aria-pressed="false"><strong>Integrations</strong><small>Metadata APIs</small></button>
+          <button class="settings-category-button admin-only" type="button" data-settings-category="backup" aria-pressed="false"><strong>Backup</strong><small>Export and restore</small></button>
+          <button class="settings-category-button admin-only" type="button" data-settings-category="venues" aria-pressed="false"><strong>Venue ratings</strong><small>Catalog editions</small></button>
+        </nav>
+        <div class="settings-category-content" role="region" tabindex="0" aria-label="Settings content">
+        <section class="settings-section" data-settings-panel="appearance" hidden>
+          <div class="settings-section-copy"><h3>Appearance</h3><p>Choose the theme, layout, and text size on this browser.</p><p class="ios-install-note"><strong>iPhone / iPad:</strong> In Safari, tap <strong>Share</strong> → <strong>Add to Home Screen</strong> to open LitraLib as an app with a full-screen library layout.</p></div>
+          <div class="settings-form">
+            <label>Color theme
+              <select id="theme-select"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option><option value="sepia">Sepia</option><option value="dim">Dim</option><option value="contrast">High contrast</option></select>
+            </label>
+            <label>Library layout
+              <select id="layout-select"><option value="auto">Auto (default)</option><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option></select>
+              <small>Auto follows the window width. Your choice stays in this browser.</small>
+            </label>
+            <label>Interface font size
+              <span class="font-size-control"><input id="font-size-range" type="range" min="12" max="20" step="1" value="14" /><output id="font-size-output" for="font-size-range">14 px</output></span>
+              <small>Adjust all interface text from 12 to 20 pixels. This preference stays in this browser.</small>
+            </label>
+            <label>Left panel width <span class="font-size-control"><input id="left-panel-width" type="range" min="240" max="480" step="10" value="320" /><output id="left-panel-width-output">320 px</output></span></label>
+            <label>Right panel width <span class="font-size-control"><input id="right-panel-width" type="range" min="320" max="640" step="10" value="410" /><output id="right-panel-width-output">410 px</output></span><small>Desktop panels can also be resized by dragging their borders. Collapse or reopen the left panel with the panel icon beside Search; saved widths are preserved. Widths and collapse preference stay in this browser; small screens adapt automatically.</small></label>
+            <button id="reset-panel-widths" class="button" type="button">Reset panel widths</button>
+          </div>
+        </section>
+        <section class="settings-section contributor-only" data-settings-panel="reading" hidden>
+          <div class="settings-section-copy"><h3>Reading</h3><p>Choose the language of AI answers and keep short preferences that shape them. They belong to your account and follow you to any browser.</p></div>
+          <div id="reading-settings"></div>
+        </section>
+        <section class="settings-section pi-only" data-settings-panel="pi" hidden>
+          <div class="settings-section-copy"><h3>LLM service · Pi</h3><p>English insights using Admin default or, for Admin and Pro accounts, your choice of Luna, Terra, Haiku, Sonnet, Gemini Flash, Gemini Pro or Gemini 4 Hydrogen. Admin, Editor Pro and User Pro can ask private questions; Editors generate insights and slides, without chat.</p><label class="switch-label admin-only"><input id="pi-insights-shared" type="checkbox" /><span>Enable insights for User and User Pro</span></label><p class="admin-only muted">Off by default. Admin, Editor Pro and Editor always read all saved insights. When enabled, Users can read them and User Pro can also generate summaries and ask private questions. Turning this off disables User Pro AI access. Visitors never have access; conversations and usage logs remain private.</p></div>
+          <div id="llm-admin-default-settings" class="admin-only"></div>
+          <div><p id="pi-personal-usage" class="pi-usage-label" aria-live="polite">Loading allowance…</p><div id="pi-model-choice-settings"></div><p id="pi-default-token-estimates" class="muted" hidden></p><p id="pi-personal-policy" class="muted">Allowance resets Monday 00:00 Asia/Taipei. Reading saved results is free.</p><button id="refresh-pi-usage" class="button" type="button">Refresh usage</button><details class="pi-summary-section"><summary>My usage log</summary><div id="pi-personal-records"></div><button id="pi-personal-older" class="button" type="button" hidden>Older activity</button></details></div>
+        </section>
+        <section class="settings-section admin-only" data-settings-panel="ai" hidden>
+          <div class="settings-section-copy"><h3>AI connection</h3><p>Choose the connection used for insights, slides, questions and Research review. Existing account permissions and weekly allowances apply to either method.</p></div>
+          <div id="ai-connection-settings"></div><div id="writer-agent-settings" class="writer-agent-settings"></div>
+        </section>
+        <section class="settings-section admin-only" data-settings-panel="writer" hidden>
+          <div class="settings-section-copy"><h3>Writer templates</h3><p>Templates a new Writer project can start from, on the Writing page and in Writer’s New project menu. Venue kits ship with LitraLib only when their license allows it; upload any other official kit as a .zip.</p></div>
+          <div id="writer-templates-settings" class="writer-templates-settings"></div>
+        </section>
+        <section class="settings-section contributor-only" data-settings-panel="agents" hidden>
+          <div class="settings-section-copy"><h3>Agent access</h3><p>Let your own AI tools, such as Claude Code, Codex or Pi, read your library and research maps through the LitraLib MCP server. Tokens can read only what your account can read. If you allow it, a token can also suggest changes to your research maps, which wait in your inbox for you to accept one by one; tokens never change anything themselves. Revoke a token at any time.</p></div>
+          <div id="agent-tokens-settings"></div>
+        </section>
+        <section class="settings-section contributor-only" data-settings-panel="feedback" hidden>
+          <div class="settings-section-copy"><h3>Send feedback</h3><p>Share a problem or suggestion privately with Admin.</p></div>
+          <div class="feedback-panel">
+          <form id="feedback-form" class="settings-form feedback-form">
+            <label>Message
+              <textarea id="feedback-message" name="message" rows="7" maxlength="1000" required placeholder="Describe the issue or improvement…"></textarea>
+              <span class="feedback-counter"><output id="feedback-count" for="feedback-message">0</output>/1000 characters</span>
+            </label>
+            <p id="feedback-error" class="form-error" role="alert"></p>
+            <button class="button primary" type="submit">Send feedback</button>
+          </form>
+          <div class="feedback-inbox admin-only">
+            <div class="settings-section-copy"><h3>Feedback inbox</h3><p>Messages from Admin, Editors, and Users.</p></div>
+            <div id="feedback-list" class="feedback-list"><p class="muted">No feedback yet.</p></div>
+          </div>
+          </div>
+        </section>
+        <section class="settings-section admin-only" data-settings-panel="venues" hidden>
+          <div class="settings-section-copy"><h3>Venue ratings</h3><p>Import editions of CCF, NYCU CS, SCIE or JCR with their official source and check date.</p></div>
+          <form id="venue-catalog-form" class="settings-form">
+            <label>Catalog JSON <input id="venue-catalog-file" type="file" accept=".json,application/json" required /></label>
+            <small>Each edition needs a catalog, edition name, check date and entries. Import SCIE and JCR data covered by your subscription or permission.</small>
+            <button class="button primary" type="submit">Import edition</button>
+            <p id="venue-catalog-message" role="status"></p>
+            <ul id="venue-catalog-editions"></ul>
+          </form>
+        </section>
+        <section class="settings-section admin-only" data-settings-panel="backup" hidden>
+          <div class="settings-section-copy"><h3>Full backup and restore</h3><p>Protect every account’s public and private library data.</p></div>
+          <div class="settings-form backup-settings">
+            <div class="backup-warning">
+              <strong>Sensitive metadata</strong>
+              <p>Both downloads include papers, weekly collections, research, private notes, accounts, and credentials stored in the library. The PDF option also includes paper and slide PDFs stored on the server. Back up browser-local files, AI connection credentials, and Pi login separately.</p>
+            </div>
+            <div class="backup-download">
+              <a class="button ghost" href="/api/admin/backup" download>Download data backup</a>
+              <a class="button ghost" href="/api/admin/backup?includePdfFiles=true" download>Download backup with PDFs</a>
+            </div>
+            <p id="backup-download-status" class="muted" role="status"></p>
+            <label>Restore backup
+              <input id="restore-backup-file" type="file" accept=".json,application/json" />
+              <small id="restore-backup-summary">Choose a LitraLib full-backup JSON file.</small>
+            </label>
+            <label>Confirmation
+              <input id="restore-backup-confirmation" autocomplete="off" placeholder="Type RESTORE ALL DATA" />
+              <small>This replaces the full database and signs out other sessions.</small>
+            </label>
+            <p id="restore-backup-error" class="form-error" role="alert"></p>
+            <p id="restore-recovery-status" class="muted" role="status" hidden></p>
+            <button id="restore-backup-button" class="button danger" type="button" disabled>Restore all data</button>
+          </div>
+        </section>
+        <section class="settings-section public-tag-manager-only" data-settings-panel="library" hidden>
+          <div class="settings-section-copy"><h3>Public tags</h3><p>Assign public tags to papers and choose optional compact abbreviations for the sidebar. Empty public tags are removed automatically.</p></div>
+          <div class="settings-library-tools">
+            <div id="tag-curator" class="tag-curator"></div>
+            <details class="settings-tag-manager">
+              <summary>Manage existing tags <span id="settings-tags-count"></span></summary>
+              <p class="settings-inline-note muted">Rename tags, change sidebar abbreviations, or remove tags for everyone.</p>
+              <div id="folder-settings-list" class="folder-settings-list"></div>
+            </details>
+          </div>
+        </section>
+        <section id="fulltext-settings-section" class="settings-section admin-only" data-settings-panel="library" hidden>
+          <div class="settings-section-copy"><h3>PDF text search</h3><p>The library search box also finds words inside PDFs. Text is read from stored PDFs and, when enabled, from public online PDFs.</p></div>
+          <div class="settings-form">
+            <p id="fulltext-settings-counts" class="fulltext-settings-counts" aria-live="polite"></p>
+            <label class="switch-label"><input id="fulltext-online" type="checkbox" /><span>Index online PDFs</span></label>
+            <small>Downloads public PDFs (arXiv, CVF, OpenReview, NeurIPS) one at a time to index their text. PDFs are not kept.</small>
+            <button id="rebuild-fulltext" class="button" type="button">Rebuild PDF text index</button>
+          </div>
+        </section>
+        <section id="profile-settings-section" class="settings-section" data-settings-panel="account" hidden>
+          <div class="settings-section-copy"><h3>My profile</h3><p>Choose the name shown beside your papers and shared activity.</p></div>
+          <form id="profile-form" class="settings-form">
+            <label>Display name <input name="displayName" maxlength="80" autocomplete="name" required /></label>
+            <small>Your username stays unchanged.</small>
+            <p id="profile-settings-error" class="form-error" role="alert"></p>
+            <button class="button primary" type="submit">Save display name</button>
+          </form>
+        </section>
+        <section class="settings-section contributor-only" data-settings-panel="capture">
+          <div class="settings-section-copy"><h3>Safari quick add</h3><p>Send the current paper page to LitraLib from a Safari bookmark on iPhone, iPad, or Mac.</p></div>
+          <div class="settings-form">
+            <button id="copy-safari-capture" class="button ghost" type="button">Copy Safari bookmark code</button>
+            <textarea id="safari-capture-code" rows="3" readonly aria-label="Safari bookmark code" hidden></textarea>
+            <ol><li>Bookmark any page in Safari and name it “Add to LitraLib”.</li><li>Copy the code here, edit that bookmark, and replace its address with the copied code.</li><li>On a paper page, open your bookmarks and tap “Add to LitraLib”. Sign in if needed, review the fetched metadata and duplicate check, then save.</li></ol>
+            <small>Some pages and Safari’s PDF viewer may block bookmark scripts. If that happens, copy the paper URL and use Add paper → Publication and links → Index link. This bookmark sends only the page URL and title; it contains no credentials.</small>
+          </div>
+        </section>
+        <section class="settings-section contributor-only" data-settings-panel="capture">
+          <div class="settings-section-copy"><h3>Chrome extension</h3><p>Capture the paper in your current browser tab and review it in this library.</p></div>
+          <div class="settings-form">
+            <label class="switch-label"><input id="close-capture-tab-after-save" type="checkbox" /><span>Close extension capture tabs after saving</span></label>
+            <small>The paper is saved first. This preference stays in this browser and affects only Add paper windows opened by the extension.</small>
+            <a class="button ghost extension-download" href="/downloads/litralib-chrome-extension-v1.2.0.zip" download>Download Chrome extension · v1.2.0</a>
+            <small>Extract the ZIP, open <code>chrome://extensions</code>, enable Developer mode, then choose Load unpacked. The extension stores no LitraLib password or API token.</small>
+            <small>Updating? Replace the files in your existing extension folder, then click Reload in <code>chrome://extensions</code>. Your server setting stays saved.</small>
+          </div>
+        </section>
+        <section class="settings-section contributor-only" data-settings-panel="account">
+          <div class="settings-section-copy"><h3>Change my password</h3><p>Updates only your account and signs out its older sessions.</p></div>
+          <form id="password-form" class="settings-form">
+            <label>Current password <input name="currentPassword" type="password" autocomplete="current-password" required /></label>
+            <label>New password <input name="newPassword" type="password" autocomplete="new-password" minlength="12" required /></label>
+            <label>Confirm new password <input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" required /></label>
+            <small id="password-policy-note">Use at least 12 characters.</small>
+            <p id="password-settings-error" class="form-error" role="alert"></p>
+            <button class="button primary" type="submit">Update password</button>
+          </form>
+        </section>
+        <section class="settings-section" data-settings-panel="account">
+          <div class="settings-section-copy"><h3>Automatic lock</h3><p>End this browser session after a period without keyboard or pointer activity.</p></div>
+          <div class="settings-form">
+            <label>Lock after
+              <select id="auto-logout-select">
+                <option value="15">15 minutes</option>
+                <option value="30">30 minutes</option>
+                <option value="60">1 hour</option>
+                <option value="120">2 hours</option>
+                <option value="240">4 hours</option>
+                <option value="480">8 hours</option>
+                <option value="7200" selected>5 days</option>
+              </select>
+              <small>The default is 5 days. This preference stays in this browser and applies to every account used here. Sign-in expires after 5 days; manually lock the library on shared devices.</small>
+            </label>
+          </div>
+        </section>
+        <section class="settings-section admin-only" data-settings-panel="account">
+          <div class="settings-section-copy"><h3>Password hint access</h3><p>Control whether anyone can create or request password hints.</p></div>
+          <label class="switch-label"><input id="password-hints-enabled" type="checkbox" /><span>Enable password hints</span></label>
+        </section>
+        <section id="password-hint-settings-section" class="settings-section" data-settings-panel="account" hidden>
+          <div class="settings-section-copy"><h3>Password hint</h3><p>Add a private-server reminder that helps you remember your password without revealing it.</p></div>
+          <form id="password-hint-form" class="settings-form">
+            <label>Hint <input name="passwordHint" maxlength="160" autocomplete="off" placeholder="Optional; never enter your password" /></label>
+            <small>Anyone who knows your exact username can request this hint from the login page.</small>
+            <p id="password-hint-settings-error" class="form-error" role="alert"></p>
+            <button class="button primary" type="submit">Save password hint</button>
+          </form>
+        </section>
+        <section class="settings-section integrations-section admin-only" data-settings-panel="integrations" hidden>
+          <div class="settings-section-copy"><h3>Metadata API plugins</h3><p>Enable trusted scholarly providers used by “Fetch metadata.” Credentials stay only on this server.</p></div>
+          <div id="plugin-settings" class="plugin-settings"></div>
+        </section>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="users-dialog" class="modal users-modal" aria-labelledby="users-title">
+      <div class="users-shell">
+        <div class="modal-head">
+          <div><p class="eyebrow">Administration</p><h2 id="users-title">User management</h2></div>
+          <div class="dialog-head-actions">
+            <button id="refresh-users" class="button ghost" type="button">Refresh</button>
+            <label class="dialog-width-control">Width
+              <select data-dialog-width><option value="narrow">Narrow</option><option value="wide" selected>Wide</option></select>
+            </label>
+            <button class="icon-button" id="close-users" type="button" aria-label="Close Users panel">×</button>
+          </div>
+        </div>
+        <nav class="settings-category-nav users-category-nav" aria-label="User management categories">
+          <button class="settings-category-button users-category-button active" type="button" data-users-category="requests" aria-pressed="true"><strong>Requests</strong><small>Invites, access and public tags</small></button>
+          <button class="settings-category-button users-category-button" type="button" data-users-category="accounts" aria-pressed="false"><strong>Accounts</strong><small>Roles and access</small></button>
+          <button class="settings-category-button users-category-button" type="button" data-users-category="create" aria-pressed="false"><strong>Add accounts</strong><small>Single or file import</small></button>
+          <button class="settings-category-button users-category-button" type="button" data-users-category="activity" aria-pressed="false"><strong>Activity</strong><small>Usage and status</small></button>
+          <button class="settings-category-button users-category-button" type="button" data-users-category="pi" aria-pressed="false"><strong>Pi usage</strong><small>Weekly limits and logs</small></button>
+        </nav>
+        <div class="users-category-content">
+        <section class="users-admin-section" data-users-panel="pi" hidden>
+          <div class="users-section-head"><div><h3>Pi usage and audit log</h3><p class="muted">The allowance resets Monday at 00:00 Asia/Taipei. Viewing saved results is free.</p></div></div>
+          <section id="pi-allowance-settings" aria-label="Allowance policy"></section>
+          <p id="pi-admin-usage-status" class="muted" role="status">Loading Pi usage…</p>
+          <div id="pi-admin-usage-accounts" class="pi-usage-accounts"></div>
+          <div id="pi-admin-usage-records" class="pi-usage-log"></div>
+          <button id="pi-admin-usage-older" class="button ghost" type="button" hidden>Older activity</button>
+        </section>
+        <section class="users-admin-section signup-applications-section" data-users-panel="requests">
+          <div class="users-section-head"><div><h3>Invites</h3><p class="muted">Sign-up is invitation only. Create a single-use link for each new person; it sets their role and expires after 7 days.</p></div></div>
+          <div id="invites-admin" class="invites-admin"></div>
+          <div class="users-section-head">
+            <div><h3>Earlier access requests</h3><p class="muted">Requests sent before sign-up became invitation only. Approve each as Editor Pro, Editor, User Pro, User, or Visitor, or reject it.</p></div>
+            <label class="switch-label signup-policy-toggle"><input id="pending-visitor-access" type="checkbox" /><span>Pending applicants get Visitor access</span></label>
+          </div>
+          <p id="signup-admin-status" class="muted">Loading access requests…</p>
+          <div id="signup-applications-list" class="signup-applications-list"></div>
+        </section>
+        <section class="users-admin-section users-accounts-section" data-users-panel="accounts" hidden>
+          <div class="users-section-head"><div><h3>Accounts and permissions</h3><p class="muted">Manage individual roles and access, or select visible accounts for a bulk action.</p></div></div>
+          <p class="account-role-guide"><strong>Editor</strong> edits all papers and public tags, uploads slides, reads all insights, and can generate insights and slides. <strong>Editor Pro</strong> is an upgraded Editor with private AI questions. <strong>User</strong> manages their own papers. <strong>User Pro</strong> adds insight, slide and private-question generation when Admin enables insights. <strong>Visitor</strong> has read-only access. Only Admin manages accounts, backups, and server settings. Weekly AI allowances are configured in Pi usage.</p>
+          <div id="account-summary" class="account-summary" aria-live="polite"></div>
+          <div class="account-filter-bar" role="search" aria-label="Filter accounts">
+            <label class="account-search-field"><span class="sr-only">Find account</span><input id="account-search" type="search" autocomplete="off" placeholder="Search accounts" aria-label="Search accounts by name, username, or email" /></label>
+            <label class="account-filter-control"><span class="sr-only">Filter by role</span><select id="account-role-filter" aria-label="Filter accounts by role"><option value="all">All roles</option><option value="editor">Editors</option><option value="editor-pro">Editor Pro</option><option value="user">Users</option><option value="user-pro">User Pro</option><option value="visitor">Visitors</option></select></label>
+            <label class="account-filter-control"><span class="sr-only">Filter by status</span><select id="account-status-filter" aria-label="Filter accounts by status"><option value="all">All statuses</option><option value="enabled">Enabled</option><option value="disabled">Disabled</option></select></label>
+            <label class="account-select-all"><input id="select-all-accounts" type="checkbox" /> Select visible</label>
+            <button id="clear-account-filters" class="button ghost" type="button" disabled>Clear</button>
+          </div>
+          <form id="account-bulk-form" class="account-bulk-toolbar" hidden>
+            <strong id="account-selected-count">0 selected</strong>
+            <select id="account-bulk-action" aria-label="Bulk account action" required>
+              <option value="">Choose action</option>
+              <option value="enable">Enable accounts</option>
+              <option value="disable">Disable accounts</option>
+              <option value="reset-password">Reset passwords</option>
+              <option value="delete">Delete accounts</option>
+            </select>
+            <input id="account-bulk-password" type="password" minlength="9" autocomplete="new-password" placeholder="Temporary password" aria-label="Temporary password for selected accounts" hidden />
+            <button class="button primary" type="submit">Apply</button>
+            <button id="clear-account-selection" class="button ghost" type="button">Clear selection</button>
+          </form>
+          <p id="account-bulk-error" class="form-error account-bulk-error" role="alert"></p>
+          <div id="account-settings-list" class="account-settings-list"></div>
+        </section>
+        <section class="users-admin-section users-requests-section" data-users-panel="requests">
+            <div class="users-section-head"><div><h3>Public tag requests</h3><p class="muted">Review User suggestions for shared paper tags.</p></div></div>
+            <div id="tag-suggestions-list" class="tag-suggestions-list"></div>
+          </section>
+        <section class="users-admin-section users-create-section" data-users-panel="create" hidden>
+          <div class="users-section-head"><div><h3>Add accounts</h3><p class="muted">Create one account or import up to 200 from a checked file.</p></div></div>
+            <form id="account-create-form" class="account-create-form settings-form">
+              <h4>Create one account</h4>
+              <label>Username <input name="username" minlength="3" maxlength="40" pattern="[a-zA-Z0-9._-]+" autocomplete="off" required /></label>
+              <label>Display name <input name="displayName" maxlength="80" autocomplete="off" /></label>
+              <label>Email <input name="email" type="email" maxlength="320" autocomplete="off" placeholder="Optional" /></label>
+              <label>Role <select name="role"><option value="editor">Editor</option><option value="editor-pro">Editor Pro</option><option value="user">User</option><option value="user-pro">User Pro</option><option value="visitor">Visitor</option></select><small>Editor Pro upgrades Editor; User Pro upgrades User with 10 AI requests per week. Neither is an Admin. Users manage their own papers; Visitors are read-only.</small></label>
+              <label>Temporary password <input name="password" type="password" minlength="9" autocomplete="new-password" /><small>At least 9 characters for Editors, Users, and password-protected Visitors; optional for passwordless Visitors.</small></label>
+              <label id="account-create-password-hint-field" hidden>Password hint <input name="passwordHint" maxlength="160" autocomplete="off" placeholder="Optional" /><small>Must not be the password itself.</small></label>
+              <button class="button primary" type="submit">Create account</button>
+            </form>
+            <div class="account-import-divider"><span>or import a file</span></div>
+            <form id="account-import-form" class="account-import-form">
+              <div class="account-import-copy">
+                <h4>Import CSV or JSON</h4>
+                <p>Every row is checked before any account is created. Existing usernames stop the whole import.</p>
+              </div>
+              <label class="account-file-picker">Account file
+                <input id="account-import-file" type="file" accept=".csv,.json,text/csv,application/json" required />
+              </label>
+              <p id="account-import-summary" class="account-import-summary" role="status">Choose a CSV or JSON file with up to 200 accounts.</p>
+              <p id="account-import-error" class="form-error" role="alert"></p>
+              <div class="account-import-actions">
+                <button id="account-template-button" class="button ghost" type="button">Download CSV template</button>
+                <button class="button primary" type="submit">Import accounts</button>
+              </div>
+              <details class="account-import-format">
+                <summary>File format</summary>
+                <p>Columns: <code>username, displayName, email, role, password, passwordHint, enabled</code>. Role is <code>editor-pro</code>, <code>editor</code>, <code>user-pro</code>, <code>user</code>, or <code>visitor</code>. Editors and Users (including Pro) need a password of at least 9 characters. Visitors may have no password or use at least 9 characters.</p>
+              </details>
+            </form>
+        </section>
+        <section class="users-admin-section users-activity-section" data-users-panel="activity" hidden>
+          <div class="users-section-head users-overview"><div><h3>Activity</h3><p id="users-summary" class="muted">Loading account status…</p></div></div>
+          <div id="users-status-list" class="users-status-list"></div>
+          <p class="muted users-status-note">Online means the account used LitraLib in the last five minutes. Activity writes are limited to once per minute.</p>
+        </section>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="lookup-dialog" class="modal lookup-modal">
+      <div class="lookup-shell">
+        <div class="modal-head">
+          <div><p class="eyebrow">Metadata results</p><h2 id="lookup-dialog-title">Choose a match</h2></div>
+          <button class="icon-button" id="close-lookup" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="lookup-results" class="lookup-results"></div>
+      </div>
+    </dialog>
+
+    <dialog id="command-palette-dialog" class="command-palette-dialog contributor-only" aria-labelledby="command-palette-title">
+      <div class="command-palette-shell">
+        <h2 id="command-palette-title" class="sr-only">Command Palette</h2>
+        <div class="command-palette-input-row">
+          <label class="sr-only" for="command-palette-input">Search papers, tags, and actions</label>
+          <input id="command-palette-input" type="search" placeholder="Search papers, authors, tags, or actions" autocomplete="off" aria-keyshortcuts="Control+Shift+K Meta+Shift+K" aria-autocomplete="list" aria-controls="command-palette-results" />
+          <kbd>Esc</kbd>
+        </div>
+        <div id="command-palette-results" class="command-palette-results" role="listbox" aria-label="Command results"></div>
+        <div class="command-palette-help">
+          <span id="command-palette-status" class="command-palette-status" role="status">Ready</span>
+          <span aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+          <span><kbd>Enter</kbd> Open</span>
+          <span><kbd>Esc</kbd> Close</span>
+          <span class="command-palette-scope-help">Try <code>author:</code> <code>tag:</code> <code>collection:</code> <code>year:</code></span>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="duplicate-dialog" class="modal compact-modal duplicate-dialog" aria-labelledby="duplicate-title">
+      <div class="duplicate-shell">
+        <div class="modal-head">
+          <div><p class="eyebrow">Duplicate detected</p><h2 id="duplicate-title">This paper may already exist</h2></div>
+          <button class="icon-button" id="close-duplicate" type="button" aria-label="Cancel duplicate choice">×</button>
+        </div>
+        <p id="duplicate-match" class="duplicate-match"></p>
+        <div class="duplicate-record">
+          <strong id="duplicate-paper-title"></strong>
+          <p id="duplicate-paper-details"></p>
+          <p id="duplicate-paper-identifiers"></p>
+        </div>
+        <p class="muted duplicate-help">New official/DOI/arXiv sources are added automatically when you can edit the existing paper and identifiers do not conflict. Other duplicates require a choice: Replace updates the record while keeping attachments and library organization; Create new keeps both.</p>
+        <div class="modal-actions duplicate-actions">
+          <button id="duplicate-cancel" class="button ghost" type="button">Cancel</button>
+          <button id="duplicate-create" class="button ghost" type="button">Create new</button>
+          <button id="duplicate-replace" class="button primary" type="button">Replace existing</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="guide-dialog" class="modal guide-modal" aria-labelledby="guide-title">
+      <div class="guide-shell">
+        <div class="modal-head guide-head">
+          <div><p class="eyebrow">Documentation</p><h2 id="guide-title">LitraLib user guide</h2><p class="guide-subtitle">A practical reference for searching, adding, organizing, and protecting your private research library.</p></div>
+          <button class="icon-button" id="close-guide" type="button" aria-label="Close User Guide">×</button>
+        </div>
+        <div class="guide-layout">
+          <nav class="guide-nav" aria-label="User Guide sections">
+            <a href="#guide-start"><span>Overview</span><small>Roles and workflow</small></a>
+            <a href="#guide-search"><span>Find papers</span><small>Local and online search</small></a>
+            <a href="#guide-add"><span>Add and update</span><small>Metadata, links, PDFs</small></a>
+            <a href="#guide-organize"><span>Organize</span><small>Tags, stars, priority</small></a>
+            <a href="#guide-details"><span>Read and cite</span><small>Details and citations</small></a>
+            <a href="#guide-export"><span>Export and backup</span><small>Scopes and formats</small></a>
+            <a href="#guide-settings"><span>Settings and users</span><small>Accounts and appearance</small></a>
+            <a href="#guide-shortcuts"><span>Keyboard shortcuts</span><small>Work without the mouse</small></a>
+          </nav>
+          <div class="guide-content">
+            <section id="guide-start">
+              <p class="guide-kicker">Overview</p>
+              <h3>One shared index, with personal organization</h3><p class="muted">About LitraLib: a self-hosted research workspace, originally based on Paperlib. Original source attribution and license notices are preserved. Desktop Paperlib remains a compatible export destination.</p>
+              <p><strong>Paper connections:</strong> Open this view from Library to explore an Obsidian-style network or a mind map centered on a paper or topic. Connections prioritize matching problem, method and result insights, with shared tags as a fallback. Inspect both saved excerpts to understand a match. Private and shared tags follow your account access; only current permitted insights contribute. Text similarity does not establish agreement or citations. Search, choose relationship types, switch current-view/whole-library scope, and click a paper to return to its details. No AI request or quota is used. Strongest links are shown, with up to 600 papers, eight links per paper, and 60 nodes in a mind map.</p>
+              <p>The paper index lives on this private server. Search it first, add missing research, verify metadata, then use tags, stars, and priority to shape your own reading workflow.</p>
+              <div class="guide-role-grid">
+                <article><strong>Admin</strong><p>Manages every paper, PDFs, public tags, plugins, accounts, backups, and Pi insights.</p></article>
+                <article><strong>Editor</strong><p>Updates every paper, manages public tags, and uploads slide PDFs. Reads all saved Pi insights and generates 5 per week, without chat. Paper PDF, account, backup, plugin, and other Admin controls remain unavailable.</p><div class="guide-role-pro"><strong>Pro</strong><p>Every Editor permission, with a combined allowance of 50 insight, slide or private-question requests per week. Not an Admin: account, backup, plugin, paper PDF management, and deleting other users' papers remain restricted.</p></div></article>
+                <article><strong>User</strong><p>Adds and edits their own papers, can revise any title abbreviation, uses private tags, stars, and priority, and suggests public tags.</p><div class="guide-role-pro"><strong>Pro</strong><p>Every User permission, plus 10 insight, slide or private-question requests per week when Admin enables insights access. Cannot edit other users' papers, manage public tags, upload PDFs or slides, or use Admin controls.</p></div></article>
+                <article><strong>Visitor</strong><p>Searches, reads, opens links, copies citations, and exports BibTeX without changing the library.</p></article>
+              </div>
+              <ol class="guide-workflow"><li><span>1</span><div><strong>Search first</strong><p>Check the server index before searching scholarly sources.</p></div></li><li><span>2</span><div><strong>Add and verify</strong><p>Fetch metadata, inspect the match, and resolve duplicates.</p></div></li><li><span>3</span><div><strong>Organize privately or publicly</strong><p>Use personal attention controls or shared Admin/Editor-managed tags.</p></div></li></ol>
+            </section>
+            <section id="guide-search">
+              <p class="guide-kicker">Find papers</p>
+              <h3>Local first, online when needed</h3>
+              <dl class="guide-reference-list">
+                <div><dt>Main search</dt><dd>Filters title, custom title abbreviation, authors, venue, Collection abbreviation, DOI, arXiv ID, GitHub repository, notes, and tags as you type. A DOI or DOI URL can also be searched across enabled online sources.</dd></div>
+                <div class="contributor-only"><dt>Search online</dt><dd>Press Enter or choose Search online to query enabled Crossref, Semantic Scholar, OpenAlex, DBLP, and arXiv providers. Local matches remain visible.</dd></div>
+                <div class="contributor-only"><dt>Google Scholar</dt><dd>Opens an official title search in a new browser tab. LitraLib does not scrape Google Scholar metadata.</dd></div>
+                <div class="contributor-only"><dt>Command Palette</dt><dd>Press Ctrl Shift K to search papers, tags, views, and actions from one focused window.</dd></div>
+              </dl>
+              <p class="guide-note visitor-only">Visitors search only the local server index. Online search and the Command Palette are intentionally unavailable.</p>
+            </section>
+            <section id="guide-add">
+              <p class="guide-kicker">Add and update</p>
+              <h3>Choose the lightest input you have</h3>
+              <dl class="guide-reference-list contributor-only">
+                <div><dt>Title or identifier</dt><dd>Select Add paper, enter a title, DOI, or arXiv ID, then choose Fetch metadata. Review a result before saving.</dd></div>
+                <div><dt>Public paper link</dt><dd>Paste a DOI, arXiv, IEEE, Elsevier/ScienceDirect, ACM, Springer, Wiley, or other public article URL and choose Index link. Metadata is extracted without storing a PDF.</dd></div>
+                <div class="admin-only"><dt>Paper and slide PDFs</dt><dd>Admin can attach a paper PDF or a separate presentation slide PDF. Editors can manage slide PDFs only. Each file must be smaller than 10 MB.</dd></div>
+                <div><dt>Duplicates</dt><dd>Matching DOI, arXiv ID, or normalized title triggers a choice. Replace updates the existing record; Create new keeps both.</dd></div>
+                <div><dt>Metadata correction</dt><dd>Edit publication and year after a fetch when needed. Known proceedings names such as WACV and ECCV are normalized away from generic LNCS labels.</dd></div>
+              </dl>
+              <p class="guide-note visitor-only">Visitors cannot add or update papers.</p>
+            </section>
+            <section id="guide-organize">
+              <p class="guide-kicker">Organize</p>
+              <h3>Shared structure, private attention</h3>
+              <dl class="guide-reference-list">
+                <div><dt>Public tags</dt><dd>Visible to every account and managed by Admin or Editor. Optional abbreviations replace long names in the sidebar only; hover to see the full name. Users can suggest a public tag for any paper for Admin review.</dd></div>
+                <div class="contributor-only"><dt>Private tags</dt><dd>Created and assigned per account. Other accounts cannot see your private tag names or assignments.</dd></div>
+                <div><dt>Multiple tag filters</dt><dd>Select public, private, or shared tags together to show papers matching every selected tag. Select a tag again to remove it, or use Clear all.</dd></div>
+                <div class="contributor-only"><dt>Star</dt><dd>A private saved marker. Your star never changes another account's Starred view.</dd></div>
+                <div class="contributor-only"><dt>Priority</dt><dd>Click the three-level control beside the star to cycle none, low, medium, and high. Priority is private and can be sorted high to low or low to high.</dd></div>
+                <div><dt>Title abbreviation</dt><dd>Shows a custom short title in the table while retaining the full title below it and in paper details.</dd></div>
+                <div class="contributor-only"><dt>Multi-select</dt><dd>Select rows to export, tag, star, edit, or delete. Editors can edit every paper; deleting another account’s paper remains Admin-only.</dd></div>
+              </dl>
+            </section>
+            <section id="guide-details">
+              <p class="guide-kicker">Read and cite</p>
+              <h3>The right panel keeps context close</h3>
+              <dl class="guide-reference-list">
+                <div><dt>Read PDF / Read slides</dt><dd>Read in the middle workspace, or use Focus for more room. The toolbar provides page navigation, zoom, Contents and Find; Ctrl/Command F opens document search. More switches available documents and online sources, opens the original, offers fullscreen and lets you start from page 1. Papers default to Fit width; slides default to Fit page. Page, zoom and position within the page are remembered on this browser for each account and document version. Details reopens metadata without losing the PDF. Retry is available when a source fails. Use × to return to the library; Esc first dismisses open tools. Clicking the same read button again also closes it. Search requires an existing PDF text layer. Visitors can read paper attachments, but cannot read slides or online PDFs.</dd></div>
+                <div><dt>Highlights and comments</dt><dd>Select text within one PDF page, then use the floating Highlight or Comment action. Choose yellow, green, blue or pink. The pen button opens My annotations: click a page to revisit a passage, Edit to change a comment/color, or Delete to remove it. + Page note adds a thought without selecting text, including on scanned pages. Cancel does not save drafts. Export downloads your current document's annotations as Markdown, not an altered PDF. Annotations are private to your signed-in account, saved on the server and included in the admin full-data backup; Visitors have no access. They use no AI quota. Different sources/PDF versions have separate annotations. Limits: 500 annotations per account/paper, 4,000 characters per comment, and one page per text selection.</dd></div>
+                <div class="contributor-only"><dt>Read online</dt><dd>Open supported public PDFs without manually downloading or uploading them. Sources include arXiv, CVF, OpenReview, ACL Anthology, PMLR, NeurIPS abstract/PDF pages, and direct ECVA PDF links. When both official and arXiv sources exist, choose either. The server checks public addresses and allowed redirects. PDFs up to 100 MB open (90 seconds to fetch). Uploads still require less than 10 MB. Reading caches only in memory for up to five minutes and does not create an attachment, change metadata, call AI or consume AI quota. It does not bypass publisher logins or paywalls; Original opens the provider directly. DOI-only and unsupported sources remain external links. Visitors cannot use online reading.</dd></div>
+                <div><dt>Open paper</dt><dd>If a DOI exists, it is the primary link. Publisher and arXiv links follow as separate choices; duplicate destinations are hidden. Find paper appears only when no direct link exists.</dd></div>
+                <div><dt>Related papers</dt><dd>Start from a paper using Related papers in its details, or open Paper connections from Library. Browse ranked matches with shared-topic explanations, search results, choose 10/20/40 results, and follow papers or topics with Explore from here and Back. Local network, mind map and library map provide optional visual views. Connections prioritize current permitted insight content across aligned fields, with matching excerpts and visible tags as a fallback. Text similarity does not establish agreement or citations and uses no AI quota.</dd></div>
+                <div class="contributor-only"><dt>Research map</dt><dd>Open Research map ↗ in a new browser tab. Drag or quick-insert your own questions, experiments, ideas and notes. Right-click the canvas or use Ctrl/Command Enter to create nodes. Arrange nodes and connect them with named relationships; suggested prompts need your confirmation. Inspect search candidates and explicitly keep evidence with its sources. Source links open the library paper in another tab. Save and reopen maps in the header; More contains Export and source refresh. Existing comparison and optional AI tools are under Paper connections → Options → Advanced investigation.</dd></div>
+                <div><dt>Connections workspace</dt><dd>Paper connections replaces the middle paper list, like the PDF reader; it is not a pop-up. Desktop navigation and paper details stay available. The close icon, Esc, or clicking Paper connections again returns to the previous library view. Main search or changing a library filter also returns to the list. On smaller screens, paper details are hidden while using this workspace.</dd></div>
+                <div><dt>Share library link</dt><dd>Use the small link icon beside the paper title (hover: Copy library link). The recipient signs in first, then lands on that paper. The link grants no extra permissions and exposes no private tags, questions, or usage. Refresh keeps the selected paper; closing details clears the reference.</dd></div>
+                <div><dt>GitHub</dt><dd>In the paper editor, choose Find repository to search public repositories by title with GitHub REST, then select a result. Saved links open directly from Metadata.</dd></div>
+                <div><dt>Abstract and authors</dt><dd>Long content stays folded until requested, keeping metadata readable at a glance.</dd></div>
+                <div><dt>Citations</dt><dd>Choose APA, MLA, Chicago, Harvard, Vancouver, or IEEE, then copy the generated citation. IEEE uses [1] as a placeholder reference number; adjust it for your bibliography.</dd></div>
+                <div><dt>Community discussion</dt><dd>Every paper has a shared member discussion, including papers without PDFs. Open the speech-bubble Discussion section in paper details, or the speech-bubble button in the PDF reader header. Paper and Uploaded slides have separate threads; generated slides do not have a slide thread. Members can post and reply, edit or delete their own comments. Admin can remove any comment; replies remain after removal. Visitors can read paper discussions but cannot comment or access slide discussions. Replacing uploaded slides starts a fresh discussion for that file version. Comments are included in library backups.</dd></div>
+                <div><dt>Paper insights · Pi</dt><dd>Insights are shared, not private per-account copies. Admin, Editor Pro and Editor always read all saved insights. Editor can generate 5 insight or slide requests per week, without chat; Admin and Editor Pro each have a 50-request allowance shared by insights, slides and private questions. Admin can enable read-only insights for Users and AI access for User Pro (10 insight, slide or private-question requests per week). Conversations remain private to each account. Visitors never have access. Generation uses the full text of any supported Read online source or an attached paper PDF; no PDF upload is needed for supported online papers. ArXiv HTML is a fallback. Open More → Paper insights · Pi from the reader for essentials, questions and slides. Readable uploaded slides are supplementary evidence. Output is English using the Admin-selected AI connection. Quotas reset Monday 00:00 Taipei.</dd></div>
+                <div><dt>Suggested keywords and category tags</dt><dd>New Paper insights include specific technical keywords and broader research-category suggestions in folded sections. They are saved with the insight, not automatically added to library tags. Regenerate an older summary to get suggestions; normal weekly usage applies.</dd></div>
+                <div class="contributor-only"><dt>Equations &amp; LaTeX math</dt><dd>Insights can include key equations with source references, symbol definitions and step-by-step explanations. Expand Key equations &amp; walkthrough. Inline and display LaTeX are typeset locally in insights, Pi answers, abstracts and notes; unsupported math keeps its original source. This supports mathematical notation, not full LaTeX documents or file/link/custom-macro commands. Regenerate insights first, then slides for equation/symbol and computation walkthrough pages. Each accepted generation uses one shared Pi request; merely displaying math uses none. Existing results are not automatically replaced.</dd></div>
+                <div><dt>Slides generator · Pi</dt><dd>Inside Paper insights, expand Slides generator and choose Generate PDF. Pi builds a short English research presentation from saved insights and the original paper. The front slides come first: what the paper adds, how it differs from named earlier work, and how it compares, with a head-to-head table and the matching original figure where the paper reports one. The method, evidence and limitations follow. Assertion titles and concise points keep projected pages readable. Original figures explain a claim; key equations show terms and computation. Where source extraction permits, results use compact tables whose cells must match exact original-paper quotes. Missing results or affiliations are never guessed. Presenter notes supply fuller explanations and transitions: expand Presenter notes or download them as Markdown. The cover includes authors, verified institutions, venue/journal, year and a DOI-first source link. Output has one cover plus at most 15 content slides. Regenerate to apply a newer template (1 shared Pi request); old decks stay unchanged. Understanding the core knowledge is a design goal, not a guaranteed score. Original PDFs are required (uploaded or supported public sources); figures come from up to six pages within the first 40 paper pages, not AI-generated images. Unreadable scans or missing captions need a better original PDF. Text that cannot fit legibly fails generation rather than silently losing content, preserving the previous deck. Each accepted generation, including failures/cancellations, uses one shared weekly Pi request, logged as Slides in LLM settings. Notes do not add a second request. Uploaded slides stay separate. Read generated slides opens the middle reader; Download PDF saves a copy. Generation follows insight-generation roles, viewing and notes follow insight permissions; Visitors have no access. Metadata backups preserve plans, notes and source references, not generated PDF files.</dd></div>
+                <div class="pi-only"><dt>LLM usage</dt><dd>The badge beside your role shows weekly usage. Open Settings → LLM service for allowance details and the folded usage log. Admin, Editor Pro and policy-enabled User Pro can choose Haiku or Luna for insights, questions and slides; both share the same quota. Haiku uses the existing Pi Claude API key or an explicit Anthropic key configured by Admin. Research reviews use Admin default. Archived Codex histories remain in backups, but no longer appear in the paper sidebar.</dd></div>
+              </dl>
+            </section>
+            <section id="guide-export">
+              <p class="guide-kicker">Export and backup</p>
+              <h3>The current scope controls export</h3>
+              <div class="guide-export-scope"><span><strong>1</strong> Selected papers</span><span><strong>2</strong> Active public tag</span><span><strong>3</strong> Entire library</span></div>
+              <dl class="guide-reference-list">
+                <div><dt>BibTeX</dt><dd>Available to every role. Selection takes priority, then the active public tag, then all papers. Repository links use the optional <code>github</code> field.</dd></div>
+                <div class="admin-only"><dt>Full backup</dt><dd>Downloads papers, all public/private organization, accounts, password hashes, plugin credentials, and Pi insights, private Pi questions, and Codex histories. Paper and slide PDF files are excluded; restoring does not remove or replace local attachments.</dd></div>
+                <div class="contributor-only"><dt>Import library</dt><dd>Imports LitraLib backups, legacy Paperlib JSON, or BibTeX. Incomplete references are skipped, and User imports cannot assign public tags.</dd></div>
+                <div class="admin-only"><dt>Desktop Paperlib</dt><dd>Sends the same selected, active-tag, or whole-library scope to the desktop application.</dd></div>
+              </dl>
+            </section>
+            <section id="guide-settings">
+              <p class="guide-kicker">Settings and users</p>
+              <h3>Control the interface and access</h3>
+              <dl class="guide-reference-list">
+                <div><dt>Appearance</dt><dd>Choose a system, light, dark, sepia, dim, or high-contrast theme; keep automatic responsive layout or switch to horizontal or vertical; and set a custom interface font size for this browser.</dd></div>
+                <div><dt>Automatic lock</dt><dd>Choose this browser's server-enforced idle timeout (default: 30 minutes). Keyboard or pointer activity refreshes the deadline; background polling does not. Expired sessions require login again, even if the page is closed or scripts stop running. Restarting the service also requires login.</dd></div>
+                <div class="contributor-only"><dt>Chrome extension</dt><dd>Download it from Settings → Capture, load the extracted folder in Chrome, then choose Review in LitraLib from any public paper page. The Add paper window checks the private library for duplicates before saving and can optionally close the capture tab after a successful save.</dd></div>
+                <div class="contributor-only"><dt>Safari quick add</dt><dd>In Settings → Capture, copy the Safari bookmark code and save it as a bookmark’s address. Run that bookmark on a paper page to fetch metadata and check duplicates in LitraLib. For PDF viewers or pages that block scripts, paste the paper URL into Index link instead.</dd></div>
+                <div class="contributor-only"><dt>Shared tags</dt><dd>Create a collaborative paper folder and invite active Admin, Editor, or User accounts. Every member can rename it, manage access, and add or remove papers; Visitors cannot participate.</dd></div>
+                <div><dt>My profile</dt><dd>Approved Editors, Users, and Visitors can change their own display name. Usernames and account roles stay unchanged.</dd></div>
+                <div class="contributor-only"><dt>My password</dt><dd>Admin, Editors, and Users can change only their own password. Older sessions for that account are signed out.</dd></div>
+                <div class="admin-only"><dt>User Management</dt><dd>Create one Editor Pro, Editor, User Pro, User, or Visitor, or import up to 200 accounts from CSV or JSON. Select accounts for bulk enable, disable, password reset, or deletion.</dd></div>
+                <div class="admin-only"><dt>Access requests</dt><dd>Review the applicant username, display name, and optional email, then approve as Editor Pro, Editor, User Pro, User, or Visitor or reject. Pending Visitor access is read-only and ends when disabled or decided.</dd></div>
+                <div class="admin-only"><dt>Import columns</dt><dd>Use <code>username, displayName, email, role, password, enabled</code> with role <code>editor-pro</code>, <code>editor</code>, <code>user-pro</code>, <code>user</code>, or <code>visitor</code>. The whole file is rejected if any account is invalid or already exists.</dd></div>
+                <div class="admin-only"><dt>Metadata plugins</dt><dd>Enable trusted providers and configure credentials. Secrets remain in the server settings file.</dd></div>
+              </dl>
+              <p class="guide-note visitor-only">Visitors are read-only for library changes. Approved Visitors can update their display name; ask Admin to change access or password settings.</p>
+            </section>
+            <section id="guide-shortcuts">
+              <p class="guide-kicker">Keyboard shortcuts</p>
+              <h3>Move quickly without losing context</h3>
+              <dl class="shortcut-list">
+                <div class="contributor-only"><dt><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>K</kbd></dt><dd>Open Command Palette</dd></div>
+                <div class="contributor-only"><dt><kbd>Command</kbd><kbd>Shift</kbd><kbd>K</kbd></dt><dd>Open Command Palette on macOS</dd></div>
+                <div><dt><kbd>/</kbd></dt><dd>Focus the main search</dd></div>
+                <div class="contributor-only"><dt><kbd>N</kbd></dt><dd>Add a new paper</dd></div>
+                <div class="contributor-only"><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Move through Command Palette results</dd></div>
+                <div><dt><kbd>Enter</kbd></dt><dd>Open the selected result or save an edit field</dd></div>
+                <div><dt><kbd>Esc</kbd></dt><dd>Close the current window or paper details</dd></div>
+              </dl>
+            </section>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <button id="back-to-top" class="back-to-top" type="button" aria-label="Back to top" title="Back to top" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 15 6-6 6 6" /></svg></button>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

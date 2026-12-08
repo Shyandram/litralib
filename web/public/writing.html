@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Writer · LitraLib</title>
+  <link rel="icon" href="/brand/litralib-bookmark-v1-32.png">
+  <link rel="stylesheet" href="/design.css?v=2026-11-readray-1">
+  <link rel="stylesheet" href="/motion.css?v=2" />
+  <link rel="stylesheet" href="/writing.css?v=8">
+  <script type="module" src="/writing.js?v=2026-11-readray-1"></script>
+</head>
+<body class="writing-page">
+  <a class="writing-skip" href="#writing-main">Skip to your projects</a>
+  <header class="writing-topbar">
+    <a class="writing-back" href="/">← Library</a>
+    <span class="writing-brand"><img src="/brand/litralib-bookmark-v1-32.png" alt="" width="20" height="20"> LitraLib Writer</span>
+  </header>
+  <main id="writing-main" class="writing-main" tabindex="-1">
+    <p id="writing-status" class="writing-status" role="status" aria-live="polite">Loading your projects…</p>
+    <a id="writing-sign-in" class="button primary" href="/" hidden>Sign in to LitraLib</a>
+    <a id="writing-first" class="button primary" hidden>Open Writer</a>
+
+    <div id="writing-ready" class="writing-dash" hidden>
+      <nav class="writing-side" aria-label="Projects">
+        <button id="writing-new-toggle" class="button primary" type="button" aria-expanded="false" aria-controls="writing-new">New project</button>
+        <div class="writing-filters" role="group" aria-label="Show">
+          <button type="button" class="writing-filter" data-filter="all" aria-pressed="true">All projects <b data-count="all"></b></button>
+          <button type="button" class="writing-filter" data-filter="mine" aria-pressed="false">Yours <b data-count="mine"></b></button>
+          <button type="button" class="writing-filter" data-filter="shared" aria-pressed="false">Shared with you <b data-count="shared"></b></button>
+          <button type="button" class="writing-filter" data-filter="archived" aria-pressed="false">Archived <b data-count="archived"></b></button>
+          <button type="button" class="writing-filter" data-filter="trash" aria-pressed="false">Trash <b data-count="trash"></b></button>
+        </div>
+        <a id="writing-all" class="writing-side-link" hidden>Writer’s own project list</a>
+      </nav>
+
+      <section class="writing-body" aria-labelledby="writing-title">
+        <div class="writing-head">
+          <h1 id="writing-title">Writing projects</h1>
+          <div class="writing-tools">
+            <input id="writing-search" class="writing-search" type="search" placeholder="Search in your projects…" aria-label="Search projects" autocomplete="off">
+            <label class="writing-sort">Sort by
+              <select id="writing-sort">
+                <option value="updated">Last updated</option>
+                <option value="name">Name</option>
+                <option value="owner">Owner</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <section id="writing-context" class="writing-context" hidden aria-live="polite">
+          <h2 id="writing-context-title"></h2>
+          <p id="writing-context-help"></p>
+        </section>
+
+        <form id="writing-new" class="writing-new" hidden>
+          <label for="writing-start">Start from</label>
+          <div class="writing-new-row writing-start-row">
+            <select id="writing-start" name="start"><option value="">Blank project</option></select>
+            <a id="writing-license" class="writing-license" target="_blank" rel="noopener noreferrer" hidden>License</a>
+          </div>
+          <p id="writing-start-help" class="writing-help" hidden></p>
+          <div id="writing-import" class="writing-import" hidden>
+            <label for="writing-remote">Overleaf project address</label>
+            <input id="writing-remote" name="remote" maxlength="2048" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="writing-remote-help writing-remote-problem" placeholder="https://www.overleaf.com/project/…">
+            <p id="writing-remote-help" class="writing-help">Paste the project address, or the git clone line from Overleaf's Git menu.</p>
+            <p id="writing-remote-problem" class="writing-problem" hidden>Paste the address or the git clone line from Overleaf.</p>
+            <label for="writing-token">Overleaf token</label>
+            <select id="writing-token" name="token"><option value="add">Add a token</option></select>
+            <div id="writing-token-add" class="writing-token-add" hidden>
+              <label for="writing-token-label">Label</label>
+              <input id="writing-token-label" maxlength="60" autocomplete="off" placeholder="For example: Laptop">
+              <label for="writing-token-secret">Token</label>
+              <div class="writing-new-row">
+                <input id="writing-token-secret" type="password" maxlength="512" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="writing-token-help">
+                <button id="writing-token-save" class="button ghost" type="button">Save token</button>
+              </div>
+              <p id="writing-token-help" class="writing-help">Make one in Overleaf under Account settings, Git integration. It is saved in Writer's Git access and never shown again.</p>
+            </div>
+          </div>
+          <label for="writing-name">Project name</label>
+          <div class="writing-new-row">
+            <input id="writing-name" name="name" maxlength="150" autocomplete="off" placeholder="Name your manuscript">
+            <button class="button primary" type="submit" id="writing-create">Create</button>
+          </div>
+          <details id="writing-options" class="writing-options" hidden>
+            <summary>Options</summary>
+            <label for="writing-branch">Branch</label>
+            <input id="writing-branch" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="writing-branch-help" placeholder="main">
+            <p id="writing-branch-help" class="writing-help">Leave empty for the project's default branch.</p>
+          </details>
+          <label id="writing-outline-row" class="writing-check" hidden>
+            <input id="writing-outline" type="checkbox" checked>
+            <span>Start with this map's sections</span>
+          </label>
+          <p id="writing-new-help" class="writing-help">Creates the project and opens it in Writer.</p>
+        </form>
+        <div id="writing-skipped" class="writing-choose writing-skipped" hidden role="group" aria-labelledby="writing-skipped-title">
+          <p id="writing-skipped-title">Not brought into Writer:</p>
+          <ul id="writing-skipped-list"></ul>
+        </div>
+        <div id="writing-choose" class="writing-choose" hidden role="group" aria-labelledby="writing-choose-title">
+          <p id="writing-choose-title"></p>
+          <div id="writing-choose-files"></div>
+        </div>
+
+        <h2 class="sr-only">Your projects</h2>
+        <div id="writing-bulk" class="writing-bulk" role="group" aria-label="Selected projects" hidden>
+          <span id="writing-bulk-count" class="writing-bulk-count"></span>
+          <span id="writing-bulk-actions" class="writing-bulk-actions"></span>
+          <button id="writing-bulk-clear" class="button ghost" type="button">Clear</button>
+        </div>
+        <div id="writing-table" class="writing-table">
+          <div class="writing-row writing-row-head" aria-hidden="true"><span></span><span>Title</span><span>Owner</span><span>Last updated</span><span></span></div>
+          <ul id="writing-projects" class="writing-projects"></ul>
+          <p id="writing-empty" class="writing-empty" hidden>No projects yet. Use New project to start one.</p>
+          <p id="writing-nomatch" class="writing-empty" hidden>No projects match.</p>
+        </div>
+
+        <details class="writing-guide">
+          <summary>How Writer works with your library</summary>
+          <dl>
+            <div><dt>Cite your papers</dt><dd>Type <code>\cite{</code> in Writer to find any library paper; its .bib entry is added for you. “Use in Writer” on a paper does the same from the library. Sources lists the project’s references and quotes your own highlights with their citation.</dd></div>
+            <div><dt>Write from a research map</dt><dd>“Write in Writer” on a research map starts a project from its storyline, or links the map to a project you have. Argument then shows the points and evidence for the section you are writing.</dd></div>
+            <div><dt>Write beside the PDF</dt><dd>The Layout menu puts the Preview beside the text, below it or first. The arrows between them jump both ways; Back returns.</dd></div>
+            <div><dt>Work together</dt><dd>Comment on the text or the PDF, talk in Chat, and see every change in History. Share a project from inside Writer.</dd></div>
+            <div><dt>Ask the Agent</dt><dd>Select a passage in the text or the PDF and ask. The Agent sees that passage and the comments on it.</dd></div>
+          </dl>
+        </details>
+      </section>
+    </div>
+  </main>
+  <dialog id="writing-confirm" class="modal writing-confirm" aria-labelledby="writing-confirm-title" aria-describedby="writing-confirm-body">
+    <form method="dialog">
+      <h2 id="writing-confirm-title"></h2>
+      <p id="writing-confirm-body"></p>
+      <div class="writing-confirm-buttons">
+        <button class="button ghost" value="cancel" autofocus>Cancel</button>
+        <button id="writing-confirm-go" class="button danger" value="confirm"></button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,22 @@
+.paper-relation { min-width: 0; display: grid; gap: 10px; }
+.paper-relation .graph-similarity-basis { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
+.paper-relation-facets, .paper-relation-topics { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.paper-relation-facets > span { border: 1px solid var(--border-strong); border-radius: 9px; padding: 4px 9px; font-size: 12px; background: var(--surface-raised); }
+.paper-relation-topic { border-radius: 8px; background: var(--surface); padding: 4px 7px; font-size: 11px; }
+.paper-relation-note, .paper-relation-terms, .paper-relation-source small { color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
+.paper-relation-evidence { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.paper-relation-evidence > summary { cursor: pointer; font-size: 12px; min-height: 24px; line-height: 24px; }
+.paper-relation-evidence h4 { margin: 16px 0 6px; font-size: 13px; }
+.paper-relation-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 10px; }
+.paper-relation-source { min-width: 0; padding: 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+.paper-relation-source .paper-relation-source-link { display: block; width: 100%; padding: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; min-height: 32px; }
+.paper-relation-source blockquote { margin: 8px 0 0; padding: 8px 10px; border-left: 2px solid var(--border-strong); font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+.map-paper-relations { margin: 12px 0 20px; display: grid; gap: 10px; }
+.map-paper-relations > details { border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+.map-paper-relations > details > summary { cursor: pointer; line-height: 1.6; overflow-wrap: anywhere; }
+.map-relation-hint { display: block; font-size: 12px; color: var(--text-secondary); }
+.map-paper-relations .paper-relation { margin-top: 12px; }
+.research-similarity-list { padding: 6px 12px; font-size: 12px; color: var(--text-secondary); max-height: 160px; overflow: auto; }
+.research-similarity-list > div { display: grid; gap: 6px; padding-top: 6px; }
+.research-similarity-list button { white-space: normal; text-align: left; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .paper-relation-evidence > summary { min-height: 32px; line-height: 1.6; } }

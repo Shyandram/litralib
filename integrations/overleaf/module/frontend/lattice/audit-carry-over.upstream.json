@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/leo1oel/lattice",
+  "commit": "c8c19080c177c28439e1dc810c6e5201ad2fb431",
+  "path": "src/papers/audit-carry-over.ts",
+  "sha256": "924409596fdf17b998bdf472510761d788382a4fd98c4884729e3da5e0d87ac7",
+  "license": "Apache-2.0",
+  "adaptations": [
+    "Type imports point to structural host types; function bodies unchanged.",
+    "Hosted file identity uses native document IDs. Canonical parsed literal fields support informational formatting continuity; semantic carry-over never authorizes applying saved after text."
+  ]
+}

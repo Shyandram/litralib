@@ -1,0 +1,61 @@
+name: Workspace checks
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.2
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: sudo apt-get update && sudo apt-get install -y build-essential linux-libc-dev poppler-utils imagemagick unzip
+      - run: npm --prefix web ci --ignore-scripts
+      - run: npm --prefix desktop ci
+      - name: Check native isolation prerequisite (Landlock ABI 6+)
+        run: npm --prefix web run build:sandbox
+      - run: npm --prefix web test
+      - run: npm --prefix reader test
+      - run: npm --prefix desktop test
+      - run: npx --prefix web playwright install --with-deps chromium
+      - run: xvfb-run -a npm --prefix desktop run test:native
+      - run: npm --prefix web run test:account-reader
+      - run: npm --prefix web run test:reader-workflow
+      - run: npm --prefix web run test:research-actions
+      - run: npm --prefix web run test:research-ux
+      - run: npm --prefix web run test:usability
+      - run: npm --prefix web run test:library-polish
+      - run: npm --prefix web run test:performance
+      - run: npm --prefix web run test:paper-graph
+      - run: npm --prefix web run test:library-fulltext
+      - name: Standalone reader compatibility
+        env:
+          PLAYWRIGHT_MODULE: ${{ github.workspace }}/web/node_modules/playwright/index.mjs
+        run: npm --prefix reader run test:browser
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build clean runtime image
+        run: docker build -f web/Dockerfile -t litralib-check .
+      - name: Check installed dependencies and startup
+        run: |
+          docker run --rm --entrypoint sh litralib-check -c 'test -x bin/pi-sandbox && command -v pdftotext && command -v convert && node --input-type=module -e "await import(\"@mathjax/src/js/mathjax.js\")"'
+          docker run -d --name litralib-check -p 127.0.0.1:3210:3210 -e PAPERLIB_PASSWORD=temporary-ci-password litralib-check
+          trap 'docker logs litralib-check; docker rm -f litralib-check' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail http://127.0.0.1:3210/api/health; then exit 0; fi
+            sleep 1
+          done
+          exit 1

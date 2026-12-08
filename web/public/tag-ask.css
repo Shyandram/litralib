@@ -1,0 +1,32 @@
+/* Ask these papers (public/tag-ask.js): the list header's button, and a side panel from the right edge like the paper details. */
+.ask-these-papers { margin-top: 10px; }
+.ask-these-papers[hidden] { display: none; }
+.tag-ask { position: fixed; z-index: 36; inset: 0 0 0 auto; display: flex; flex-direction: column; gap: 14px; width: min(var(--right-panel-width, 410px), 94vw); height: 100dvh; overflow: auto; padding: 22px 22px 28px; border-left: 1px solid var(--border); background: var(--surface-muted); box-shadow: var(--shadow-lg); scrollbar-width: thin; }
+.tag-ask:focus { outline: none; }
+.tag-ask-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.tag-ask-title { display: grid; gap: 6px; min-width: 0; }
+.tag-ask-title h2 { margin: 0; font-family: var(--reading-font); font-size: calc(21px + var(--font-size-offset)); font-weight: 650; letter-spacing: -.02em; }
+.tag-ask-scope { justify-self: start; max-width: 100%; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-raised); color: var(--text-secondary); font-size: calc(12px + var(--font-size-offset)); font-weight: 650; overflow-wrap: anywhere; }
+.tag-ask-close { flex: 0 0 auto; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text-secondary); font-size: 20px; line-height: 1; cursor: pointer; }
+.tag-ask-close:hover { color: var(--text); border-color: var(--border-strong); }
+.tag-ask-starters { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-ask-starter { padding: 6px 11px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-raised); color: var(--text-secondary); font: inherit; font-size: calc(12px + var(--font-size-offset)); cursor: pointer; text-align: left; }
+.tag-ask-starter:hover { color: var(--text); border-color: var(--border-strong); }
+.tag-ask-form { display: grid; gap: 8px; margin: 0; }
+.tag-ask-form textarea { width: 100%; min-width: 0; box-sizing: border-box; resize: vertical; }
+.tag-ask-submit { justify-self: end; }
+.tag-ask-status { margin: 0; color: var(--text-secondary); font-size: calc(12px + var(--font-size-offset)); }
+.tag-ask-status:empty { display: none; }
+.tag-ask-answer { display: grid; gap: 12px; }
+.tag-ask-answer:empty { display: none; }
+.tag-ask-claim { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-raised); }
+.tag-ask-claim p { margin: 0; line-height: 1.55; overflow-wrap: anywhere; }
+.tag-ask-sources { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: calc(12px + var(--font-size-offset)); }
+.tag-ask-sources li { min-width: 0; overflow-wrap: anywhere; }
+.tag-ask-paper { color: var(--text-secondary); }
+.tag-ask-page { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.tag-ask-uncertainties h3 { margin: 4px 0 6px; font-size: calc(13px + var(--font-size-offset)); }
+.tag-ask-uncertainties p { margin: 0 0 4px; color: var(--text-secondary); }
+@media (max-width: 767px) {
+  .tag-ask { inset: 0; width: 100%; padding: max(18px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); border-left: 0; }
+}

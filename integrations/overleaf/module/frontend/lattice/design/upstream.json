@@ -1,0 +1,47 @@
+{
+  "repository": "https://github.com/leo1oel/lattice",
+  "commit": "ad103a1156b5423c2216e1ab678fec48a10b7ded",
+  "license": "Apache-2.0 (tokens; see ../LICENSE and ../NOTICE); Ioskeley Mono is OFL-1.1 (fonts/OFL.txt)",
+  "files": {
+    "tokens.scss": {
+      "upstreamPath": "design-system/tokens.css",
+      "sha256": "e693d9c67d37c227475f86f03194d71270466a407d105bde1c9d65643deb2118",
+      "modified": true,
+      "note": "custom properties prefixed --lt-; dark block keyed to body[data-theme='default']; SPDX header added"
+    },
+    "fonts/IoskeleyMono-Regular.woff2": {
+      "upstreamPath": "src/assets/fonts/ioskeley-mono/IoskeleyMono-Regular.woff2",
+      "sha256": "4b17ade972c57950277956ac39bd555204a89bc6e19690c97ee2a78f8631737e",
+      "modified": false,
+      "license": "OFL-1.1"
+    },
+    "fonts/IoskeleyMono-Italic.woff2": {
+      "upstreamPath": "src/assets/fonts/ioskeley-mono/IoskeleyMono-Italic.woff2",
+      "sha256": "dbdd11b3821dcd7bbb99b800995d1e39eec392d2d99d84331e7aa6991a48c1f0",
+      "modified": false,
+      "license": "OFL-1.1"
+    },
+    "fonts/IoskeleyMono-Medium.woff2": {
+      "upstreamPath": "src/assets/fonts/ioskeley-mono/IoskeleyMono-Medium.woff2",
+      "sha256": "bbda883941831918c9cb334df2d3963c8d2750d7e10300e4a5149e5e82dbdd2a",
+      "modified": false,
+      "license": "OFL-1.1"
+    },
+    "fonts/IoskeleyMono-Bold.woff2": {
+      "upstreamPath": "src/assets/fonts/ioskeley-mono/IoskeleyMono-Bold.woff2",
+      "sha256": "c71a55625e568ebfe7a5ad64e47eaf570bfb387fba91f610f2fd5bac3a8eef11",
+      "modified": false,
+      "license": "OFL-1.1"
+    },
+    "fonts/OFL.txt": {
+      "upstreamPath": "src/assets/fonts/ioskeley-mono/OFL.txt",
+      "sha256": "1084285bd2bddf706d566e11a92fcbae2706da4a8eafac49ed34c871d01fb7fe",
+      "modified": false
+    },
+    "fonts/ioskeley-mono.css": {
+      "upstreamPath": null,
+      "modified": true,
+      "note": "Writer's @font-face rules for the vendored files"
+    }
+  }
+}

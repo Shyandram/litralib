@@ -1,0 +1,21 @@
+.writer-project-outline {
+  .modal-body { max-height: 65vh; overflow: auto; overflow-wrap: anywhere; }
+  button, select, input, summary { min-height: 44px; }
+  .modal-header .btn-close { min-width: 44px; }
+  label { display: block; margin: 10px 0 6px; }
+  #writer-outline-root, #writer-outline-filter { display: block; width: 100%; padding: 8px; border: 1px solid #8888; border-radius: 5px; color: inherit; background: transparent; }
+  #writer-outline-root option { color: var(--content-primary, #222); background: var(--bg-primary, #fff); }
+  .writer-outline-context, .writer-outline-file { font-size: 13px; opacity: .85; }
+  .writer-outline-coverage { margin: 12px 0; }
+  summary { cursor: pointer; padding: 10px 0; }
+  .writer-outline-limit { border-left: 3px solid #6b7fbd; padding-left: 10px; }
+  .writer-outline-entries { list-style: none; padding: 0; margin: 12px 0; }
+  .writer-outline-entries li { border-top: 1px solid #8884; }
+  .writer-outline-section { width: 100%; display: block; text-align: start; padding: 10px 8px; border: 0; border-radius: 4px; color: inherit; background: transparent; overflow-wrap: anywhere; }
+  .writer-outline-section:hover:not(:disabled), .writer-outline-section:focus-visible { background: #7688ba18; }
+  .writer-outline-heading, .writer-outline-file { display: block; }
+  .writer-outline-number { font-variant-numeric: tabular-nums; }
+  .writer-outline-pages, .modal-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .modal-footer { justify-content: flex-end; }
+  :focus-visible { outline-offset: 2px; }
+}

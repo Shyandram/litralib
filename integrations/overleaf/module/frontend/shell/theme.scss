@@ -1,0 +1,451 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Lattice look for every Writer page (web/docs/writer-lattice-redesign.md). Lattice's tokens (../lattice/design,
+// Apache-2.0) are mapped onto the variables Overleaf's components already read, so dialogs, menus, settings, history
+// and the project list follow without forking each component. Light by default; Overleaf's dark theme
+// (body[data-theme='default']) takes Lattice's dark tokens.
+@import '../lattice/design/tokens';
+@import './motion';
+
+:root {
+  // Writer has no licensed Lattice faces: open faces Overleaf already ships stand in (Inter; Noto Serif for titles).
+  --lt-font-ui: Inter, 'PingFang SC', 'Noto Sans', 'Segoe UI', sans-serif;
+  --lt-font-display: 'Noto Serif', 'Songti SC', Georgia, serif;
+  --lt-font-reading: var(--lt-font-ui);
+}
+
+@mixin litralib-buttons {
+  // Buttons: primary is the dark slab, secondary the neutral default, ghost dismisses (Lattice "Which component").
+  --btn-primary-background: var(--lt-color-accent);
+  --btn-primary-color: var(--lt-color-accent-contrast);
+  --btn-primary-hover-background: var(--lt-color-primary-hover);
+  --btn-primary-hover-border: var(--lt-color-primary-hover);
+  --btn-secondary-background: var(--lt-color-raised);
+  --btn-secondary-border: var(--lt-color-field-border);
+  --btn-secondary-color: var(--lt-color-text);
+  --btn-secondary-hover-background: var(--lt-color-hover);
+  --btn-secondary-hover-border: var(--lt-color-field-border-hover);
+  --btn-ghost-background: transparent;
+  --btn-ghost-color: var(--lt-color-text);
+  --btn-ghost-hover-background: var(--lt-color-hover);
+  --btn-danger-background: var(--lt-color-danger);
+  --btn-danger-border: var(--lt-color-danger);
+  --btn-danger-color: #fff;
+  --btn-danger-hover-background: var(--lt-color-danger);
+}
+
+@mixin litralib-themed {
+  --bg-primary-themed: var(--lt-color-panel);
+  --bg-secondary-themed: var(--lt-color-chrome);
+  --bg-tertiary-themed: var(--lt-color-window);
+  --bg-disabled-themed: var(--lt-color-disabled-surface);
+  --content-primary-themed: var(--lt-color-text);
+  --content-secondary-themed: var(--lt-color-text-secondary);
+  --content-disabled-themed: var(--lt-color-disabled-ink);
+  --content-placeholder-themed: var(--lt-color-text-secondary);
+  --content-danger-themed: var(--lt-color-danger);
+  --content-warning-themed: var(--lt-color-warning);
+  --content-positive-themed: var(--lt-color-success);
+  --content-info-themed: var(--lt-color-info);
+  --border-primary-themed: var(--lt-color-line-strong);
+  --border-hover-themed: var(--lt-color-field-border-hover);
+  --border-disabled-themed: var(--lt-color-disabled-border);
+  --border-active-themed: var(--lt-color-focus);
+  --border-danger-themed: var(--lt-color-danger);
+  --border-divider-themed: var(--lt-color-line);
+  --link-web-themed: var(--lt-color-focus);
+  --link-web-hover-themed: var(--lt-color-focus);
+  --link-web-visited-themed: var(--lt-color-focus);
+  --link-ui-themed: var(--lt-color-text);
+  --link-ui-hover-themed: var(--lt-color-text);
+  --link-ui-visited-themed: var(--lt-color-text);
+
+  // Overleaf's light surfaces and inks, used directly by many components.
+  --bg-light-primary: var(--lt-color-panel);
+  --bg-light-secondary: var(--lt-color-chrome);
+  --bg-light-tertiary: var(--lt-color-window);
+  --content-primary: var(--lt-color-text);
+  --content-secondary: var(--lt-color-text-secondary);
+  --border-divider: var(--lt-color-line);
+  --border-primary: var(--lt-color-line-strong);
+  --link-ui: var(--lt-color-text);
+  --link-web: var(--lt-color-focus);
+
+  // File tree and outline rows: the neutral row wash, no accent colour.
+  --file-tree-bg: transparent;
+  --file-tree-item-color: var(--lt-color-text);
+  --file-tree-item-hover-bg: var(--lt-color-hover);
+  --file-tree-item-selected-bg: var(--lt-color-row-selected);
+  --file-tree-item-selected-color: var(--lt-color-text);
+  --file-tree-icon-colour: var(--lt-color-text-secondary);
+  --file-tree-expand-button-color: var(--lt-color-text-secondary);
+  --outline-item-highlight-bg: var(--lt-color-row-selected);
+  --outline-item-highlight-color: var(--lt-color-text);
+  --outline-item-hover-bg: var(--lt-color-hover);
+  --outline-container-color-bg: transparent;
+  --outline-content-color: var(--lt-color-text);
+  --outline-line-guide-color: var(--lt-color-line);
+
+  // The project list's navigation.
+  --ds-nav-active-bg: var(--lt-color-row-selected);
+  --ds-nav-active-color: var(--lt-color-text);
+  --theme-toggle-selected-background: var(--lt-color-tab-selected);
+  --ds-nav-content-bg-primary: var(--lt-color-panel);
+  --ds-nav-content-bg-secondary: var(--lt-color-chrome);
+
+  // Overleaf's editor toolbar (the titlebar reuses its title and menus) and the accent it uses for "selected".
+  --redesign-toolbar-background: var(--lt-color-titlebar);
+  --redesign-toolbar-border-divider: var(--lt-color-line);
+  --redesign-toolbar-home-button-hover-background: var(--lt-color-chrome-hover);
+  --redesign-toolbar-home-link-color: var(--lt-color-text);
+  --redesign-subdued-button-color: var(--lt-color-text);
+  --redesign-subdued-button-hover-background: var(--lt-color-chrome-hover);
+  --redesign-toolbar-feedback-link-color: var(--lt-color-text-secondary);
+  --bg-accent-01: var(--lt-color-accent);
+
+  // Bootstrap's own variables (modals, dropdowns, forms, tooltips).
+  --bs-body-font-family: var(--lt-font-ui);
+  --bs-body-font-size: var(--lt-text-body);
+  --bs-body-color: var(--lt-color-text);
+  --bs-body-bg: var(--lt-color-window);
+  --bs-border-color: var(--lt-color-line-strong);
+  --bs-border-radius: var(--lt-radius-control);
+  --bs-border-radius-lg: var(--lt-radius-panel);
+  --bs-secondary-color: var(--lt-color-text-secondary);
+  --bs-emphasis-color: var(--lt-color-text);
+  --bs-link-color: var(--lt-color-focus);
+  --bs-focus-ring-color: var(--lt-color-focus);
+}
+
+// Overleaf scopes its dark values as ":root [data-theme='default']" (0,2,0); these selectors sit just above it.
+html:root body:not([data-theme]),
+html:root body[data-theme='light'],
+html:root body[data-theme='default'] {
+  @include litralib-themed;
+  font-family: var(--lt-font-ui);
+  color: var(--lt-color-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+// Overleaf sets its button variables on .btn itself (":root [data-theme] .btn"), so Writer's must be set there too,
+// one step more specific (0,3,2 over 0,3,0).
+html body .btn.btn.btn {
+  @include litralib-buttons;
+}
+
+// Titles take the serif voice at regular weight; everything else is the interface font.
+.modal-title,
+.ds-title,
+.project-list-title,
+h1.page-title {
+  font-family: var(--lt-font-display);
+  font-weight: 400;
+}
+
+// Writer is LitraLib's; the upstream publisher's name does not belong in its navigation.
+.ds-nav-ds-name {
+  display: none;
+}
+
+// One focus ring: 2px at a 2px offset in the focus colour, keyboard only.
+:focus-visible {
+  outline: 2px solid var(--lt-color-focus);
+  outline-offset: 2px;
+}
+
+.btn {
+  border-radius: var(--lt-radius-control);
+  font-weight: var(--lt-font-weight-medium);
+  font-size: var(--lt-text-body-compact);
+  box-shadow: none;
+}
+
+// Segmented switches (Code / Visual, history's filters): Lattice's tab look, selected on the tab surface.
+.toggle-switch {
+  border-radius: var(--lt-radius-control);
+  background: var(--lt-color-tinted);
+}
+
+.toggle-switch-label {
+  border-radius: calc(var(--lt-radius-control) - 2px);
+  color: var(--lt-color-text-secondary);
+
+  span {
+    font-weight: var(--lt-font-weight-medium);
+    font-size: var(--lt-text-body-compact);
+    padding: 0 var(--lt-spacing-5);
+  }
+}
+
+.toggle-switch-input:checked + .toggle-switch-label {
+  color: var(--lt-color-text);
+  background: var(--lt-color-raised);
+  border-radius: calc(var(--lt-radius-control) - 2px);
+  box-shadow: 0 0 0 1px var(--lt-color-ring), var(--lt-shadow-raised, 0 1px 2px rgb(0 0 0 / 8%));
+}
+
+.form-control,
+.form-select {
+  border-radius: var(--lt-radius-control);
+  border-color: var(--lt-color-field-border);
+  background-color: var(--lt-color-input);
+  color: var(--lt-color-text);
+  font-size: var(--lt-text-body);
+
+  &:hover {
+    border-color: var(--lt-color-field-border-hover);
+  }
+
+  &:focus {
+    border-color: var(--lt-color-focus);
+    box-shadow: none;
+  }
+}
+
+// Floating surfaces: the lift, a ring for the edge and the level's shadow, never a border on top.
+.dropdown-menu,
+.popover {
+  background: var(--lt-color-raised);
+  border: 0;
+  border-radius: var(--lt-radius-panel);
+  box-shadow: 0 0 0 1px var(--lt-color-ring), var(--lt-shadow-popover);
+  font-size: var(--lt-text-body);
+}
+
+.dropdown-item {
+  border-radius: var(--lt-radius-control);
+  color: var(--lt-color-text);
+
+  &:hover,
+  &:focus {
+    background: var(--lt-color-hover);
+    color: var(--lt-color-text);
+  }
+
+  &.active,
+  &:active {
+    background: var(--lt-color-row-selected);
+    color: var(--lt-color-text);
+  }
+}
+
+// Items that open a submenu (Insert → Math, Figure) are links, which Overleaf colours as links: same ink as the rest.
+.dropdown-menu a.dropdown-item,
+.dropdown-menu a.dropdown-item:visited,
+.nested-dropdown-toggle {
+  color: var(--lt-color-text);
+
+  .material-symbols {
+    color: var(--lt-color-text-secondary);
+  }
+}
+
+.nested-dropdown-toggle.nested-dropdown-toggle-shown {
+  background: var(--lt-color-hover);
+  color: var(--lt-color-text);
+}
+
+// Settings: the title and labels in the page's ink, the chosen section a quiet selected row (not a white slab).
+.modal-content,
+.modal-title {
+  color: var(--lt-color-text);
+}
+
+.ide-settings-tab-link {
+  color: var(--lt-color-text);
+
+  &:visited {
+    color: var(--lt-color-text);
+  }
+
+  &.ide-settings-tab-link-button:hover:not(.active),
+  &.ide-settings-tab-link-button:focus:not(.active),
+  &.ide-settings-tab-link-anchor:hover,
+  &.ide-settings-tab-link-anchor:focus {
+    background: var(--lt-color-hover);
+    color: var(--lt-color-text);
+  }
+
+  &.active {
+    background: var(--lt-color-row-selected);
+    color: var(--lt-color-text);
+  }
+}
+
+.modal-content {
+  background: var(--lt-color-raised);
+  border: 0;
+  border-radius: var(--lt-radius-dialog);
+  box-shadow: 0 0 0 1px var(--lt-color-ring), var(--lt-shadow-dialog);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: var(--lt-color-line);
+}
+
+.modal-header .btn-close {
+  // Overleaf's close X is 10px and can be dark on a dark dialog: a 32px button drawn in the text colour instead.
+  --bs-btn-close-bg: none;
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -4px -4px -4px auto;
+  padding: 0;
+  border-radius: var(--lt-radius-control);
+  background: none;
+  color: var(--lt-color-text);
+  opacity: 1;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 14px;
+    height: 14px;
+    background: currentColor;
+    mask: url('data:image/svg+xml,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3e%3cpath d=%27M.293.293a1 1 0 0 1 1.414 0L8 6.586 14.293.293a1 1 0 1 1 1.414 1.414L9.414 8l6.293 6.293a1 1 0 0 1-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L6.586 8 .293 1.707a1 1 0 0 1 0-1.414%27/%3e%3c/svg%3e') center / contain no-repeat;
+  }
+
+  &:hover {
+    background: var(--lt-color-hover);
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px var(--lt-color-focus);
+    opacity: 1;
+  }
+}
+
+.modal-backdrop.show {
+  background: var(--lt-color-scrim);
+  opacity: 1;
+}
+
+.tooltip-inner {
+  background: var(--lt-color-accent);
+  color: var(--lt-color-accent-contrast);
+  border-radius: var(--lt-radius-control);
+  font-size: var(--lt-text-caption);
+}
+
+// CodeMirror: when the editor theme is Overleaf's default for the page theme (textmate on light, overleaf_dark on
+// dark) the editor takes Lattice's sheet, gutter and selection; any other pairing keeps the theme's own colours.
+body:not([data-theme='default']) [data-editor-theme='textmate'] .cm-editor,
+body[data-theme='default'] [data-editor-theme='overleaf_dark'] .cm-editor {
+  background: var(--lt-color-editor);
+
+  .cm-gutters {
+    background: var(--lt-color-editor);
+    border-right: 0;
+    color: var(--lt-color-line-number);
+  }
+
+  .cm-activeLine,
+  .cm-activeLineGutter {
+    background: var(--lt-color-current-line);
+  }
+
+  .cm-selectionBackground,
+  &.cm-focused .cm-selectionBackground {
+    background: var(--lt-color-selection) !important;
+  }
+}
+
+// Stock Overleaf icons drawn as Phosphor glyphs (shell/stock-glyphs.jsx): the glyph takes the box of the font icon it
+// replaces, so Overleaf's own size and colour rules still apply.
+.material-symbols.lt-stock-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  // Keep the stock icon box: padding stays outside the glyph, and the box is one line tall as the font icon was.
+  box-sizing: content-box;
+  width: 1em;
+  height: 1em;
+  height: 1lh;
+
+  svg {
+    display: block;
+  }
+}
+
+// Writer's loading screen, for every transition (docs/superpowers/specs/2026-11-21-writer-own-transitions-design.md):
+// the LitraLib mark whole and still, a thin progress bar, the label in the interface font, on Lattice's window colour.
+// The server draws it before any script runs, so a dark choice (or System on a dark device) takes Lattice's dark
+// colours from the screen's own class rather than from the page theme.
+@mixin lt-loading-dark {
+  --lt-color-window: #171718;
+  --lt-color-text: #e9e9e7;
+  --lt-color-text-secondary: #a0a0a7;
+  --lt-color-line-strong: rgb(255 255 255 / 12%);
+}
+
+html .loading-screen.loading-screen {
+  background-color: var(--lt-color-window);
+  color: var(--lt-color-text-secondary);
+
+  &.loading-screen-init-dark {
+    @include lt-loading-dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &.loading-screen-init-system {
+      @include lt-loading-dark;
+    }
+  }
+}
+
+.lt-loading-mark {
+  width: 56px;
+  height: 56px;
+  background: url('./litralib-mark-192.png') center / contain no-repeat;
+}
+
+.lt-loading-bar {
+  overflow: hidden;
+  width: 160px;
+  height: 3px;
+  margin-top: 20px;
+  border-radius: 2px;
+  background: var(--lt-color-line-strong);
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--lt-color-text);
+    transition: width 0.4s ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    > span {
+      transition: none;
+    }
+  }
+}
+
+.lt-loading-label {
+  margin-top: 14px;
+  font-family: var(--lt-font-ui);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--lt-color-text-secondary);
+}
+
+// The project list's loader fills the window, centred like the editor's.
+.loading-screen.lt-loading-page {
+  min-height: 100vh;
+}
+
+// A page's first paint for a dark choice (or System on a dark device) is Lattice's dark, not Overleaf's navy.
+html body[data-initial-theme='dark'] {
+  background-color: #171718;
+}
+
+@media (prefers-color-scheme: dark) {
+  html body[data-initial-theme='system'] {
+    background-color: #171718;
+  }
+}

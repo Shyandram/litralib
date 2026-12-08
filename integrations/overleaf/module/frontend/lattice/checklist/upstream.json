@@ -1,0 +1,43 @@
+{
+  "repository": "https://github.com/leo1oel/lattice",
+  "commit": "c8c19080c177c28439e1dc810c6e5201ad2fb431",
+  "license": "Apache-2.0",
+  "notices": "../LICENSE and ../NOTICE",
+  "todo": {
+    "originalPath": "src/project/todo-scavenger.ts",
+    "sourceSha256": "2b81802cc0ebee341fcd8fc11b3099c64d7e6ddef46ceb16d09f51b0970fad02",
+    "sha256": "691949626dd34524740fb11c7c8bb9344952da5d6502cead6a0af0ce4fa6df8c",
+    "adaptations": [
+      [
+        "todosInText(path: string, content: string): TodoHit[]",
+        "todosInText(path: string, content: string, limit = Number.POSITIVE_INFINITY): TodoHit[]"
+      ],
+      [
+        "  const hits: TodoHit[] = [];",
+        "  const hits: TodoHit[] = [];\n  if (limit <= 0) return hits;"
+      ],
+      [
+        "  let previousStart = -1;",
+        "  let previousStart = -1;\n  let previousEnd = -1;"
+      ],
+      [
+        "    const start = content.lastIndexOf",
+        "    if (match.index <= previousEnd) continue;\n    const start = content.lastIndexOf"
+      ],
+      [
+        "    const end = content.indexOf(\"\\n\", start);",
+        "    const end = content.indexOf(\"\\n\", start);\n    previousEnd = end < 0 ? content.length : end;"
+      ],
+      [
+        "      preview: trimmed.length > 160 ? `${clipped}…` : clipped,\n    });",
+        "      preview: trimmed.length > 160 ? `${clipped}…` : clipped,\n    });\n    if (hits.length >= limit) break;"
+      ]
+    ]
+  },
+  "symbols": {
+    "originalPath": "src-tauri/src/project/symbols.rs",
+    "sourceSha256": "fe01d6df8f6d383061101020b9a6e71878b67e12d0af9716684b685c3b67b0ca",
+    "host": "../../source-checks.ts",
+    "port": "Reference/citation command lists and literal definition-minus-use semantics; existing Lattice keySpans/native visibility/group adapters; nocite wildcard and literal bibliography dependency corrections."
+  }
+}

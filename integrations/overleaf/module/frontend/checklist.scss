@@ -1,0 +1,38 @@
+.writer-checklist {
+  .modal-body { max-height: 65vh; overflow: auto; overflow-wrap: anywhere; }
+  button,input,select,summary { min-height: 44px; }
+  .modal-header .btn-close { min-width: 44px; }
+  label { display:block; margin: 9px 0; }
+  input,select,textarea { display:block; width:100%; padding:7px; border:1px solid #8888; border-radius:5px; background:transparent; color:inherit; }
+  textarea { min-height:88px; }
+  .writer-checklist-fields { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:12px; }
+  .writer-checklist-actions,.modal-footer { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .writer-checklist-actions { margin:10px 0; }
+  details { margin:12px 0; } summary { padding:10px 0; cursor:pointer; }
+  .writer-checklist-materials { padding-left:24px; }
+  .writer-checklist-material { padding:12px 0; border-bottom:1px solid #8885; }
+  .writer-checklist-item-heading { display:flex; flex-wrap:wrap; gap:8px; align-items:baseline; }
+  .writer-checklist-item-heading span { font-size:13px; padding:3px 7px; background:#64748b1a; border:1px solid #64748b55; border-radius:5px; }
+  [data-condition="confirmed"] { color:#5263ac; }
+  .writer-checklist-deadline { padding:12px; border-inline-start:3px solid #64748b; }
+  [data-urgency="soon"] { border-color:#ba802b; } [data-urgency="urgent"] { border-color:#b55555; }
+  @media(max-width:480px) { .writer-checklist-fields { grid-template-columns:minmax(0,1fr); gap:0; } }
+}
+
+.writer-checklist .writer-checklist-word-budget { border:1px solid #64748b55; border-radius:6px; padding:12px; margin:12px 0; }
+
+.writer-checklist .writer-checklist-source-checks { border:1px solid #64748b55; border-radius:6px; padding:12px; margin:12px 0; }
+.writer-checklist .writer-checklist-source-findings { padding-left:20px; }
+.writer-checklist .writer-checklist-source-findings button { width:100%; padding:10px 0; text-align:start; background:transparent; color:inherit; border:0; border-bottom:1px solid #8885; }
+.writer-checklist .writer-checklist-source-findings span,.writer-checklist .writer-checklist-source-findings small { display:block; }
+
+.writer-checklist .writer-checklist-figures { border:1px solid #64748b55; border-radius:6px; padding:12px; margin:12px 0; }
+.writer-checklist .writer-figure-uses { padding-left:20px; }
+.writer-checklist .writer-figure-use { border-bottom:1px solid #8885; padding:12px 0; }
+.writer-checklist .writer-figure-preview img { display:block; max-width:100%; max-height:280px; object-fit:contain; margin:10px 0; }
+
+.writer-checklist .writer-figure-replacements { border:1px solid #64748b55; border-radius:6px; padding:0 12px 12px; }
+.writer-checklist .writer-figure-replacements .btn-primary { background:#5263ac; border-color:#5263ac; color:#fff; }
+.writer-checklist .writer-figure-replacements .btn-primary:hover { background:#46569a; border-color:#46569a; }
+.writer-checklist .writer-figure-replacements ins { background:#5263ac1a; color:inherit; text-decoration:none; }
+.writer-checklist .writer-figure-replacements del { opacity:.72; }

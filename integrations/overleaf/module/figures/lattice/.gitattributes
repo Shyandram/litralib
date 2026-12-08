@@ -1,0 +1,2 @@
+# Keep the upstream license byte-for-byte, including its whitespace-only blank lines.
+LICENSE whitespace=-blank-at-eol

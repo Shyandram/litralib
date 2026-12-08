@@ -1,0 +1,137 @@
+/* Frosted navigation and floating surfaces. Research text and PDF pages stay solid. */
+:root {
+  --glass-fill: var(--surface-raised);
+  --glass-edge: var(--border-strong);
+  --glass-filter: none;
+  --glass-highlight: rgb(255 255 255 / .72);
+  --glass-shadow: 0 10px 36px rgb(0 0 0 / .08);
+  --glass-ambient: radial-gradient(ellipse at 0% 0%, rgb(255 255 255 / .8), transparent 58%),
+    radial-gradient(ellipse at 100% 100%, rgb(100 100 100 / .13), transparent 62%);
+}
+:root:is([data-theme='dark'], [data-theme='dim']) {
+  --glass-highlight: rgb(255 255 255 / .1);
+  --glass-shadow: 0 10px 36px rgb(0 0 0 / .24);
+  --glass-ambient: radial-gradient(ellipse at 0% 0%, rgb(255 255 255 / .055), transparent 58%),
+    radial-gradient(ellipse at 100% 100%, rgb(90 90 90 / .08), transparent 62%);
+}
+/* Sepia keeps the frosted panels but warms them; High contrast uses solid panels with strong edges. */
+:root[data-theme='sepia'] {
+  --glass-fill: rgb(250 244 228 / .94);
+  --glass-edge: var(--border-strong);
+  --glass-highlight: rgb(255 255 255 / .5);
+}
+:root[data-theme='contrast'] {
+  --glass-fill: var(--surface-raised);
+  --glass-edge: var(--border-strong);
+  --glass-filter: none;
+  --glass-shadow: none;
+  --glass-highlight: transparent;
+  --glass-ambient: none;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-fill: rgb(253 253 253 / .82);
+    --glass-edge: rgb(135 135 135 / .36);
+    --glass-filter: blur(18px) saturate(110%);
+  }
+  :root:is([data-theme='dark'], [data-theme='dim']) {
+    --glass-fill: rgb(34 34 34 / .86);
+    --glass-edge: rgb(220 220 220 / .2);
+  }
+}
+body,
+body.research-page {
+  background-color: var(--canvas);
+  background-image: var(--glass-ambient);
+}
+/* One blur per surface; no filters on rows, graph nodes, excerpts or PDF canvases. */
+.sidebar,
+.topbar,
+.map-header,
+.map-palette,
+.reader-header,
+.reader-more-body,
+.modal,
+.login-card,
+#map-command,
+.map-menu > div,
+.map-candidates-dialog,
+.map-analysis-dialog {
+  background: var(--glass-fill);
+  border-color: var(--glass-edge);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+}
+/* Avoid two adjacent blur layers in the reader. */
+.reader-toolbar { background: var(--surface); }
+.sidebar,
+.topbar,
+.map-header,
+.map-palette,
+.reader-header {
+  --text-muted: #585858;
+  color: var(--text);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+:root:is([data-theme='dark'], [data-theme='dim']) :is(.sidebar, .topbar, .map-header, .map-palette, .reader-header) {
+  --text-muted: #b2b2b2;
+}
+:is(.login-card, .modal, #map-command, .map-menu > div, .map-candidates-dialog, .map-analysis-dialog) {
+  --text-muted: #585858;
+}
+:root[data-theme='contrast'] :is(.sidebar, .topbar, .map-header, .map-palette, .reader-header, .login-card, .modal, #map-command, .map-menu > div, .map-candidates-dialog, .map-analysis-dialog) {
+  --text-muted: #404040;
+}
+:root:is([data-theme='dark'], [data-theme='dim']) :is(.login-card, .modal, #map-command, .map-menu > div, .map-candidates-dialog, .map-analysis-dialog) {
+  --text-muted: #b2b2b2;
+}
+:is(.sidebar, .topbar, .map-header, .map-palette, .reader-header, .login-card, .modal, #map-command, .map-candidates-dialog, .map-analysis-dialog) :focus-visible {
+  outline: 2px solid var(--accent-link);
+  outline-offset: 3px;
+}
+/* Stable reading surfaces keep passage contrast independent of content behind the panel. */
+.map-candidates-detail {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+}
+#map-inspector,
+.map-board,
+.paper-table,
+.reader-canvas-area,
+.map-analysis-recommendation,
+.map-analysis-observation {
+  background-color: var(--surface);
+}
+.map-analysis-heading { background: var(--surface-raised); }
+@media (max-width: 760px) {
+  :root { --glass-filter: blur(10px) saturate(105%); }
+  .map-candidates-detail { padding: 10px; }
+}
+/* Solid fills remain useful on browsers without blur and user contrast/transparency preferences. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass-filter: none; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root,
+  :root[data-theme] {
+    --glass-fill: var(--surface-raised);
+    --glass-edge: var(--border-strong);
+    --glass-filter: none;
+    --glass-shadow: none;
+    --glass-highlight: transparent;
+    --glass-ambient: none;
+  }
+}
+@media print {
+  :root,
+  :root[data-theme] {
+    --glass-fill: var(--surface-raised);
+    --glass-filter: none;
+    --glass-shadow: none;
+    --glass-highlight: transparent;
+    --glass-ambient: none;
+  }
+}

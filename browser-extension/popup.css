@@ -1,0 +1,37 @@
+:root { color-scheme: light dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+* { box-sizing: border-box; }
+body { width: 360px; min-height: 300px; margin: 0; background: #f4f4f4; color: #151515; }
+main { padding: 18px; }
+header { display: flex; align-items: center; gap: 10px; padding-bottom: 15px; border-bottom: 1px solid #d5d5d5; }
+header img { width: 36px; height: 36px; border-radius: 9px; }
+header div { display: grid; }
+header strong { font-size: 16px; letter-spacing: -.02em; }
+header span { color: #686868; font-size: 11px; }
+.preview { min-height: 140px; padding: 18px 0 10px; }
+.eyebrow { margin: 0 0 7px; color: #6d6d6d; font-size: 9px; font-weight: 750; letter-spacing: .1em; }
+h1 { max-height: 144px; margin: 0; overflow: auto; overflow-wrap: anywhere; font-size: 19px; font-weight: 650; line-height: 1.4; letter-spacing: -.025em; }
+.paper-meta, .paper-url { margin: 8px 0 0; overflow: hidden; color: #616161; font-size: 11px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.paper-url { color: #616161; }
+.paper-meta { white-space: normal; max-height: 80px; overflow: auto; }
+.destination { margin: 0 0 10px; padding: 12px; border: 1px solid #d5d5d5; border-radius: 10px; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.destination strong { display: block; font-weight: 650; }
+.status { min-height: 18px; margin: 0 0 8px; color: #686868; font-size: 11px; }
+button { min-height: 44px; border: 1px solid #c7c7c7; border-radius: 8px; background: #fff; color: #222; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; }
+button:hover { border-color: #757575; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+#retry-button { width: 100%; margin-bottom: 8px; }
+.primary { width: 100%; min-height: 43px; border-color: #111; background: #111; color: #fff; }
+.footer { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 8px; }
+@media (prefers-color-scheme: dark) {
+  body { background: #191919; color: #eee; }
+  header { border-color: #3b3b3b; }
+  header span, .eyebrow, .paper-meta, .status { color: #aaa; }
+  .paper-url { color: #aaa; }
+  .destination { border-color: #3b3b3b; }
+  button { border-color: #4d4d4d; background: #252525; color: #eee; }
+  .primary { border-color: #eee; background: #eee; color: #111; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button { transition: background-color 120ms ease, border-color 120ms ease; }
+}

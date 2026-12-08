@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Research map · LitraLib</title>
+    <link rel="icon" href="/brand/litralib-bookmark-v1-32.png" />
+    <link id="__________cytoscape_stylesheet" rel="stylesheet" href="/design.css?v=2026-11-readray-1" />
+    <link rel="stylesheet" href="/research-workbench.css?v=5" />
+    <link rel="stylesheet" href="/research-page.css?v=2026-11-readray-1" />
+    <script type="module" src="/research-page.js?v=2026-12-ai-allowance-1"></script>
+    <link rel="stylesheet" href="/paper-relations.css?v=1" />
+    <link rel="stylesheet" href="/glass.css?v=2026-11-readray-1" />
+    <link rel="stylesheet" href="/workspace.css?v=2026-11-readray-1" />
+    <link rel="stylesheet" href="/motion.css?v=2" />
+  </head>
+  <body class="research-page">
+    <header class="map-header">
+      <a class="map-brand" href="/" aria-label="Back to paper library">← Library <span>Research</span></a>
+      <div class="map-files">
+        <label class="sr-only" for="map-saved">Open a research map</label
+        ><select id="map-saved">
+          <option value="__new">＋ New research map</option></select>
+      </div>
+      <button id="map-analysis" class="button ghost" type="button">
+        Pi review
+      </button>
+      <button id="map-writing" class="button ghost" type="button" title="Save the map and write it up in Writer" hidden>Write in Writer ↗</button>
+      <button id="map-save" class="button primary" type="button" title="Save map (Ctrl/⌘ S)" aria-keyshortcuts="Control+S Meta+S" disabled>
+        Save
+      </button>
+      <details class="map-menu">
+        <summary class="button ghost">More</summary>
+        <div>
+          <button id="map-rename" class="button ghost" type="button">
+            Rename map
+          </button>
+          <button id="map-refresh" class="button ghost" type="button">
+            Refresh sources</button
+          ><button id="map-export" class="button ghost" type="button">
+            Export brief</button
+          ><label class="map-watch-toggle"><input id="map-watch" type="checkbox" disabled /> Watch for new papers</label
+          ><button id="map-delete" class="button ghost" type="button" disabled>
+            Delete map
+          </button>
+          <p>
+            Private to your account. Positions are your assessments; search
+            connections do not imply agreement.
+          </p>
+        </div>
+      </details>
+    </header>
+    <div class="map-status-line">
+      <span id="map-save-state" class="map-save-state">Opening…</span>
+      <p id="map-status" role="status">Opening your research map…</p>
+      <button id="map-candidates" class="button ghost" type="button" hidden>Candidates (0)</button>
+      <button id="map-inbox" class="button ghost" type="button" aria-expanded="false" aria-controls="map-inbox-list" hidden>Inbox (0)</button>
+      <div id="map-inbox-list" class="map-inbox-list" role="group" aria-label="Proposals waiting for review" hidden></div>
+      <span id="map-counts"></span>
+    </div>
+    <nav class="map-journey" aria-label="Build a research answer" hidden>
+      <button id="map-step-question" type="button"><span>1</span> Ask a question</button>
+      <button id="map-step-evidence" type="button"><span>2</span> Find evidence</button>
+      <button id="map-step-answer" type="button"><span>3</span> Write an answer</button>
+      <button id="map-help" type="button">Examples &amp; help</button>
+    </nav>
+    <section id="map-recovery" class="map-recovery" aria-label="Unsaved research draft" hidden>
+      <p id="map-recovery-message"></p>
+      <button id="map-recovery-restore" class="button ghost" type="button">Restore draft</button>
+      <button id="map-recovery-download" class="button ghost" type="button">Download draft</button>
+      <button id="map-recovery-discard" class="button ghost" type="button">Discard draft</button>
+    </section>
+    <nav id="map-view-switcher" aria-label="Research views" hidden>
+      <button id="map-view-map" class="button ghost" type="button" aria-pressed="true" aria-controls="map-visual">Map</button>
+      <button id="map-view-details" class="button ghost" type="button" aria-pressed="false" aria-controls="map-inspector">Node details</button>
+    </nav>
+    <main id="map-stage" hidden>
+      <section class="map-board" aria-label="Research mind map">
+        <div class="map-board-toolbar">
+        <div class="map-mode" role="group" aria-label="Board view">
+          <button id="map-mode-map" type="button" aria-pressed="true" aria-controls="map-visual">Map</button
+          ><button id="map-mode-storyline" type="button" aria-pressed="false" aria-controls="map-storyline" title="Read this map as a paper outline">Storyline</button>
+        </div>
+        <nav class="map-palette" aria-label="Research node palette">
+          <span class="map-palette-label">Add to map</span><button type="button" data-node-type="motivation">◎ Motivation</button
+          ><button type="button" data-node-type="challenge">△ Challenge</button
+          ><button type="button" data-node-type="question">? Question</button
+          ><button type="button" data-node-type="claim">⬡ Claim</button
+          ><button type="button" data-node-type="statement">▭ Statement</button
+          ><button type="button" data-node-type="paper">▱ Paper</button
+          ><button type="button" data-node-type="experiment">
+            ◫ Experiment</button
+          ><button type="button" data-node-type="idea">◇ Idea</button
+          ><button type="button" data-node-type="note">▤ Note</button
+          ><button type="button" data-node-type="answer">✓ Answer</button
+          ><button type="button" data-node-type="next">→ Next check</button>
+        </nav>
+        <div class="map-layout-tools" role="group" aria-label="Arrange map">
+          <button id="map-connect" class="button ghost" type="button" aria-pressed="false" title="Drag from one node to another to connect them">Connect</button>
+          <button id="map-layout" class="button ghost" type="button" title="Lay out every point again in storyline order">
+            Tidy up
+          </button>
+          <button
+            id="map-layout-undo"
+            class="button ghost"
+            type="button"
+            disabled
+            title="Restore the arrangement before the last Tidy up"
+          >
+            Undo layout
+          </button>
+        </div>
+        </div>
+        <div id="map-visual"></div>
+        <div id="map-storyline" class="map-storyline" role="region" aria-label="Storyline: this map as a paper outline" tabindex="-1" hidden></div>
+      </section>
+      <aside id="map-inspector" aria-label="Selected research node">
+        <div class="map-inspector-head">
+          <p id="map-node-type" class="eyebrow" tabindex="-1"></p>
+          <button id="map-selection-delete" class="button ghost map-delete-action" type="button" hidden>Delete</button>
+          <button
+            id="map-inspector-close"
+            class="button ghost"
+            type="button"
+            aria-label="Close node editor"
+          >
+            ×
+          </button>
+        </div>
+        <fieldset
+          id="map-editor"
+          aria-label="Selected node controls"
+        ></fieldset>
+        <section id="map-writer-used" class="map-writer-used" aria-labelledby="map-writer-used-title" hidden>
+          <h2 id="map-writer-used-title">Used in Writer</h2>
+          <p class="muted">Sections of your Writer projects linked to this map. Only you see this.</p>
+          <ul id="map-writer-used-list"></ul>
+        </section>
+      </aside>
+    </main>
+    <section id="map-access" hidden>
+      <h1>Research maps</h1>
+      <p id="map-access-message"></p>
+      <a class="button primary" href="/">Open LitraLib</a
+      ><button id="map-retry" class="button ghost" type="button">
+        Try again
+      </button>
+    </section>
+    <dialog id="map-command" aria-label="Create research node">
+      <form method="dialog">
+        <button id="map-command-close" type="button" class="button ghost">
+          Close
+        </button>
+      </form>
+      <h2>Add to your research</h2>
+      <p class="map-command-intro">Choose what you want to explore. You can connect it to other nodes later.</p>
+      <label for="map-command-search">Search node types</label
+      ><input id="map-command-search" type="search" autocomplete="off" />
+      <div id="map-command-results"></div>
+    </dialog>
+    <dialog id="map-help-dialog" class="modal compact-modal" aria-labelledby="map-help-title">
+      <form method="dialog"><button class="button ghost" aria-label="Close examples and help">Close</button></form>
+      <h2 id="map-help-title">From a question to an answer</h2>
+      <ol class="map-help-steps">
+        <li><strong>Ask.</strong> Write one question you want to understand. Select a node to edit it.</li>
+        <li><strong>Find evidence.</strong> Search your library, inspect a source, then choose Keep as evidence. Record whether it supports or challenges your reasoning.</li>
+        <li><strong>Answer.</strong> Bring the evidence together and cite your kept passages. Save privately when you are ready.</li>
+      </ol>
+      <h3>Try an editable example</h3>
+      <p class="muted">Illustrative reasoning, with no real evidence or AI requests. Examples open as unsaved maps. Add your own sources before drawing conclusions.</p>
+      <div id="map-example-list"></div>
+      <p class="muted">Use Connect to label a relationship. More types offers claims, observations and planned experiments. Ctrl/⌘ S saves; unsaved work can be recovered in this tab after reloading.</p>
+    </dialog>
+    <dialog id="map-context" aria-label="Research actions">
+      <div class="map-context-head">
+        <h2 id="map-context-title">Node actions</h2>
+        <button id="map-context-close" class="button ghost" type="button" aria-label="Close research actions">×</button>
+      </div>
+      <p id="map-context-label"></p>
+      <div id="map-context-actions"></div>
+    </dialog>
+  </body>
+</html>

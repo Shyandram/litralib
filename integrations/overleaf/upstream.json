@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/overleaf/overleaf.git",
+  "commit": "e039ad26c5bf5422eb57b89fc7e57c75055e631d",
+  "license": "AGPL-3.0",
+  "node": ">=24.18.1",
+  "packageManager": "yarn@4.18.0",
+  "module": "litralib",
+  "framework": "Complete Overleaf Community Edition application; native module integration"
+}

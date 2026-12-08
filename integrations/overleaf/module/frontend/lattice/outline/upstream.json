@@ -1,0 +1,67 @@
+{
+  "repository": "https://github.com/leo1oel/lattice",
+  "commit": "c8c19080c177c28439e1dc810c6e5201ad2fb431",
+  "license": "Apache-2.0",
+  "originalPath": "src/editor/latex/latex-outline.ts",
+  "notices": "../LICENSE and ../NOTICE",
+  "sourceSha256": "dbfe47bd158d663c5d28f079c22ab334b84bccd2d6e9c92ce0673b2e0b43f9e8",
+  "sha256": "504a892c46ff125a4d3872ce8ed325b7276991d3ae6d54e948cfd4d43968fa8e",
+  "adaptations": [
+    [
+      "\"./latex-heading-title\"",
+      "\"../latex-heading-title\""
+    ],
+    [
+      "\"./latex-symbols\"",
+      "\"../context/latex-symbols\""
+    ],
+    [
+      "\"./latex-text\"",
+      "\"../context/latex-text\""
+    ],
+    [
+      "\"./latex-visible-source\"",
+      "\"../context/latex-visible-source\""
+    ],
+    [
+      "  line: number;\n  path: string;",
+      "  line: number;\n  offset: number;\n  path: string;"
+    ],
+    [
+      "function headingEvents(visible: string): OutlineEvent[] {\n  return [...visible.matchAll(SECTION_COMMAND)].flatMap((match): OutlineEvent[] => {\n    let at = match.index + match[0].length;\n    const starred = visible[at] === \"*\";\n    at = skipSpace(visible, starred ? at + 1 : at);\n    const shortEnd = groupEnd(visible, at, \"[\", \"]\");\n    const titleStart = shortEnd == null ? at : skipSpace(visible, shortEnd);\n    const titleEnd = groupEnd(visible, titleStart);\n    if (titleEnd == null) return [];\n    const short = shortEnd == null ? \"\" : headingTitle(visible.slice(at + 1, shortEnd - 1));\n    return [{\n      kind: \"section\",\n      offset: match.index,\n      level: LEVELS[match[1]],\n      title: short || headingTitle(visible.slice(titleStart + 1, titleEnd - 1)) || `(${match[1]})`,\n      starred,\n    }];\n  });\n}\n\nfunction outlineEvents(source: string): OutlineEvent[] {\n  // Commented-out, quoted (verbatim) and macro-defined headings and includes are not the document's.\n  const visible = visibleLatexSource(source);\n  const inputs = [...visible.matchAll(INCLUDE)].map((match): OutlineEvent => ({\n    kind: \"input\",\n    offset: match.index,\n    raw: match[1],\n  }));\n  const appendices = [...visible.matchAll(APPENDIX)].map((match): OutlineEvent => ({ kind: \"appendix\", offset: match.index }));\n  return [...headingEvents(visible), ...inputs, ...appendices].sort((left, right) => left.offset - right.offset);\n}\n",
+      "function headingEvents(visible: string, limit: number, onLimit: (message: string) => void): OutlineEvent[] {\n  const events: OutlineEvent[] = [];\n  for (const match of visible.matchAll(SECTION_COMMAND)) {\n    if (events.length > limit) break;\n    let at = match.index + match[0].length;\n    const starred = visible[at] === \"*\";\n    at = skipSpace(visible, starred ? at + 1 : at);\n    const shortEnd = groupEnd(visible, at, \"[\", \"]\");\n    const titleStart = shortEnd == null ? at : skipSpace(visible, shortEnd);\n    const titleEnd = groupEnd(visible, titleStart);\n    if (titleEnd == null) continue;\n    if (titleEnd - titleStart > 4098 || shortEnd != null && shortEnd - at > 4098) {\n      onLimit(\"A heading argument exceeds the supported length.\");\n      continue;\n    }\n    const short = shortEnd == null ? \"\" : headingTitle(visible.slice(at + 1, shortEnd - 1));\n    events.push({kind:\"section\", offset:match.index, level:LEVELS[match[1]],\n      title:short || headingTitle(visible.slice(titleStart + 1, titleEnd - 1)) || '(' + match[1] + ')', starred});\n  }\n  return events;\n}\n\nfunction outlineEvents(source: string, limit: number, onLimit: (message: string) => void): OutlineEvent[] {\n  const visible = visibleLatexSource(source);\n  const inputs: OutlineEvent[] = [], appendices: OutlineEvent[] = [];\n  for (const match of visible.matchAll(INCLUDE)) {\n    inputs.push({kind:\"input\", offset:match.index, raw:match[1]});\n    if (inputs.length > limit) break;\n  }\n  for (const match of visible.matchAll(APPENDIX)) {\n    appendices.push({kind:\"appendix\", offset:match.index});\n    if (appendices.length > limit) break;\n  }\n  const events = [...headingEvents(visible, limit, onLimit), ...inputs, ...appendices].sort((a,b)=>a.offset-b.offset);\n  if (events.length > limit) onLimit(\"The outline event limit was reached.\");\n  return events.slice(0,limit);\n}\n"
+    ],
+    [
+      "options?: { maxDepth?: number },",
+      "options?: { maxDepth?: number; maxNodes?: number; maxVisits?: number; maxEvents?: number; onLimit?: (message: string) => void },"
+    ],
+    [
+      "  const maxDepth = options?.maxDepth ?? 8;",
+      "  const maxDepth = options?.maxDepth ?? 8;\n  const maxNodes = options?.maxNodes ?? 2000, maxVisits = options?.maxVisits ?? 256, maxEvents = options?.maxEvents ?? 20000;\n  const onLimit = options?.onLimit ?? (() => {});\n  const eventCache = new Map<string, Array<OutlineEvent & { line: number }>>();\n  let count = 0, visits = 0, processed = 0, stopped = false;"
+    ],
+    [
+      "    if (depth > maxDepth || visiting.has(path) || source == null) return;",
+      "    if (stopped) return;\n    if (depth > maxDepth) { onLimit(\"Outline include depth exceeded: \" + path); return; }\n    if (visiting.has(path)) { onLimit(\"Outline include cycle: \" + path); return; }\n    if (source == null) { onLimit(\"Outline source is unread: \" + path); return; }\n    if (++visits > maxVisits) { onLimit(\"Outline file visit limit was reached.\"); stopped = true; return; }"
+    ],
+    [
+      "    const lineAt = lineCounter(source);\n    for (const event of outlineEvents(source)) {",
+      "    let events = eventCache.get(path);\n    if (!events) {\n      const lineAt = lineCounter(source);\n      events = outlineEvents(source, maxEvents, onLimit).map(event => ({...event,line:lineAt(event.offset)}));\n      eventCache.set(path, events);\n    }\n    for (const event of events) {\n      if (stopped) break;\n      if (++processed > maxEvents) { onLimit(\"The outline event limit was reached.\"); stopped = true; break; }"
+    ],
+    [
+      "      if (event.kind === \"section\") {",
+      "      if (event.kind === \"section\") {\n        if (count >= maxNodes) { onLimit(\"The outline heading limit was reached.\"); stopped = true; break; }\n        count++;"
+    ],
+    [
+      "          line: lineAt(event.offset),",
+      "          line: event.line,\n          offset: event.offset,"
+    ],
+    [
+      "      if (!included || !(included in sources)) continue;",
+      "      if (!included || !(included in sources)) { onLimit(\"Included source is unresolved or unread: \" + event.raw); continue; }"
+    ],
+    [
+      "        line: 0,\n        path: included,",
+      "        line: 0,\n        offset: event.offset,\n        path: included,"
+    ]
+  ]
+}

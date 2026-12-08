@@ -1,0 +1,25 @@
+\documentclass{article}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\newcommand{\filename}{figures/plot.png}
+\begin{document}
+See \ref{fig:plot}.
+\begin{figure}
+\includegraphics[width=2in]{plot.png}
+\caption{Plot at a physical width.}
+\label{fig:plot}
+\end{figure}
+\begin{figure}
+\includegraphics[width=0.5\textwidth]{plot.png}
+\caption{Plot at a macro width.}
+\label{fig:macro}
+\end{figure}
+\begin{figure}
+\includegraphics{overview.svg}
+\caption{Vector-format example.}
+\label{fig:plot}
+\end{figure}
+\includegraphics{missing.png}
+\includegraphics{\filename}
+\includegraphics{dupe}
+\end{document}

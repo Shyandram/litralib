@@ -1,0 +1,7 @@
+.git
+**/node_modules
+web/data
+reader/data.local
+**/.env
+**/*.log
+backups

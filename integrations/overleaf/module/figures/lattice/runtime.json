@@ -1,0 +1,35 @@
+{
+  "repository": "https://github.com/leo1oel/lattice",
+  "commit": "c8c19080c177c28439e1dc810c6e5201ad2fb431",
+  "license": "Apache-2.0",
+  "notices": "LICENSE and NOTICE",
+  "sources": {
+    "figures/figure-inventory": {
+      "source": "../../frontend/lattice/figures/figure-inventory.ts",
+      "sourceSha256": "66fc3ba64f1e312513b265142c39617dd53772a2af0661a03faa67289dd55542",
+      "runtime": "figures/figure-inventory.mjs"
+    },
+    "context/latex-symbols": {
+      "source": "../../frontend/lattice/context/latex-symbols.ts",
+      "sourceSha256": "034a9a0740944ee61bebff10cbcf78ea417a1a50c63439dc58df7f70da8358ff",
+      "runtime": "context/latex-symbols.mjs"
+    },
+    "context/latex-text": {
+      "source": "../../frontend/lattice/context/latex-text.ts",
+      "sourceSha256": "301b89353dec5512b4f36b5d98e946671229b3018def634b6802899241be90f4",
+      "runtime": "context/latex-text.mjs"
+    },
+    "context/localization": {
+      "source": "../../frontend/lattice/context/localization.ts",
+      "sourceSha256": "e769427ed13e3b17b1282d1bad0b13b44a82d57459a8a026d38ed441ba0d7723",
+      "runtime": "context/localization.mjs"
+    },
+    "context/escape-regexp": {
+      "source": "../../frontend/lattice/context/escape-regexp.ts",
+      "sourceSha256": "01eb16223b59e9705646c1428faf712b29ec46d35c784103d8231abe651c58ea",
+      "runtime": "context/escape-regexp.mjs"
+    }
+  },
+  "transform": "node:module.stripTypeScriptTypes; relative TS import suffixes rewritten to .mjs; line-end whitespace/final blank lines normalized; generated at development time only",
+  "upstreamProvenance": "../../frontend/lattice/figures/upstream.json and ../../frontend/lattice/context/upstream.json"
+}

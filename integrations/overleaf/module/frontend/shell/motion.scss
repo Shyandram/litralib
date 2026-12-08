@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Writer's motion in CSS (with shell/motion.mjs, which moves the panels column, sheets, menus, cards and our dialogs
+// in and out). Views that swap in place fade in; toasts rise; folded sections fade open. The editor's own pop-ups
+// stay still: CodeMirror rebuilds them on every keystroke, so an entrance would flicker. Lattice tokens; nothing
+// moves with reduced motion.
+.motion-ghost { contain: layout paint; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes lt-motion-lift { from { opacity: 0; transform: translateY(4px); } }
+
+  // Dock tabs (Files, Outline, Agent…), history and the editor/PDF columns swap in place: the arriving one fades in.
+  .lt-dock-panel, .lt-window .lt-fill, .lt-window .lt-columns, .lt-window .lt-slot {
+    transition: opacity var(--lt-motion-moderate);
+  }
+  @starting-style {
+    .lt-dock-panel, .lt-window .lt-fill, .lt-window .lt-columns, .lt-window .lt-slot { opacity: 0; }
+  }
+
+  // Toasts rise in from the bottom edge.
+  .toast.show, .global-toasts .toast { animation: lt-motion-lift var(--lt-motion-slow); }
+
+  // Folded sections: the content fades in as the section opens. (An animated height is not used: browsers that do
+  // not grow ::details-content only show the content late.)
+  @keyframes lt-motion-fade { from { opacity: 0; } }
+  details[open] > :not(summary) { animation: lt-motion-fade var(--lt-motion-slow); }
+}

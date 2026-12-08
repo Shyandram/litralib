@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The Lattice look inside Writer's own dialogs (Submission checklist, Check bibliography, Whole-paper outline,
+// Highlights): sections as cards, quiet filled buttons, Lattice fields and chips. Each dialog's own file keeps its
+// layout; this file is loaded after them. Phones keep 44px targets.
+:is(.writer-checklist, .writer-bibliography-review, .writer-project-outline, .writer-highlights) {
+  .modal-body { padding: var(--lt-spacing-8) var(--lt-spacing-10); color: var(--lt-color-text); font-size: var(--lt-text-settings-body-compact); line-height: var(--lt-leading-settings-body); }
+  .modal-body > p:first-child { margin-top: 0; color: var(--lt-color-text-secondary); }
+  p { margin: var(--lt-spacing-3) 0; }
+  h3 { margin: 0 0 var(--lt-spacing-3); font-family: var(--lt-font-ui); font-size: var(--lt-text-settings-subtitle); font-weight: var(--lt-font-weight-semibold); letter-spacing: 0; }
+  [role='status'] { color: var(--lt-color-text-secondary); font-size: var(--lt-text-settings-caption); }
+  [role='alert'] { padding: var(--lt-spacing-4) var(--lt-spacing-6); border-radius: var(--lt-radius-control); background: var(--lt-color-danger-soft); color: var(--lt-color-danger); }
+
+  // Buttons: 32px and quiet on a computer.
+  button, select, input, summary { min-height: var(--lt-spacing-control-default); }
+  .btn, button:not(.btn-close) {
+    padding: 0 var(--lt-spacing-6);
+    border: 0;
+    border-radius: var(--lt-radius-control);
+    background: var(--lt-color-accent-soft);
+    color: var(--lt-color-text);
+    font-size: var(--lt-text-settings-body-compact);
+    font-weight: var(--lt-font-weight-medium);
+    box-shadow: none;
+  }
+  .btn:hover:not(:disabled), button:not(.btn-close):hover:not(:disabled) { background: var(--lt-color-tinted); color: var(--lt-color-text); }
+  .btn:disabled, button:not(.btn-close):disabled { background: var(--lt-color-disabled-surface); color: var(--lt-color-disabled-ink); opacity: 1; }
+  .btn-primary, button[type='submit'] { background: var(--lt-color-accent); color: var(--lt-color-accent-contrast); }
+  .btn-primary:hover:not(:disabled), button[type='submit']:hover:not(:disabled) { background: var(--lt-color-primary-hover); color: var(--lt-color-accent-contrast); }
+  .btn-danger { background: var(--lt-color-danger-soft); color: var(--lt-color-danger); }
+  .btn-danger:hover:not(:disabled) { background: var(--lt-color-danger-soft-hover); color: var(--lt-color-danger); }
+  :focus-visible { outline: var(--lt-spacing-focus-ring) solid var(--lt-color-focus); outline-offset: 1px; }
+
+  // Fields.
+  label { color: var(--lt-color-text-secondary); font-size: var(--lt-text-settings-caption); font-weight: var(--lt-font-weight-medium); }
+  input:not([type='checkbox']):not([type='radio']), select, textarea {
+    margin-top: var(--lt-spacing-2);
+    padding: 0 var(--lt-spacing-5);
+    border: 1px solid var(--lt-color-field-border);
+    border-radius: var(--lt-radius-control);
+    background: var(--lt-color-input);
+    color: var(--lt-color-text);
+    font-size: var(--lt-text-settings-body-compact);
+  }
+  textarea { padding: var(--lt-spacing-3) var(--lt-spacing-5); }
+  input:hover, select:hover, textarea:hover { border-color: var(--lt-color-field-border-hover); }
+  input[type='checkbox'], input[type='radio'] { accent-color: var(--lt-color-accent); }
+
+  // Disclosures.
+  details { margin: var(--lt-spacing-6) 0; }
+  summary { display: flex; align-items: center; gap: var(--lt-spacing-3); padding: 0 var(--lt-spacing-4); border-radius: var(--lt-radius-control); color: var(--lt-color-text-secondary); font-size: var(--lt-text-settings-body-compact); font-weight: var(--lt-font-weight-medium); list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: ''; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform var(--lt-motion-fast, 120ms); }
+  details[open] > summary::before { transform: rotate(45deg); }
+  summary:hover { background: var(--lt-color-hover); color: var(--lt-color-text); }
+
+  // Sections and rows are cards.
+  .writer-checklist-word-budget, .writer-checklist-source-checks, .writer-checklist-figures, .writer-figure-replacements, .writer-audit-controls, .writer-online-panel, .writer-checklist-deadline {
+    margin: var(--lt-spacing-6) 0;
+    padding: var(--lt-spacing-8);
+    border: 0;
+    border-radius: var(--lt-radius-panel);
+    background: var(--lt-color-raised);
+    box-shadow: 0 0 0 1px var(--lt-color-line);
+  }
+  .writer-checklist-deadline { border-inline-start: 3px solid var(--lt-color-line-strong); }
+  .writer-checklist-deadline[data-urgency='soon'] { border-inline-start-color: var(--lt-color-warning); background: var(--lt-color-warning-soft); }
+  .writer-checklist-deadline[data-urgency='urgent'] { border-inline-start-color: var(--lt-color-danger); background: var(--lt-color-danger-soft); }
+  .writer-checklist-materials, .writer-bibliography-entries, .writer-outline-entries { display: grid; gap: var(--lt-spacing-4); padding-left: 0; list-style-position: inside; }
+  .writer-checklist-material, .writer-bibliography-entries > li {
+    padding: var(--lt-spacing-6) var(--lt-spacing-8);
+    border: 0;
+    border-radius: var(--lt-radius-panel);
+    background: var(--lt-color-raised);
+    box-shadow: 0 0 0 1px var(--lt-color-line);
+  }
+  .writer-bibliography-entries h3 { font-family: var(--lt-font-editor); font-size: var(--lt-text-settings-body-compact); }
+  .writer-checklist-item-heading span { padding: 1px var(--lt-spacing-4); border: 0; border-radius: 999px; background: var(--lt-color-hover); color: var(--lt-color-text-secondary); font-size: var(--lt-text-micro); font-weight: var(--lt-font-weight-medium); }
+  .writer-checklist-item-heading [data-condition='confirmed'] { background: var(--lt-color-success-soft); color: var(--lt-color-success); }
+  .writer-bibliography-limit, .writer-outline-limit { padding: var(--lt-spacing-4) var(--lt-spacing-6); border-left: 0; border-radius: var(--lt-radius-control); background: var(--lt-color-warning-soft); color: var(--lt-color-warning); }
+  .writer-outline-entries li { border-top: 0; }
+  .writer-outline-section { padding: var(--lt-spacing-4) var(--lt-spacing-5); border-radius: var(--lt-radius-control); background: transparent; font-weight: var(--lt-font-weight-regular); }
+  .writer-outline-section:hover:not(:disabled), .writer-outline-section:focus-visible { background: var(--lt-color-hover); }
+  .writer-outline-context, .writer-outline-file { color: var(--lt-color-text-secondary); font-size: var(--lt-text-settings-caption); opacity: 1; }
+  .writer-checklist-source-findings button, .writer-highlight-list button { padding: var(--lt-spacing-4) var(--lt-spacing-5); border-bottom: 0; border-radius: var(--lt-radius-control); background: transparent; font-weight: var(--lt-font-weight-regular); }
+  .writer-checklist-source-findings button:hover, .writer-highlight-list button:hover { background: var(--lt-color-hover); }
+  .writer-highlight-colors button { border: 0; box-shadow: 0 0 0 1px var(--lt-color-line); background: var(--lt-color-raised); }
+  .writer-highlight-colors button[aria-pressed='true'] { outline: var(--lt-spacing-focus-ring) solid var(--lt-color-focus); }
+  .writer-figure-replacements .btn-primary { background: var(--lt-color-accent); border-color: var(--lt-color-accent); }
+  .writer-figure-replacements ins { background: var(--lt-color-success-soft); }
+  .modal-footer { gap: var(--lt-spacing-4); }
+
+  @media (max-width: 760px) {
+    button, select, input:not([type='checkbox']):not([type='radio']), summary { min-height: 44px; }
+    .modal-body { padding: var(--lt-spacing-6) var(--lt-spacing-8); }
+  }
+}
+
+// Details that the dialogs' own files set by id or nesting.
+:is(.writer-bibliography-review, .writer-project-outline) :is(#writer-bibliography-filter, #writer-outline-root, #writer-outline-filter) { margin-bottom: var(--lt-spacing-6); padding: 0 var(--lt-spacing-5); border: 1px solid var(--lt-color-field-border); border-radius: var(--lt-radius-control); background: var(--lt-color-input); color: var(--lt-color-text); }
+:is(.writer-checklist, .writer-bibliography-review) :is(.writer-audit-controls, .writer-checklist-figures) :is(.writer-online-panel, .writer-figure-replacements) { margin: 0; padding: 0; background: transparent; box-shadow: none; }
+:is(.writer-checklist, .writer-bibliography-review) :is(.writer-checklist-materials, .writer-bibliography-entries) { list-style: none; }

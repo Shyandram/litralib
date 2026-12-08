@@ -1,0 +1,29 @@
+/* Phone tab bar: Library, Reading list, Search and Research at the bottom of the screen, where a thumb can
+   reach them. The top "Library" button still opens tags and settings. Hidden while reading a PDF, while the
+   library navigation is open, and in the horizontal layout. */
+.mobile-tabbar { display: none; }
+
+@media (max-width: 760px) {
+  html:not([data-layout="horizontal"]):not([data-reading]) #app:not([hidden]):not(.mobile-navigation-open) .mobile-tabbar {
+    position: fixed; z-index: 22; left: 0; right: 0; bottom: 0;
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+    padding: 4px max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    border-top: 1px solid var(--border); background: var(--surface-raised);
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, .06);
+  }
+  html:not([data-layout="horizontal"]):not([data-reading]) #app:not([hidden]):not(.mobile-navigation-open) .main-content { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  html:not([data-layout="horizontal"]):not([data-reading]) #app:not([hidden]) ~ .back-to-top { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  html:not([data-layout="horizontal"]):not([data-reading]) #app:not([hidden]) ~ .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+}
+
+.mobile-tab { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; border: 0; border-radius: var(--radius-panel); background: none; color: var(--text-muted); font: inherit; font-size: var(--type-label); font-weight: 600; cursor: pointer; }
+.mobile-tab svg { width: 22px; height: 22px; }
+.mobile-tab[aria-current="page"] { color: var(--text); }
+.mobile-tab[aria-current="page"] svg { stroke-width: 2.2; }
+.mobile-tab[aria-current="page"]::after { content: ""; width: 18px; height: 3px; margin-top: 1px; border-radius: 2px; background: var(--accent); }
+.mobile-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.mobile-tab:active { background: var(--surface-muted); }
+@media (forced-colors: active) {
+  .mobile-tabbar { border-top: 1px solid CanvasText; }
+  .mobile-tab[aria-current="page"] { outline: 2px solid Highlight; }
+}

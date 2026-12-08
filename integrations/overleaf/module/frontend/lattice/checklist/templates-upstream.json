@@ -1,0 +1,36 @@
+{
+  "repository": "https://github.com/leo1oel/lattice",
+  "commit": "c8c19080c177c28439e1dc810c6e5201ad2fb431",
+  "license": "Apache-2.0",
+  "originals": {
+    "upstream-app-settings.ts": "ee7b023da844f7ba2ef7a5ef6dfc5048dc7df1ff25aaa603a56601bc3c691f23",
+    "upstream-submission-items.tsx": "32b3b6c17f2a64f1865203dbaad8ed0e13d2896e23ffe9fc12a68591695502b2"
+  },
+  "loader": {
+    "slice": [
+      7138,
+      8224
+    ],
+    "header": "// SPDX-License-Identifier: Apache-2.0\n// Extracted from pinned Lattice app-settings.ts; see templates-upstream.json.\ntype SubmissionTemplate = {name: string; items: {title: string; file?: string; source?: string}[]};\nconst SUBMISSION_TEMPLATES_KEY = \"lattice.submission-templates.v1\";\nfunction safely<T>(action: () => T, fallback: T): T { try { return action(); } catch { return fallback; } }\n",
+    "replacements": [
+      [
+        "loadSubmissionTemplates()",
+        "loadSubmissionTemplates(readSetting: () => string | null)"
+      ],
+      [
+        "localStorage.getItem(SUBMISSION_TEMPLATES_KEY)",
+        "readSetting()"
+      ],
+      [
+        "saveSubmissionTemplates = (templates: SubmissionTemplate[])",
+        "saveSubmissionTemplates = (templates: SubmissionTemplate[], persistSetting: (key: string, value: string) => unknown)"
+      ]
+    ],
+    "runtimeTs": "submission-templates.ts"
+  },
+  "hostAdaptations": [
+    "Inject per-account browser storage; validate/bound persisted templates before original loader.",
+    "Preserve original title/file/source-only projection and exact-title duplicate skipping; resolve file paths through native authorized source snapshots and reset approvals.",
+    "Use native Mongo project CAS, role/CSRF checks and native UI instead of desktop state/file writes."
+  ]
+}

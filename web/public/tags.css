@@ -1,0 +1,85 @@
+/* Finder-style tags: colour dots, the one Tags list, the tag context menu and the New tag dialog. */
+:root {
+  --tag-red: #ff3b30; --tag-orange: #ff9500; --tag-yellow: #ffcc00; --tag-green: #34c759;
+  --tag-blue: #007aff; --tag-purple: #af52de; --tag-gray: #8e8e93;
+}
+
+.tag-dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid var(--border-strong); background: transparent; }
+.tag-dot[data-color="red"] { background: var(--tag-red); border-color: var(--tag-red); }
+.tag-dot[data-color="orange"] { background: var(--tag-orange); border-color: var(--tag-orange); }
+.tag-dot[data-color="yellow"] { background: var(--tag-yellow); border-color: var(--tag-yellow); }
+.tag-dot[data-color="green"] { background: var(--tag-green); border-color: var(--tag-green); }
+.tag-dot[data-color="blue"] { background: var(--tag-blue); border-color: var(--tag-blue); }
+.tag-dot[data-color="purple"] { background: var(--tag-purple); border-color: var(--tag-purple); }
+.tag-dot[data-color="gray"] { background: var(--tag-gray); border-color: var(--tag-gray); }
+
+/* Sidebar rows */
+#tag-nav .tag-row { display: flex; align-items: center; gap: 7px; }
+#tag-nav .tag-row > span.tag-dot { flex: 0 0 10px; width: 10px; }
+#tag-nav .tag-row .tag-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+#tag-nav .tag-row .tag-kind { flex: none; font-size: 0.72em; opacity: 0.7; filter: grayscale(1); }
+#tag-nav .tag-row .tag-owner { color: var(--text-muted); font-weight: 400; }
+#tag-nav .tag-row[draggable="true"] { cursor: grab; }
+#tag-nav .tag-row.dragging { opacity: 0.45; }
+#tag-nav .tag-pinned { display: grid; gap: 1px; padding-bottom: 4px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+#tag-nav .tag-all-toggle { color: var(--text-secondary); font-size: 0.92em; }
+#tag-nav .tag-all-list { display: grid; gap: 1px; }
+#tag-nav .tag-all-list[hidden] { display: none; }
+#tags-more .slide-menu-trigger { min-width: 0; padding: 0 6px; }
+
+/* Context menu: colour circles first, then a few words */
+.tag-context-menu { position: fixed; z-index: 1000; min-width: 200px; padding: 6px; display: grid; gap: 2px; background: var(--surface-raised); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); }
+.tag-color-row { display: flex; gap: 4px; padding: 4px 4px 6px; border-bottom: 1px solid var(--border); margin-bottom: 2px; }
+.tag-color-row:last-child { border-bottom: 0; margin-bottom: 0; }
+.tag-color-choice { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-secondary); cursor: pointer; }
+.tag-color-choice .tag-dot { width: 14px; height: 14px; }
+.tag-color-choice.selected { box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 3.5px var(--text-secondary); }
+.tag-color-choice:focus-visible, .tag-context-item:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.tag-context-item { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: var(--radius-xs); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tag-context-item:hover { background: var(--row-hover); }
+@media (pointer: coarse) { .tag-color-choice { width: 36px; height: 36px; } .tag-context-item { padding: 10px 12px; } }
+
+/* New tag dialog */
+.new-tag-form { display: grid; gap: 12px; }
+.new-tag-form fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.new-tag-form legend { padding: 0; margin-bottom: 4px; color: var(--text-secondary); font-size: 0.9em; }
+.new-tag-kinds label { display: inline-flex; align-items: center; gap: 6px; }
+.new-tag-kinds label[hidden] { display: none; }
+.new-tag-kinds small { color: var(--text-muted); }
+.tag-color-pick { position: relative; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; }
+.tag-color-pick input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.tag-color-pick .tag-dot { width: 16px; height: 16px; }
+.tag-color-pick:has(input:checked) { box-shadow: 0 0 0 2px var(--text-secondary); }
+.tag-color-pick:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.new-tag-existing { display: flex; flex-wrap: wrap; gap: 6px; }
+.new-tag-existing[hidden] { display: none; }
+.new-tag-use { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Coloured dots on cards and in the table */
+.paper-tag-dots { display: inline-flex; align-items: center; margin-left: 6px; vertical-align: middle; }
+.paper-tag-dots .tag-dot { width: 9px; height: 9px; border: 1.5px solid var(--surface-raised); }
+.paper-tag-dots .tag-dot + .tag-dot { margin-left: -3px; }
+.paper-tag-pill { display: inline-flex; align-items: center; gap: 5px; }
+.paper-tag-pill .tag-dot[data-color="none"] { display: none; }
+.paper-tag-pill .tag-kind { font-size: 0.75em; opacity: 0.7; filter: grayscale(1); }
+#tag-nav .tag-row.drop-target { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-tint); }
+
+/* The tag menu */
+.tag-menu { position: fixed; z-index: 1000; width: min(280px, calc(100vw - 16px)); padding: 6px; display: grid; gap: 4px; background: var(--surface-raised); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); }
+.tag-menu.busy { opacity: 0.7; }
+.tag-menu .tag-color-row[hidden] { display: none; }
+.tag-color-choice.partial { box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 3.5px var(--border-strong); }
+.tag-menu-list { display: grid; gap: 1px; }
+.tag-menu-item { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 30px; padding: 4px 8px; border: 0; border-radius: var(--radius-xs); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tag-menu-item:hover, .tag-menu-item:focus-visible { background: var(--row-hover); outline: none; }
+.tag-menu-mark { width: 1em; flex: none; text-align: center; color: var(--accent-link); font-weight: 600; }
+.tag-menu-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag-menu-item .tag-kind { font-size: 0.75em; opacity: 0.7; filter: grayscale(1); }
+.tag-menu-empty { margin: 4px 8px; color: var(--text-muted); font-size: 0.9em; }
+.tag-menu-input { width: 100%; box-sizing: border-box; min-height: 32px; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: inherit; font: inherit; }
+.tag-menu-choices { display: grid; gap: 4px; }
+.tag-menu-choices:empty { display: none; }
+.tag-menu-choice { justify-content: flex-start; text-align: left; white-space: normal; }
+.tag-menu-status { margin: 0 4px; color: var(--text-secondary); font-size: 0.85em; }
+.tag-menu-status:empty { display: none; }
+@media (pointer: coarse) { .tag-menu-item, .tag-menu-input { min-height: 44px; } .tag-menu .tag-color-choice { width: 44px; height: 44px; } }

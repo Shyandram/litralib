@@ -1,0 +1,15 @@
+{
+  "name": "LitraLib Writer",
+  "short_name": "Writer",
+  "icons": [
+    {
+      "src": "litralib-mark-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    }
+  ],
+  "theme_color": "#f6f6f7",
+  "background_color": "#f7f7f6",
+  "start_url": "project",
+  "display": "standalone"
+}

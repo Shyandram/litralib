@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { test } from 'node:test';
+import { createPaperlibServer } from '../src/server.mjs';
+import { LibraryStore } from '../src/store.mjs';
+import { annotationDocument, canAnnotateDocument, validateAnnotation, normalizeAnnotationOwners } from '../src/reader-annotations.mjs';
+import { createSystemBackup, prepareSystemRestore } from '../src/system-backup.mjs';
+import { readerTestPdf } from './fixtures/reader-pdf.mjs';
+const fingerprint = 'a'.repeat(32);
+const draft = (extra = {}) => ({ source: 'pdf', fingerprint, kind: 'highlight', page: 1, quote: 'Selected passage', comment: 'Private reading comment', color: 'yellow', rects: [{ x: .1, y: .2, width: .4, height: .02 }], ...extra });
+
+test('Annotation contracts reject unsafe geometry, uncontrolled ownership, invalid source and oversized content', () => {
+  assert.equal(validateAnnotation(draft()).page, 1);
+  for (const input of [draft({ owner: 'admin' }), draft({ page: 0 }), draft({ color: 'red' }), draft({ quote: 'x'.repeat(6001) }), draft({ comment: 'x'.repeat(4001) }), draft({ rects: [{ x: -.1, y: .2, width: .3, height: .1 }] }), draft({ rects: [{ x: .9, y: .2, width: .3, height: .1 }] }), draft({ rects: [{ x: NaN, y: .2, width: .3, height: .1 }] }), draft({ rects: [] }), draft({ kind: 'note' }), draft({ rects: Array(101).fill({ x: .1, y: .1, width: .1, height: .1 }) })]) assert.throws(() => validateAnnotation(input));
+  assert.throws(() => annotationDocument('../settings', fingerprint));
+  assert.throws(() => annotationDocument('pdf', '../../etc/passwd'));
+  const saved = validateAnnotation(draft());
+  assert.throws(() => validateAnnotation({ comment: 'New', updatedAt: 'old' }, saved), error => error.status === 409);
+  const updated = validateAnnotation({ comment: 'New', color: 'blue', updatedAt: saved.updatedAt }, saved);
+  assert.equal(updated.id, saved.id); assert.ok(updated.updatedAt > saved.updatedAt);
+  assert.deepEqual(normalizeAnnotationOwners({ admin: [updated] }), { admin: [updated] });
+  assert.throws(() => normalizeAnnotationOwners({ '__bad-owner__': [updated] }));
+  assert.throws(() => normalizeAnnotationOwners({ admin: [updated, updated] }));
+  const paper = { pdf: {}, slides: {}, arxiv: '1706.03762' };
+  assert.equal(canAnnotateDocument(paper, 'online:arxiv', { role: 'user' }, false), true);
+  assert.equal(canAnnotateDocument(paper, 'pdf', { role: 'visitor' }, true), false);
+  assert.equal(canAnnotateDocument(paper, 'slides', { role: 'editor' }, false), true);
+  assert.equal(canAnnotateDocument(paper, 'generated-slides', { role: 'user' }, false, true), false);
+  assert.equal(canAnnotateDocument(paper, 'generated-slides', { role: 'user' }, true, true), true);
+  assert.equal(canAnnotateDocument(paper, 'generated-slides', { role: 'editor' }, false, true), true);
+});
+
+test('Annotations are account/document private, survive reload and backup, and never change shared papers or PDFs', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'litralib-annotations-api-'));
+  const app = await createPaperlibServer({ dataDir: dir, pdfDir: dir + '/pdfs', password: 'annotation-admin-password' });
+  const paper = await app.store.create({ title: 'Annotation contract paper', arxiv: '1706.03762' });
+  const bytes = readerTestPdf();
+  await fs.mkdir(dir + '/pdfs', { recursive: true }); await fs.writeFile(dir + '/pdfs/original.pdf', bytes);
+  paper.pdf = { storedName: 'original.pdf', name: 'original.pdf', size: bytes.length, uploadedAt: '2026-10-18' }; await app.store.persist();
+  for (const role of ['user', 'user-pro', 'editor', 'editor-pro', 'visitor']) await app.settingsStore.createAccount({ username: role, role, password: 'annotation-role-password' });
+  await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${app.server.address().port}`;
+  const request = (route, cookie = '', method = 'GET', body, origin = base) => fetch(base + route, { method, headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const route = `/api/papers/${paper.id}/annotations`, query = `?document=pdf&fingerprint=${fingerprint}`;
+  const json = async response => (await response.json()).data;
+  const login = async (name, password = 'annotation-role-password') => { const response = await request('/api/session', '', 'POST', { username: name, password }); assert.equal(response.status, 200); return response.headers.get('set-cookie').split(';')[0]; };
+  try {
+    const admin = await login('admin', 'annotation-admin-password'), cookies = {};
+    for (const role of ['user', 'user-pro', 'editor', 'editor-pro', 'visitor']) cookies[role] = await login(role);
+    assert.equal((await request(route + query)).status, 401);
+    for (const method of ['GET', 'POST', 'PATCH', 'DELETE']) assert.equal((await request(route + (['PATCH', 'DELETE'].includes(method) ? '/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' : '') + query, cookies.visitor, method, method === 'GET' || method === 'DELETE' ? undefined : draft())).status, 403);
+    const previousUpdatedAt = paper.updatedAt;
+    const response = await request(route + query, cookies.user, 'POST', draft({ comment: 'SecretIdentifierZebra <img src=x onerror=alert(1)>' }));
+    assert.equal(response.status, 201); const first = await json(response);
+    assert.equal((await request(route + query, cookies.user)).headers.get('cache-control'), 'no-store');
+    for (const cookie of [admin, cookies.editor, cookies['user-pro'], cookies['editor-pro']]) assert.deepEqual((await json(await request(route + query, cookie))).annotations, []);
+    assert.equal((await request(route + '/' + first.id + query, admin, 'DELETE')).status, 404);
+    assert.equal((await request(route + '/' + first.id + query, cookies.editor, 'PATCH', { comment: 'Stolen', updatedAt: first.updatedAt })).status, 404);
+    assert.equal((await request(route + query, cookies.user, 'POST', draft(), 'https://evil.example')).status, 403);
+    assert.equal((await request(route + query, cookies.user, 'POST', draft({ ownerId: 'admin' }))).status, 400);
+    assert.equal((await request(route + query, cookies.user, 'POST', draft({ comment: 'x'.repeat(4001) }))).status, 400);
+    assert.deepEqual((await json(await request(route + `?document=pdf&fingerprint=${'b'.repeat(32)}`, cookies.user))).annotations, []);
+    assert.equal((await request(route + `?document=slides&fingerprint=${fingerprint}`, cookies.user)).status, 403);
+    assert.equal((await request(route + `?document=generated-slides&fingerprint=${fingerprint}`, cookies.user)).status, 403);
+    const online = await request(route + `?document=online:arxiv&fingerprint=${fingerprint}`, cookies.user, 'POST', draft({ source: 'online:arxiv', kind: 'note', quote: '', rects: [], comment: 'Online page note' })); assert.equal(online.status, 201);
+    const changed = await request(route + '/' + first.id + query, cookies.user, 'PATCH', { comment: 'Updated private comment', color: 'pink', updatedAt: first.updatedAt }); assert.equal(changed.status, 200);
+    const updated = await json(changed); assert.equal(updated.color, 'pink');
+    assert.equal((await request(route + '/' + first.id + query, cookies.user, 'PATCH', { comment: 'Stale overwrite', updatedAt: first.updatedAt })).status, 409);
+    const concurrent = await Promise.all(Array.from({ length: 8 }, (_, index) => request(route + query, cookies.editor, 'POST', draft({ comment: `Concurrent ${index}` }))));
+    assert.ok(concurrent.every(response => response.status === 201)); assert.equal((await json(await request(route + query, cookies.editor))).annotations.length, 8);
+    assert.equal(paper.updatedAt, previousUpdatedAt); assert.deepEqual(await fs.readFile(dir + '/pdfs/original.pdf'), bytes);
+    for (const cookie of [cookies.user, cookies.editor]) assert.deepEqual((await json(await request('/api/papers?search=SecretIdentifierZebra', cookie))), [], 'Private annotations must not be searchable');
+    const publicPaper = JSON.stringify(await json(await request('/api/papers/' + paper.id, cookies.user)));
+    assert.doesNotMatch(publicPaper, /readerAnnotations|Updated private comment|Concurrent/);
+    assert.doesNotMatch(JSON.stringify(await json(await request('/api/papers', cookies.visitor))), /readerAnnotations|private comment/);
+    assert.equal(app.store.list({ search: 'SecretIdentifierZebra' }).length, 0);
+    const backup = await createSystemBackup(app), prepared = prepareSystemRestore(backup, app);
+    const user = app.settingsStore.accountByUsername('user');
+    assert.equal(prepared.library.papers[0].readerAnnotationsByOwner[user.id][0].comment, updated.comment);
+    assert.equal(backup.includesPdfFiles, false);
+    const reloaded = new LibraryStore(app.config); await reloaded.initialize();
+    assert.deepEqual(reloaded.get(paper.id).readerAnnotationsByOwner, paper.readerAnnotationsByOwner);
+    const before = structuredClone(paper.readerAnnotationsByOwner), persist = app.store.persist;
+    app.store.persist = async () => { throw new Error('Simulated disk failure'); };
+    assert.equal((await request(route + query, cookies.user, 'POST', draft())).status, 500);
+    assert.deepEqual(paper.readerAnnotationsByOwner, before); app.store.persist = persist;
+    assert.equal((await request(route + '/' + first.id + query, cookies.user, 'DELETE')).status, 200);
+    assert.deepEqual((await json(await request(route + query, cookies.user))).annotations, []);
+    assert.equal(app.piService.usage.records().length, 0);
+    for (const role of ['user-pro', 'editor-pro']) assert.equal((await request(route + query, cookies[role], 'POST', draft())).status, 201);
+    const proId = app.settingsStore.accountByUsername('user-pro').id;
+    paper.readerAnnotationsByOwner[proId] = Array.from({ length: 500 }, () => ({ ...validateAnnotation(draft()), id: crypto.randomUUID() }));
+    assert.equal((await request(route + query, cookies['user-pro'], 'POST', draft())).status, 409);
+    let rateLimited = false;
+    for (let i = 0; i < 61; i++) {
+      const response = await request(route + query, cookies['editor-pro'], 'POST', draft({ color: 'invalid' }));
+      if (response.status === 429) { rateLimited = true; break; }
+      assert.equal(response.status, 400);
+    }
+    assert.equal(rateLimited, true);
+  } finally { app.piService.invalidate(); app.server.closeAllConnections(); await new Promise(resolve => app.server.close(resolve)); await fs.rm(dir, { recursive: true, force: true }); }
+});
