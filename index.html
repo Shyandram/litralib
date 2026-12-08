@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LitraLib — a self-hosted paper library and research workspace</title>
+<meta name="description" content="LitraLib is a self-hosted paper library and research workspace: collect papers, read original passages, and develop answers with evidence you can trace. Includes a Writer built on Overleaf." />
+<meta property="og:title" content="LitraLib" />
+<meta property="og:description" content="From a shared paper library to answers you can trace. Self-hosted and open source." />
+<meta property="og:image" content="assets/library-light.png" />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="stylesheet" href="assets/tour.css" />
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --ink: #1d2433; --muted: #5b6475; --line: #e3e6eb;
+    --accent: #263247; --accent-ink: #ffffff; --soft: #eef1f5; --code: #1d2433; --code-ink: #e8ecf2;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11151c; --surface: #181d26; --ink: #e8ecf2; --muted: #a2abba; --line: #2a313d;
+      --accent: #dfe5ee; --accent-ink: #141922; --soft: #1f2530; --code: #0c0f14; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header.top { position: sticky; top: 0; z-index: 5; backdrop-filter: blur(14px); background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid var(--line); }
+  header.top .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; text-decoration: none; }
+  .brand img { width: 30px; height: 30px; border-radius: 7px; }
+  nav.links { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
+  nav.links a { text-decoration: none; color: var(--muted); }
+  nav.links a:hover { color: var(--ink); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px; font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid var(--line); background: var(--surface); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn:hover { filter: brightness(1.06); }
+  .hero { padding: 88px 0 40px; text-align: center; }
+  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(38px, 6vw, 64px); line-height: 1.08; margin: 14px auto 18px; max-width: 19ch; letter-spacing: -.01em; }
+  .lede { font-size: 20px; color: var(--muted); max-width: 640px; margin: 0 auto 30px; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .shot { margin: 56px auto 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 24px 60px -24px rgba(16, 24, 40, .35); background: var(--surface); }
+  .shot img { display: block; width: 100%; height: auto; }
+  section { padding: 84px 0; }
+  section.alt { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  h2 { font-family: var(--serif); font-weight: 600; font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 8px 0 14px; }
+  .sub { color: var(--muted); max-width: 680px; margin: 0 0 40px; font-size: 18px; }
+  ol.steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; counter-reset: s; }
+  ol.steps li { counter-increment: s; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 20px 18px; }
+  section.alt ol.steps li { background: var(--bg); }
+  ol.steps li::before { content: counter(s); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; margin-bottom: 12px; }
+  ol.steps b { display: block; margin-bottom: 6px; }
+  ol.steps span { color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+  section.alt .card { background: var(--bg); }
+  .card h3 { margin: 0 0 8px; font-size: 18px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .split { display: grid; grid-template-columns: 1.6fr 1fr; gap: 28px; align-items: center; }
+  .split .shot { margin: 0; }
+  .phone { max-width: 190px; border-radius: 22px; margin: 6px 0 0; }
+  .points { list-style: none; padding: 0; margin: 0 0 18px; }
+  .points li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .points li b { display: block; }
+  .points li span { color: var(--muted); font-size: 15.5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15.5px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--soft); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  code { font-family: var(--mono); font-size: .92em; }
+  td code { background: var(--soft); padding: 2px 6px; border-radius: 6px; }
+  pre { background: var(--code); color: var(--code-ink); padding: 22px 24px; border-radius: 12px; overflow-x: auto; font: 14.5px/1.7 var(--mono); margin: 0 0 16px; }
+  pre .c { color: #8b96a8; }
+  .note { color: var(--muted); font-size: 15px; }
+  footer { padding: 40px 0 56px; color: var(--muted); font-size: 14.5px; }
+  footer .wrap { display: flex; gap: 20px; justify-content: space-between; flex-wrap: wrap; }
+  @media (max-width: 900px) {
+    ol.steps { grid-template-columns: 1fr 1fr; }
+    .grid { grid-template-columns: 1fr 1fr; }
+    .split { grid-template-columns: 1fr; }
+    nav.links a.hide-sm { display: none; }
+  }
+  @media (max-width: 600px) {
+    body { font-size: 16px; }
+    ol.steps, .grid { grid-template-columns: 1fr; }
+    .hero { padding-top: 56px; }
+    section { padding: 60px 0; }
+    nav.links { gap: 14px; }
+    th:nth-child(2), td:nth-child(2) { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/logo.png" alt="" />LitraLib</a>
+    <nav class="links">
+      <a href="#try">Try it</a>
+      <a href="#features" class="hide-sm">Features</a>
+      <a href="#writer" class="hide-sm">Writer</a>
+      <a href="#start">Get started</a>
+      <a href="https://github.com/Shyandram/litralib">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero wrap">
+    <div class="eyebrow">Open source · Self-hosted · GPL-3.0</div>
+    <h1>From a paper library to answers you can trace</h1>
+    <p class="lede">LitraLib is a shared paper library and research workspace for your lab. Collect papers, read the original passages, and build answers where every claim points back to its evidence.</p>
+    <div class="cta">
+      <a class="btn primary" href="#try">Try the interactive tour</a>
+      <a class="btn" href="#start">Run it yourself</a>
+    </div>
+    <div class="shot">
+      <picture>
+        <source srcset="assets/library-dark.png" media="(prefers-color-scheme: dark)" />
+        <img src="assets/library-light.png" width="1440" height="900" alt="The LitraLib library: paper cards with venue, authors and a short summary, with tags and research views in the sidebar." />
+      </picture>
+    </div>
+  </div>
+
+  <section id="try" class="alt">
+    <div class="wrap">
+      <div class="eyebrow">Try it</div>
+      <h2>Learn LitraLib in six clicks</h2>
+      <p class="sub">This is a simulated LitraLib with fictional papers. Follow the highlighted buttons, or choose <b>Do it for me</b>, to go from a paper to an answer with traceable evidence.</p>
+      <div class="tour" id="tour">
+        <aside class="tour-guide" aria-live="polite">
+          <div class="tour-progress"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="tour-count"></div>
+          <h3></h3>
+          <p class="tour-body"></p>
+          <p class="why"></p>
+          <div class="tour-actions">
+            <button type="button" class="primary" id="t-do">Do it for me</button>
+            <button type="button" id="t-back">Back</button>
+            <button type="button" id="t-restart">Restart</button>
+          </div>
+          <p class="tour-done">That's the whole loop. Open <b>Export brief</b> to see the summary, or <a href="#start">run LitraLib yourself</a>.</p>
+        </aside>
+        <div class="app" role="group" aria-label="Simulated LitraLib">
+          <div class="app-bar">
+            <img src="assets/logo.png" alt="" /><b>LitraLib</b>
+            <div class="app-add">
+              <input id="t-input" type="text" aria-label="Title, DOI, arXiv ID or link" placeholder="Title, DOI, arXiv ID or link" />
+              <button type="button" class="mini primary" id="t-add">Add paper</button>
+            </div>
+          </div>
+          <div class="app-body">
+            <div class="lib">
+              <div class="lib-title">Library</div>
+              <div class="lib-list">
+                <div class="paper"><b>Sparse Attention for Long-Document Retrieval</b><small>Ada Moreno, Lin Okafor · ACL 2025</small></div>
+                <div class="paper"><b>Citation Graphs as Evidence for Scientific Claims</b><small>Lena Sorensen, Ada Moreno · TACL 2026</small></div>
+              </div>
+            </div>
+            <div class="canvas">
+              <div class="canvas-empty">Your research canvas opens here.</div>
+              <div class="canvas-head">
+                <span class="label">Research canvas · private</span>
+                <span class="canvas-tools">
+                  <button type="button" class="mini" id="t-find">Find related evidence</button>
+                  <button type="button" class="mini" id="t-answer">Draft answer</button>
+                </span>
+              </div>
+              <div class="nodes"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><b>Candidates</b><span class="badge" id="t-count">0</span></div>
+              <div class="cand-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="brief" id="t-brief" role="dialog" aria-modal="true" aria-label="Exported brief">
+        <div class="brief-card">
+          <header><b>brief.md</b><button type="button" class="mini close">Close</button></header>
+          <pre></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="eyebrow">Features</div>
+      <h2>Everything a reading group needs, on your own server</h2>
+      <p class="sub">The library is shared, but your reading lists, stars, highlights and research maps stay private to your account.</p>
+      <div class="grid">
+        <div class="card"><h3>Shared library, private judgment</h3><p>Shared paper metadata and curated public tags, plus private tags, stars, priorities and a reading list per account. Editing follows each account's role.</p></div>
+        <div class="card"><h3>A page for every paper</h3><p>Abstract, a question-led overview, library context, citation, related papers and a discussion thread at <code>/paper/&lt;id&gt;</code> or <code>/abs/&lt;arXiv ID&gt;</code>.</p></div>
+        <div class="card"><h3>Reading that remembers</h3><p>PDF reading with search, position recovery, and highlights and comments private to your account. Light, dark, sepia, dim and high-contrast themes.</p></div>
+        <div class="card"><h3>Research canvas</h3><p>A free canvas of editable typed nodes and directed relationships, with automatic layout, saved evidence, citations and Markdown export.</p></div>
+        <div class="card"><h3>Retrieval without a vector database</h3><p>Local GraphRAG-style retrieval combines text relevance with bounded concept traversal. No embedding service, no model request.</p></div>
+        <div class="card"><h3>AI only when you ask</h3><p>Optional Pi insights, questions, slide generation and map review. Admins manage connections and usage, and every proposed edit waits for your approval.</p></div>
+        <div class="card"><h3>Local PDF reader</h3><p>Read PDFs that never leave your device. Only the annotations and passages you choose to capture sync with your account.</p></div>
+        <div class="card"><h3>Capture extension</h3><p>Send a paper's metadata from its web page straight into your library.</p></div>
+        <div class="card"><h3>Plain files, easy backups</h3><p>Metadata lives in atomic JSON files with a derived search index. No SQL server or graph database to run.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="wrap split">
+      <div class="shot"><img src="assets/paper.png" width="1440" height="900" alt="A paper opened beside the library, showing its authors, metadata, tags, discussion and AI insights." /></div>
+      <div>
+        <div class="eyebrow">Reading</div>
+        <h2>Open a paper without losing your place</h2>
+        <ul class="points">
+          <li><b>Details beside the library</b><span>Metadata, tags, discussion and insights open next to your list.</span></li>
+          <li><b>Quotes stay quotes</b><span>Original text, AI summaries and your interpretation are always shown apart.</span></li>
+          <li><b>Built for phones too</b><span>A phone tab bar and layouts that fit narrow screens.</span></li>
+        </ul>
+        <div class="shot phone"><img src="assets/phone.png" width="390" height="844" alt="The LitraLib library on a phone." /></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="writer">
+    <div class="wrap">
+      <div class="eyebrow">Writer</div>
+      <h2>Write the paper next to your library</h2>
+      <p class="sub">LitraLib Writer is a native module for <a href="https://github.com/overleaf/overleaf">Overleaf Community Edition</a>. It keeps Overleaf's editor, collaboration, history and PDF compiler, and adds a library and research panel to the editor rail.</p>
+      <div class="grid">
+        <div class="card"><h3>One account</h3><p>Sign in with your LitraLib account. Signing out of one signs you out of both.</p></div>
+        <div class="card"><h3>Citations from your library</h3><p>Add references from your library and quote your own PDF highlights in a draft.</p></div>
+        <div class="card"><h3>Reference checks</h3><p>Review bibliography entries against public metadata before you submit.</p></div>
+      </div>
+      <p class="note" style="margin-top:22px">The Writer is AGPL-3.0, like Overleaf. See <a href="https://github.com/Shyandram/litralib/tree/main/integrations/overleaf">integrations/overleaf</a> to set it up.</p>
+    </div>
+  </section>
+
+  <section id="start" class="alt">
+    <div class="wrap">
+      <div class="eyebrow">Get started</div>
+      <h2>Run it on your own machine in a few minutes</h2>
+      <p class="sub">You need Node.js 22 or newer. The server listens on loopback by default.</p>
+      <pre><span class="c"># get the source</span>
+git clone https://github.com/Shyandram/litralib.git
+cd litralib
+
+<span class="c"># install and start the web workspace</span>
+npm --prefix web install --ignore-scripts
+PAPERLIB_PASSWORD='choose-a-password-of-12-or-more-characters' npm --prefix web start
+
+<span class="c"># then open http://127.0.0.1:3210 and sign in as "admin"</span></pre>
+      <p class="note" style="margin-bottom:36px">For HTTPS, Docker, password hashes and persistent settings, see the <a href="https://github.com/Shyandram/litralib/blob/main/web/README.md#deployment">deployment guide</a>.</p>
+      <table>
+        <thead><tr><th>Component</th><th>Folder</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td>Web workspace</td><td><code>web/</code></td><td>Library, accounts, PDF reading, research canvas, tags and optional AI</td></tr>
+          <tr><td>Reader</td><td><code>reader/</code></td><td>Local PDF reading with account sync, or a standalone key-based reader</td></tr>
+          <tr><td>Capture extension</td><td><code>browser-extension/</code></td><td>Captures paper metadata from web pages</td></tr>
+          <tr><td>Writer</td><td><code>integrations/overleaf/</code></td><td>Writing on Overleaf Community Edition, connected to your library</td></tr>
+          <tr><td>Desktop prototype</td><td><code>desktop/</code></td><td>Runs the web library in an Electron window with local data</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>LitraLib is derived from <a href="https://github.com/Future-Scholars/paperlib">Paperlib</a> by Future Scholars and distributed under GPL-3.0. The Writer module is AGPL-3.0.</span>
+    <span><a href="https://github.com/Shyandram/litralib">GitHub</a> · <a href="https://github.com/Shyandram/litralib/issues">Report a bug</a></span>
+  </div>
+</footer>
+<script src="assets/tour.js" defer></script>
+</body>
+</html>
