@@ -32,7 +32,14 @@ try {
       const map=async()=>{if(await page.locator('#map-view-map').isVisible())await page.locator('#map-view-map').click();await ready();await page.getByRole('button',{name:'Fit graph',exact:true}).click();};
       const rightClick=async(id,isEdge=false)=>{
         await map();
-        const point=await page.evaluate(({id,isEdge})=>{const host=document.querySelector('.research-graph-canvas'),cy=host._cyreg.cy,item=cy.getElementById(id),p=isEdge?item.renderedMidpoint():item.renderedPosition(),r=host.getBoundingClientRect();return{x:r.left+p.x,y:r.top+p.y};},{id,isEdge});
+        // The graph can still re-render or resize after Fit (at 320px it is only ~120px tall and zoomed to 0.15),
+        // so read the target's screen point until two readings a frame apart agree before clicking it.
+        const read=()=>page.evaluate(({id,isEdge})=>new Promise(done=>{
+          const measure=()=>{const host=document.querySelector('.research-graph-canvas'),cy=host._cyreg.cy,item=cy.getElementById(id),p=isEdge?item.renderedMidpoint():item.renderedPosition(),r=host.getBoundingClientRect();done({x:r.left+p.x,y:r.top+p.y});};
+          requestAnimationFrame(()=>requestAnimationFrame(measure));
+        }),{id,isEdge});
+        let point=await read();
+        for(let tries=0;tries<20;tries++){const next=await read();if(Math.abs(next.x-point.x)<0.5&&Math.abs(next.y-point.y)<0.5)break;point=next;}
         await page.mouse.click(point.x,point.y,{button:'right'});
         await page.getByRole('dialog',{name:'Research actions',exact:true}).waitFor();
         const box=await page.locator('#map-context').boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width+1&&box.y+box.height<=(width===320?568:900)+1);
