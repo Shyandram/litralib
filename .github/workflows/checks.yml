@@ -24,6 +24,12 @@ jobs:
       - run: npm --prefix desktop ci
       - name: Check native isolation prerequisite (Landlock ABI 6+)
         run: npm --prefix web run build:sandbox
+      - name: Install pinned Typst 0.13.1 (slide rendering tests)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/typst.tar.xz" https://github.com/typst/typst/releases/download/v0.13.1/typst-x86_64-unknown-linux-musl.tar.xz
+          tar -xJf "$RUNNER_TEMP/typst.tar.xz" -C "$RUNNER_TEMP"
+          echo "61f743dccaaf7d763072ae046ad71f2303752e78d499d319043248f894602f45  $RUNNER_TEMP/typst-x86_64-unknown-linux-musl/typst" | sha256sum -c -
+          echo "PAPERLIB_TYPST_COMMAND=$RUNNER_TEMP/typst-x86_64-unknown-linux-musl/typst" >> "$GITHUB_ENV"
       - run: npm --prefix web test
       - run: npm --prefix reader test
       - run: npm --prefix desktop test

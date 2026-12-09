@@ -19,9 +19,9 @@ after(async () => { await fs.rm(directory, { recursive: true, force: true }); })
 const ready = async () => assert.equal(await typstReady(config), true, MISSING);
 const write = (root, source, name = 'deck.typ') => fs.writeFile(path.join(root, name), source);
 
-test('the default Typst path is the pinned tools directory and the hash is pinned', () => {
+test('the default Typst path is the pinned tools directory (unless PAPERLIB_TYPST_COMMAND is set) and the hash is pinned', () => {
   assert.match(TYPST_SHA256, /^[0-9a-f]{64}$/);
-  assert.equal(config.typstCommand, path.resolve(config.webRoot, '../../tools/typst-0.13.1/typst'));
+  assert.equal(config.typstCommand, process.env.PAPERLIB_TYPST_COMMAND ?? path.resolve(config.webRoot, '../../tools/typst-0.13.1/typst'));
   assert.equal(loadConfig({ typstCommand: '/x/typst' }).typstCommand, '/x/typst');
 });
 
