@@ -29,6 +29,8 @@ Clicking a paper opens its details beside the list; **About this paper** there o
 
 Use the panel icon beside the library search to collapse/expand the desktop sidebar. The choice is remembered without changing panel widths or resetting the current PDF. Phones retain Library/Done navigation.
 
+Open **Weekly papers** for last week’s new papers in your topics, and **Magazine** beside it for the monthly issue with features, sources and a Complete Index. See [the monthly magazine](docs/magazine.md) for reading and publishing.
+
 ### Write from papers and maps
 
 The optional [writing integration](../integrations/overleaf/README.md) uses the complete Overleaf framework, running as native processes without Docker. Set `PAPERLIB_WRITING_ORIGIN` on LitraLib to the writing server’s HTTPS origin (loopback HTTP is accepted for local development), and `LITRALIB_URL` on the writing web service to LitraLib’s origin. **Writing ↗** appears for signed-in contributors; paper details and the research map’s **More** menu provide **Use in writing**. Unsaved map changes are saved before handoff.

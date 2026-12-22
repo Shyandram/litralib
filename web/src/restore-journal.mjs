@@ -8,7 +8,7 @@ import { validAttachmentName } from './backup-attachments.mjs';
 const STORES = [
   'library.json', 'settings.json', 'codex-sessions.json', 'research-watches.json',
   'research-proposals.json', 'reader-accounts', 'tag-preferences.json',
-  'reading-preferences.json', 'paper-variants.json', 'projects.json', 'venue-catalog.json', 'weekly',
+  'reading-preferences.json', 'paper-variants.json', 'projects.json', 'venue-catalog.json', 'weekly', 'magazine',
 ];
 
 const stat = file => fs.lstat(file).catch(error => {

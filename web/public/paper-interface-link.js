@@ -38,7 +38,7 @@ export function nextPathFromHash(hash = "") {
   if (!hash.startsWith("#next=")) return "";
   let value = "";
   try { value = decodeURIComponent(hash.slice(6)); } catch { return ""; }
-  if (value === "/weekly") return value;
+  if (value === "/weekly" || /^\/magazine(?:\/\d{4}-(?:0[1-9]|1[0-2])(?:\/index)?)?$/.test(value)) return value;
   if (value === "/projects" || /^\/projects\/[a-f0-9-]{36}\/?(?:\?topic=[a-f0-9-]{36})?$/i.test(value)) return value;
   // Writer sign-in after signing in to the library; the server checks `next` again.
   if (/^\/api\/writing\/signin\?next=[A-Za-z0-9%._~-]{1,900}$/.test(value)) return value;

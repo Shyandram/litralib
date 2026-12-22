@@ -29,6 +29,7 @@ import { WriterTemplates, TemplateError, TEMPLATE_LIMIT_BYTES } from "./writer-t
 import { createRelatedSources } from "./related-sources.mjs";
 import { WeeklyPapers, libraryContext, issueComplete } from "./weekly-papers.mjs";
 import { DEFAULT_WEEKLY_TOPICS, WEEKLY_LIMITS } from "./weekly-topics.mjs";
+import { MagazineStore } from "./magazine-store.mjs";
 import { GeneratedSlidesService } from "./generated-slides.mjs";
 import { normalizeGeneratedSlides, summaryFingerprint } from "./generated-slides-state.mjs";
 import { KeyFigures } from "./key-figures.mjs";
@@ -545,6 +546,9 @@ export async function createPaperlibServer(overrides = {}) {
     ...(weeklyOptions.now ? { now: weeklyOptions.now } : {}),
   });
   await weekly.initialize();
+  const magazine = new MagazineStore({ dir: path.join(config.dataDir, "magazine"), ...(weeklyOptions.now ? { now: weeklyOptions.now } : {}) });
+  await magazine.initialize();
+  for (const accountId of Object.keys(magazine.snapshotProgress().accounts)) if (accountId !== "admin" && !settingsStore.accountById(accountId)) await magazine.dropAccount(accountId);
   if (weeklyOptions.schedule) weekly.start();
   // Map watches: after papers are created, matching ones leave a proposal in each watching owner's inbox.
   // Runs in the background through one queue, never calls a model, and never affects the request that added
@@ -2210,6 +2214,7 @@ export async function createPaperlibServer(overrides = {}) {
           await settingsStore.deleteAccount(application.id);
           await agentTokens.removeAccount(application.id);
           await readingPreferences.dropAccount(application.id);
+          await magazine.dropAccount(application.id);
           apiSuccess(response, { rejected: true, username: application.username });
           return;
         }
@@ -2442,7 +2447,7 @@ export async function createPaperlibServer(overrides = {}) {
         const input = await readJson(request, 64 * 1024);
         try {
           const result = await settingsStore.bulkUpdateAccounts(input.ids, input.action, input.password);
-          if (input.action === "delete") for (const id of new Set(input.ids)) await readingPreferences.dropAccount(id);
+          if (input.action === "delete") for (const id of new Set(input.ids)) { await readingPreferences.dropAccount(id); await magazine.dropAccount(id); }
           apiSuccess(response, result);
         } catch (error) {
           throw new HttpError(400, error.message, "INVALID_ACCOUNT_BULK_ACTION");
@@ -2471,6 +2476,7 @@ export async function createPaperlibServer(overrides = {}) {
         if (account) {
           await agentTokens.removeAccount(accountSettingsMatch[1]);
           await readingPreferences.dropAccount(accountSettingsMatch[1]);
+          await magazine.dropAccount(accountSettingsMatch[1]);
           await projects.dropAccount(accountSettingsMatch[1]);
         }
         if (!account) throw new HttpError(404, "Account not found.", "ACCOUNT_NOT_FOUND");
@@ -3272,6 +3278,48 @@ export async function createPaperlibServer(overrides = {}) {
         return;
       }
 
+      // The monthly magazine: members read the latest published revision; Editor Pro and Admin also drafts and old
+      // revisions. For anyone else those answer exactly like an issue that does not exist.
+      if (pathname === "/api/magazine" || pathname.startsWith("/api/magazine/")) {
+        assertRole(identity, ["admin", "user"]);
+        const manager = ["admin", "editor-pro"].includes(identity.role);
+        const missing = () => new HttpError(404, "That issue is not available.", "MAGAZINE_NOT_FOUND");
+        if (pathname === "/api/magazine/progress") {
+          if (method !== "PUT") throw new HttpError(405, "Use PUT to save your place.", "METHOD_NOT_ALLOWED");
+          const input = await readJson(request, 2_048);
+          try { apiSuccess(response, await magazine.saveProgress(identity.accountId, input)); }
+          catch (error) { throw error.status ? new HttpError(error.status, error.message, error.code) : error; }
+          return;
+        }
+        if (method !== "GET") throw new HttpError(405, "Use GET to read the magazine.", "METHOD_NOT_ALLOWED");
+        if (pathname === "/api/magazine") {
+          apiSuccess(response, { issues: await magazine.issues(), drafts: manager ? await magazine.drafts() : [], progress: await magazine.progress(identity.accountId), canManage: manager });
+          return;
+        }
+        const [, id, rest = ""] = /^\/api\/magazine\/(\d{4}-\d{2})(\/index|\/figures\/[a-f0-9]{64}\.jpg)?$/.exec(pathname) ?? [];
+        if (!id) throw missing();
+        if (rest.startsWith("/figures/")) {
+          const sha256 = rest.slice(9, -4);
+          const shown = manager || Object.values((await magazine.read(id))?.figures ?? {}).some((figure) => figure.sha256 === sha256 && !figure.withdrawn);
+          const jpeg = shown ? await magazine.figure(id, sha256) : null;
+          if (!jpeg) throw missing();
+          response.writeHead(200, responseHeaders({ "Content-Type": "image/jpeg", "Content-Length": jpeg.length, "Cache-Control": "private, no-store" }));
+          response.end(jpeg);
+          return;
+        }
+        const which = url.searchParams.get("draft") === "1" ? { draft: true } : url.searchParams.has("revision") ? { revision: Number(url.searchParams.get("revision")) } : null;
+        if (which && !manager) throw missing();
+        const found = rest === "/index" ? await magazine.index(id, which ?? {}) : await magazine.read(id, which ?? {});
+        if (!found) throw missing();
+        if (rest === "/index") { apiSuccess(response, { index: found }); return; }
+        const library = {};
+        for (const [key, { doi, arxiv, title }] of Object.entries(found.refs)) {
+          const copy = store.findDuplicate({ doi, arxiv, title });
+          if (copy) library[key] = copy.paper.id;
+        }
+        apiSuccess(response, { issue: found, library });
+        return;
+      }
       // Weekly papers: members read the digest; Editor Pro and Admin set the topics and can run it now.
       if (pathname === "/api/weekly" || pathname.startsWith("/api/weekly/")) {
         assertRole(identity, ["admin", "user"]);
@@ -3630,7 +3678,7 @@ export async function createPaperlibServer(overrides = {}) {
         try {
           await drainMutations();
           await Promise.all([watchQueue, weekly.idle()]);
-          backup = await createSystemBackup({ store, settingsStore, paperAssistant, watches, proposals, accountReader, tagPreferences, readingPreferences, paperVariants, weekly, projects, venueCatalog }, { includePdfFiles });
+          backup = await createSystemBackup({ store, settingsStore, paperAssistant, watches, proposals, accountReader, tagPreferences, readingPreferences, paperVariants, weekly, magazine, projects, venueCatalog }, { includePdfFiles });
         } catch (error) {
           if (error.code === 'BACKUP_ATTACHMENT_UNAVAILABLE') throw new HttpError(409, error.message, error.code);
           throw error;
@@ -3665,7 +3713,7 @@ export async function createPaperlibServer(overrides = {}) {
           throw error;
         });
         if (input.confirm !== "RESTORE ALL DATA") throw new HttpError(400, "Type RESTORE ALL DATA to confirm this destructive restore.", "RESTORE_CONFIRMATION_REQUIRED");
-        const dependencies = { store, settingsStore, paperAssistant, watches, proposals, accountReader, tagPreferences, readingPreferences, paperVariants, weekly, projects, venueCatalog };
+        const dependencies = { store, settingsStore, paperAssistant, watches, proposals, accountReader, tagPreferences, readingPreferences, paperVariants, weekly, magazine, projects, venueCatalog };
         let preparedBackup;
         try {
           const restoredAdminHint = String(input.backup?.payload?.settings?.passwordHint ?? "").trim();
@@ -3843,6 +3891,12 @@ export async function createPaperlibServer(overrides = {}) {
         await serveFile(request, response, path.join(config.publicDir, "weekly.html"));
         return;
       }
+      if (/^\/magazine(?:\/\d{4}-(?:0[1-9]|1[0-2])(?:\/index)?)?\/?$/.test(pathname)) {
+        if (!["GET", "HEAD"].includes(method)) throw new HttpError(405, "Use GET or HEAD.", "METHOD_NOT_ALLOWED");
+        if (!identity) { response.writeHead(303, responseHeaders({ Location: `/#next=${encodeURIComponent(pathname.replace(/\/$/, ""))}`, "Cache-Control": "no-store" })); response.end(); return; }
+        await serveFile(request, response, path.join(config.publicDir, "magazine.html"));
+        return;
+      }
       const projectPage = pathname === "/projects" || /^\/projects\/[a-f0-9-]{36}\/?$/i.test(pathname);
       if (projectPage) {
         if (!["GET", "HEAD"].includes(method)) throw new HttpError(405, "Use GET or HEAD.", "METHOD_NOT_ALLOWED");
@@ -3935,12 +3989,12 @@ export async function createPaperlibServer(overrides = {}) {
         await closeFulltext();
         await Promise.all([piService.startQueue, slidesService.startQueue, researchGraph.startQueue, researchAnalysis.startQueue, researchRuns.startQueue, projectAgent.startQueue]);
         await Promise.all([piService.queue, piBatches.idle(), slidesService.queue, researchGraph.queue, researchAnalysis.queue, researchRuns.queue, projectAgent.queue, writerAgent.idle(), watchQueue, accountReader.queue, store.mutationQueue, research.queue]);
-        await Promise.all([store.writeQueue, settingsStore.writeQueue, paperAssistant.writeQueue, piService.usage.queue, agentTokens.flush(), proposals.flush(), watches.flush(), projects.queue, venueCatalog.queue]);
+        await Promise.all([store.writeQueue, settingsStore.writeQueue, paperAssistant.writeQueue, piService.usage.queue, agentTokens.flush(), proposals.flush(), watches.flush(), projects.queue, venueCatalog.queue, magazine.queue]);
       } finally { clearTimeout(timeout); }
     })();
     return closing;
   }
-  return { server, close, fulltext, paperFigures, weekly, projects, venueCatalog, accountReader, tagPreferences, readingPreferences, paperVariants, store, settingsStore, aiConnection, agentTokens, invites, proposals, researchRuns, watches, research, paperAssistant, piService, slidesService, writerAgent, researchGraph, researchAnalysis, mathRenderer, config };
+  return { server, close, fulltext, paperFigures, weekly, magazine, projects, venueCatalog, accountReader, tagPreferences, readingPreferences, paperVariants, store, settingsStore, aiConnection, agentTokens, invites, proposals, researchRuns, watches, research, paperAssistant, piService, slidesService, writerAgent, researchGraph, researchAnalysis, mathRenderer, config };
 }
 
 export async function startServer(overrides = {}) {

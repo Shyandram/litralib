@@ -1,0 +1,144 @@
+/* The magazine: a quiet page for long reading. Colours, themes and fonts come from design.css. */
+body.mag-page { margin: 0; overflow: hidden; background: var(--surface-raised); color: var(--text); font-family: var(--ui-font); }
+.mag-app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.mag-message { max-width: 34rem; margin: 20vh auto; padding: 0 20px; color: var(--text-secondary); line-height: 1.6; }
+.mag-message h1 { margin: 0 0 8px; color: var(--text); font-family: var(--reading-font); font-size: 28px; }
+.mag-message ul { padding-left: 1.2em; }
+.mag-page a { color: inherit; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.mag-page :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.mag-bar-top, .mag-bar-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 8px; color: var(--text-secondary); font-size: 13px; }
+.mag-bar-top { min-height: 48px; }
+.mag-bar-foot { min-height: 44px; padding-bottom: env(safe-area-inset-bottom); }
+.mag-issue { font-weight: 650; font-variant-numeric: tabular-nums; }
+.mag-icon { min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; font-size: 18px; cursor: pointer; }
+.mag-icon:hover { background: var(--surface-muted); color: var(--text); }
+.mag-icon[aria-disabled="true"] { opacity: .35; cursor: default; }
+.mag-mode-switch { position: absolute; left: -999px; top: 8px; z-index: 5; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text); font: inherit; }
+.mag-mode-switch:focus { left: 12px; }
+.mag-progress { flex: 1; max-width: 420px; height: 2px; background: var(--border); }
+.mag-progress i { display: block; height: 100%; background: var(--accent); transform: scaleX(var(--done, 0)); transform-origin: left; }
+.mag-foot-middle { flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px; min-width: 0; }
+.mag-status { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.mag-frame { flex: 1; min-height: 0; overflow: hidden; }
+.mag-viewport { position: relative; box-sizing: border-box; height: 100%; margin: 0 auto; outline: none; }
+.mag-viewport[data-mode="pages"] { overflow: hidden; touch-action: pan-y pinch-zoom; }
+.mag-viewport[data-mode="scroll"] { overflow: hidden auto; }
+.mag-spacer { position: absolute; top: 0; width: 1px; height: 1px; pointer-events: none; }
+.mag-viewport[data-mode="scroll"] .mag-spacer { display: none; }
+
+.mag-article { font-family: var(--reading-font); font-size: var(--mag-size, 19px); line-height: 1.6; overflow-wrap: anywhere; hyphens: manual; }
+.mag-viewport[data-mode="pages"] .mag-article { height: 100%; column-width: var(--mag-column); column-gap: var(--mag-gap); column-fill: auto; orphans: 2; widows: 2; }
+.mag-viewport[data-mode="scroll"] .mag-article { width: var(--mag-width); max-width: 660px; margin: 0 auto; padding: 8px 0 64px; }
+.mag-article > * { margin: 0 0 .9em; }
+.mag-article p, .mag-article li { font-size: 1em; }
+.mag-article h1, .mag-article h2 { font-weight: 600; line-height: 1.18; letter-spacing: -.01em; text-wrap: balance; break-inside: avoid; }
+.mag-article h1 { margin: 0 0 .35em; font-size: 1.75em; }
+.mag-article h2 { margin-top: 1.3em; font-size: 1.2em; break-after: avoid; }
+.mag-head { padding-bottom: .9em; border-bottom: 1px solid var(--border); break-inside: avoid; }
+.mag-kicker, .mag-origin, .mag-sources, .mag-credit, .mag-article figcaption, .mag-month { font-family: var(--ui-font); }
+.mag-article .mag-kicker { margin: 0 0 .7em; color: var(--text-secondary); font-size: .72em; font-weight: 700; letter-spacing: var(--label-tracking); text-transform: uppercase; }
+.mag-article .mag-standfirst { margin: 0 0 .6em; color: var(--text-secondary); font-size: 1.08em; line-height: 1.45; }
+.mag-article .mag-origin { margin: 0; color: var(--text-muted); font-size: .72em; }
+.mag-article ul { padding-left: 1.15em; }
+.mag-article li + li { margin-top: .4em; }
+.mag-cite { display: inline; margin: 0 0 0 .12em; padding: 0 .1em; border: 0; background: none; color: var(--text-secondary); font-family: var(--ui-font); font-size: .74em; line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer; white-space: nowrap; }
+.mag-cite:hover { color: var(--text); text-decoration: underline; }
+
+.mag-table, .mag-figure, .mag-chart { margin: 1.1em 0; }
+.mag-article figcaption { color: var(--text-secondary); font-size: .74em; line-height: 1.45; }
+.mag-article figcaption strong { color: var(--text); }
+.mag-table { break-inside: avoid; }
+.mag-table figcaption, .mag-chart figcaption { margin-bottom: .5em; font-weight: 650; }
+.mag-table-box { max-height: calc(var(--page-height) * .7); overflow: auto; border-block: 1px solid var(--border-strong); touch-action: pan-x pan-y; overscroll-behavior: contain; }
+.mag-table table { width: 100%; border-collapse: collapse; font-family: var(--ui-font); font-size: .74em; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.mag-table th, .mag-table td { min-width: 4.5em; padding: .5em .7em .5em 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: normal; }
+.mag-table thead th { position: sticky; top: 0; background: var(--surface-raised); font-weight: 700; }
+.mag-table tbody th { font-weight: 600; }
+.mag-table tbody tr:last-child > * { border-bottom: 0; }
+.mag-article .mag-sources { margin: .5em 0 0; color: var(--text-muted); font-size: .72em; }
+.mag-figure img { display: block; width: min(100%, var(--natural), calc(var(--page-height) * .62 * var(--ratio))); height: auto; aspect-ratio: var(--ratio); margin: 0 auto .6em; break-inside: avoid; break-after: avoid; }
+.mag-figure { break-inside: avoid; }
+.mag-figure-gone { margin: 0 0 .5em; padding: 1em; border: 1px dashed var(--border-strong); color: var(--text-secondary); font-family: var(--ui-font); font-size: .8em; }
+.mag-chart { break-inside: avoid; }
+.mag-chart dl { margin: 0; font-family: var(--ui-font); font-size: .8em; }
+.mag-bar { display: grid; grid-template-columns: 9em 1fr; align-items: center; gap: .8em; padding: .3em 0; }
+.mag-bar dd { margin: 0; font-variant-numeric: tabular-nums; }
+.mag-bar dd::before { content: ""; display: inline-block; width: calc(var(--share) * (100% - 9em)); min-width: 1px; height: .8em; margin-right: .6em; background: var(--accent); vertical-align: -.06em; }
+.mag-references .mag-ref { font-size: .82em; line-height: 1.5; }
+
+.mag-cover .mag-masthead { display: flex; flex-direction: column; justify-content: flex-end; min-height: calc(var(--page-height) * .58); padding-bottom: 1.4em; border-bottom: 3px solid var(--text); break-inside: avoid; }
+.mag-cover .mag-month { margin: 0 0 auto; font-size: 1em; font-weight: 700; }
+.mag-cover h1 { font-size: clamp(1.9em, 6vw, 3em); line-height: 1.06; }
+.mag-cover-lines { list-style: none; }
+.mag-article .mag-cover-lines { padding: 0; }
+.mag-cover-lines li { padding: .55em 0; border-bottom: 1px solid var(--border); }
+.mag-article .mag-cover-lines li + li { margin: 0; }
+.mag-corrections { font-size: .82em; }
+
+.mag-panel { box-sizing: border-box; width: min(380px, calc(100vw - 24px)); max-height: calc(100dvh - 72px); margin: 52px auto auto 12px; padding: 18px; overflow: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-panel); background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow-lg); font-size: 14px; line-height: 1.5; }
+.mag-panel::backdrop { background: transparent; }
+.mag-aa { margin: 52px 12px auto auto; }
+.mag-cite-panel { width: min(520px, calc(100vw - 24px)); margin: auto auto 56px; }
+.mag-panel h2 { margin: 0 0 10px; font-size: 16px; line-height: 1.35; }
+.mag-panel h3 { margin: 16px 0 4px; color: var(--text-muted); font-size: 12px; font-weight: 700; }
+.mag-panel nav ol { margin: 0; padding: 0; list-style: none; }
+.mag-panel nav li a { display: block; padding: 7px 8px; border-radius: var(--radius-xs); text-decoration: none; }
+.mag-panel nav li a:hover { background: var(--surface-muted); }
+.mag-panel nav li a[aria-current] { background: var(--surface-accent); font-weight: 650; }
+.mag-panel nav small { display: block; color: var(--text-muted); font-size: 12px; font-weight: 400; }
+.mag-panel .publication-switch { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); font-size: var(--type-sm); font-weight: 650; }
+.mag-panel .publication-switch a { padding: 5px 12px; border-radius: var(--radius-sm); color: var(--text-secondary); text-decoration: none; }
+.mag-panel .publication-switch a:hover { color: var(--text); }
+.mag-panel .publication-switch a[aria-current] { background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow-sm); }
+.mag-panel .publication-switch { margin-bottom: 12px; }
+.mag-aa label, .mag-aa fieldset { display: block; margin: 0 0 14px; padding: 0; border: 0; }
+.mag-aa legend, .mag-aa label > span { display: block; margin: 0 0 6px; padding: 0; color: var(--text-secondary); font-size: 12px; font-weight: 650; }
+.mag-aa input[type="range"], .mag-aa select { width: 100%; min-height: 36px; accent-color: var(--accent); }
+.mag-aa select { border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text); font: inherit; }
+.mag-aa input[type="radio"] { accent-color: var(--accent); }
+.mag-aa fieldset label { display: inline-flex; align-items: center; gap: 6px; margin: 0 18px 0 0; min-height: 32px; }
+.mag-card p { margin: 0 0 6px; }
+.mag-card-facts, .mag-card-basis { color: var(--text-secondary); font-size: 13px; }
+.mag-card blockquote { margin: 12px 0; padding-left: 12px; border-left: 2px solid var(--accent); font-family: var(--reading-font); font-size: 15px; }
+.mag-card blockquote footer { color: var(--text-muted); font-family: var(--ui-font); font-size: 12px; }
+.mag-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
+
+/* On a wide page the cover is a spread: the title on the left, what else is inside on the right. */
+@media (min-width: 1000px) { .mag-viewport[data-mode="pages"] .mag-cover .mag-masthead { min-height: calc(var(--page-height) - 2px); box-sizing: border-box; margin: 0; } .mag-viewport[data-mode="pages"] .mag-cover h1 { font-size: 3.6em; } }
+/* A long title and claim may need more than a page: let them run on like any article. */
+.mag-viewport .mag-article.mag-cover-long .mag-masthead { display: block; min-height: 0; break-inside: auto; }
+.mag-viewport .mag-article.mag-cover-long h1 { font-size: 1.6em; break-inside: auto; }
+@media (max-width: 480px) { .mag-progress { display: none; } }
+body.mag-index-page { overflow: auto; }
+.mag-index-page .mag-app { display: block; height: auto; }
+.mag-index { max-width: 860px; margin: 0 auto; padding: 24px 20px 72px; font-size: 14px; line-height: 1.5; }
+.mag-index h1 { margin: 18px 0 6px; font-family: var(--reading-font); font-size: 34px; font-weight: 600; line-height: 1.15; }
+.mag-index h2 { margin: 36px 0 0; padding-top: 12px; border-top: 3px solid var(--text); font-family: var(--reading-font); font-size: 24px; font-weight: 600; }
+.mag-index h3 { margin: 18px 0 4px; color: var(--text-secondary); font-size: 13px; }
+.mag-index p { margin: 0; }
+.mag-index-about, .mag-index-count, .mag-index-facts { color: var(--text-secondary); }
+.mag-index-sources { margin: 18px 0; border-top: 1px solid var(--border); }
+.mag-index-sources div { display: grid; grid-template-columns: minmax(90px, 9em) 1fr; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.mag-index-sources dt { font-weight: 650; }
+.mag-index-sources dd { margin: 0; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.mag-index-search { box-sizing: border-box; width: 100%; min-height: 44px; margin: 8px 0; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text); font: inherit; font-size: 16px; }
+.mag-index-row { padding: 11px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.mag-index-row > a { font-family: var(--reading-font); font-size: 17px; line-height: 1.35; text-decoration: none; }
+.mag-index-row > a:hover { text-decoration: underline; }
+.mag-index-row p { font-size: 13px; }
+.mag-index-list + .button { margin-top: 20px; }
+/* On a phone a table is read downwards: each row becomes a short list under its first cell. */
+@media (max-width: 560px) {
+  .mag-table table, .mag-table tbody, .mag-table tr, .mag-table tbody th, .mag-table td { display: block; }
+  .mag-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mag-table table { font-size: .84em; }
+  .mag-table tbody tr { padding: .6em 0; border-bottom: 1px solid var(--border); }
+  .mag-table tbody tr:last-child { border-bottom: 0; }
+  .mag-table tbody th, .mag-table td { min-width: 0; padding: .15em 0; border: 0; overflow-wrap: anywhere; }
+  .mag-table tbody th { font-weight: 700; }
+  .mag-table td::before { content: attr(data-label); color: var(--text-secondary); }
+  .mag-bar { grid-template-columns: 1fr; gap: 0; }
+}
+@media print { body.mag-page { overflow: visible; } .mag-app, .mag-frame, .mag-viewport { display: block; height: auto; overflow: visible; } .mag-bar-top, .mag-bar-foot, .mag-mode-switch { display: none; } .mag-viewport[data-mode="pages"] .mag-article { height: auto; columns: auto; } }

@@ -15,6 +15,7 @@
     "test:community": "node tests/browser-community-comments.mjs",
     "test:mentions": "node tests/browser-discussion-mentions.mjs",
     "test:weekly": "node tests/browser-weekly.mjs",
+    "test:magazine": "node tests/browser-magazine.mjs",
     "test:sidebar-collapse": "node tests/browser-sidebar-collapse.mjs",
     "test:glass": "node tests/browser-glass.mjs",
     "test:invites": "node tests/browser-invites.mjs",

@@ -2,6 +2,7 @@ import { prepareResearchBackup } from './research-backup.mjs';
 import crypto from "node:crypto";
 import { collectAttachments, prepareAttachments, readPreviousAttachments, replaceAttachments } from './backup-attachments.mjs';
 import { prepareWeeklyBackup, restoreWeekly, snapshotWeekly } from './weekly-backup.mjs';
+import { prepareMagazineBackup, restoreMagazine, snapshotMagazine } from './magazine-backup.mjs';
 
 export const SYSTEM_BACKUP_FORMAT = "paperlib-private-web/full-backup";
 export const SYSTEM_BACKUP_VERSION = 2;
@@ -20,7 +21,7 @@ export function backupSummary(payload) {
   };
 }
 
-export async function createSystemBackup({ store, settingsStore, paperAssistant, watches, proposals, accountReader, tagPreferences, readingPreferences, paperVariants, weekly, projects, venueCatalog }, { includePdfFiles = false } = {}) {
+export async function createSystemBackup({ store, settingsStore, paperAssistant, watches, proposals, accountReader, tagPreferences, readingPreferences, paperVariants, weekly, magazine, projects, venueCatalog }, { includePdfFiles = false } = {}) {
   await store.mutationQueue;
   await store.annotationQueue;
   await Promise.all([store.communityQueue, store.writeQueue, settingsStore.writeQueue, paperAssistant.writeQueue ?? Promise.resolve(), watches?.queue, proposals?.queue, accountReader?.queue, tagPreferences?.queue, readingPreferences?.queue, paperVariants?.queue, projects?.queue, venueCatalog?.queue]);
@@ -36,6 +37,7 @@ export async function createSystemBackup({ store, settingsStore, paperAssistant,
   };
   delete payload.library.pendingFileDeletes;
   if (weekly) payload.weekly = await snapshotWeekly(weekly.dir);
+  if (magazine) payload.magazine = await snapshotMagazine(magazine, { includeFigures: includePdfFiles });
   if (projects) {
     const ownerIds = new Set(['admin', ...payload.settings.accounts.map(account => account.id)]);
     const snapshot = projects.snapshot();
@@ -51,7 +53,7 @@ export async function createSystemBackup({ store, settingsStore, paperAssistant,
     includesPdfFiles: includePdfFiles,
     manifest: {
       included: Object.keys(payload),
-      excluded: [...(includePdfFiles ? ['browser-local files'] : ['PDF files and browser-local files']), 'agent tokens and activity', 'AI connection credentials and Pi login'],
+      excluded: [...(includePdfFiles ? ['browser-local files'] : ['PDF files and browser-local files', ...(magazine ? ['magazine figures'] : [])]), 'agent tokens and activity', 'AI connection credentials and Pi login'],
     },
     payload,
     checksum: { algorithm: "sha256", value: digest(payload) },
@@ -73,6 +75,8 @@ export function prepareSystemRestore(backup, { store, settingsStore, paperAssist
   return {
     library, settings,
     weekly: prepareWeeklyBackup(backup.payload.weekly),
+    // Older backups have no magazine: the issues here stay. A backup without files keeps the figures already here.
+    magazine: prepareMagazineBackup(backup.payload.magazine, ['admin', ...settings.accounts.map(account => account.id)]),
     venueCatalog: backup.payload.venueCatalog === undefined ? undefined : venueCatalog?.prepareRestore(backup.payload.venueCatalog),
     projects: backup.payload.projects === undefined ? undefined
       : projects?.prepareRestore(backup.payload.projects, ['admin', ...settings.accounts.map(account => account.id)]),
@@ -90,7 +94,7 @@ export function prepareSystemRestore(backup, { store, settingsStore, paperAssist
 }
 
 export async function restoreSystemBackup(backup, dependencies, prepared = prepareSystemRestore(backup, dependencies)) {
-  const { store, settingsStore, paperAssistant, watches, proposals, accountReader, tagPreferences, readingPreferences, paperVariants, weekly, projects, venueCatalog } = dependencies;
+  const { store, settingsStore, paperAssistant, watches, proposals, accountReader, tagPreferences, readingPreferences, paperVariants, weekly, magazine, projects, venueCatalog } = dependencies;
   const previous = {
     library: store.snapshot(),
     settings: settingsStore.snapshot(),
@@ -101,6 +105,7 @@ export async function restoreSystemBackup(backup, dependencies, prepared = prepa
     readingPreferences: readingPreferences ? readingPreferences.snapshot() : null,
     paperVariants: paperVariants ? paperVariants.snapshot() : null,
     weekly: weekly && prepared.weekly ? await snapshotWeekly(weekly.dir) : undefined,
+    magazine: magazine && prepared.magazine ? await snapshotMagazine(magazine, { includeFigures: true }) : undefined,
     projects: projects?.snapshot(),
     venueCatalog: venueCatalog?.snapshot(),
     attachments: await readPreviousAttachments(store.pdfDir, prepared.attachments),
@@ -123,12 +128,14 @@ export async function restoreSystemBackup(backup, dependencies, prepared = prepa
     if (paperVariants) await paperVariants.replaceSnapshot(prepared.paperVariants);
     if (projects && prepared.projects) await projects.replaceSnapshot(prepared.projects);
     if (venueCatalog && prepared.venueCatalog) await venueCatalog.replaceSnapshot(prepared.venueCatalog);
+    if (previous.magazine) await restoreMagazine(magazine, prepared.magazine);
     if (previous.weekly) await applyWeekly(prepared.weekly);
   } catch (error) {
     const rolledBack = await Promise.allSettled([
       store.replaceSnapshot(previous.library),
       replaceAttachments(store.pdfDir, previous.attachments),
       ...(previous.weekly ? [applyWeekly(previous.weekly)] : []),
+      ...(previous.magazine ? [restoreMagazine(magazine, previous.magazine)] : []),
       ...(projects && prepared.projects ? [projects.replaceSnapshot(previous.projects)] : []),
       ...(venueCatalog && prepared.venueCatalog ? [venueCatalog.replaceSnapshot(previous.venueCatalog)] : []),
       settingsStore.replaceSnapshot(previous.settings),
