@@ -19,7 +19,8 @@ let open = null;
 export function openTagAsk({ scope = {}, api, toast = () => {} }) {
   open?.close({ focus: false });
   const opener = document.activeElement;
-  const body = scope.tag ? { scope: { tag: scope.tag } } : {};
+  // fullText: also search the papers' PDF pages, so claims can cite p.N.
+  const body = { fullText: true, ...(scope.tag ? { scope: { tag: scope.tag } } : {}) };
   let job = null, timer = 0, active = true;
 
   const panel = el("aside", "tag-ask");

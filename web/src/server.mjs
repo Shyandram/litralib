@@ -59,6 +59,7 @@ import { ResearchWatches, prepareMap, matchPrepared, paperTerms } from "./resear
 import { PiBatches } from "./pi-batches.mjs";
 import { ResearchGraphRag } from "./research-graphrag.mjs";
 import { FullTextIndex } from "./fulltext-index.mjs";
+import { PagePassages } from "./page-passages.mjs";
 import { FullTextIndexer } from "./fulltext-indexer.mjs";
 import { AgentTokens, AGENT_SCOPES, RESERVED_SCOPES } from "./agent-tokens.mjs";
 import { Invites } from "./invites.mjs";
@@ -492,6 +493,7 @@ export async function createPaperlibServer(overrides = {}) {
   const researchGraph = new ResearchGraphRag({ research, papers: () => store.data.papers, summary: id => paperAssistant.data?.sessions?.[id]?.pi?.summary, pi: piService,
     // Defined with the other tag visibility rules below; called only per request.
     paperIdsForTag: (key, identity) => visibleTagPapers(key, identity),
+    pagePassages: new PagePassages({ index: () => fulltext?.index ?? null, sameDocument: (paper, doc) => isReaderDocument(paper, doc) }),
     preferences: (accountId) => readingPreferences.get(accountId),
     identityFor: accountId => {
       if (accountId === "admin") return { accountId, role: "admin" };
@@ -784,6 +786,10 @@ export async function createPaperlibServer(overrides = {}) {
     ? paperAssistant.data?.sessions?.[paper.id]?.pi?.summary ?? null : null;
   // Overview page markers from the full-text index, cached per paper, indexed text and insight version.
   const pageMarkerCache = new Map();
+  // Whether indexed text ({ source, key }) is of the PDF the reader opens for this paper.
+  const isReaderDocument = (paper, doc) => paper.pdf?.storedName
+    ? doc.source === "stored" && doc.key.startsWith(`${paper.pdf.storedName}:`)
+    : doc.source === "online" && doc.key === onlinePdfSources(paper)[0]?.url;
   // Indexed page text of the PDF the reader opens (the stored PDF, else the first online PDF), so a
   // marker's p.N is that PDF's page; null when the index holds text from any other document.
   const readerPageTexts = (paper) => {
@@ -792,10 +798,7 @@ export async function createPaperlibServer(overrides = {}) {
     let texts;
     try { texts = fulltext.index.pageTexts(paper.id); } catch { return null; }
     if (!texts?.pages.length) return null;
-    const sameDocument = paper.pdf?.storedName
-      ? texts.source === "stored" && texts.key.startsWith(`${paper.pdf.storedName}:`)
-      : texts.source === "online" && texts.key === onlinePdfSources(paper)[0]?.url;
-    return sameDocument ? texts : null;
+    return isReaderDocument(paper, texts) ? texts : null;
   };
   const overviewMarkers = (paper, summary) => {
     const texts = readerPageTexts(paper);

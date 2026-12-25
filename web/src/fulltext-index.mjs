@@ -67,6 +67,8 @@ function snippet(body, terms) {
   return { text, highlights };
 }
 
+const anyOf = (words) => words.map((word) => `"${word.replaceAll('"', '')}"`).join(' OR ');
+
 export class FullTextIndex {
   constructor({ file }) {
     this.file = file;
@@ -178,6 +180,28 @@ export class FullTextIndex {
     const pages = this.db.prepare('SELECT p.page AS page, w.body AS body FROM pages p JOIN pages_words w ON w.rowid = p.id WHERE p.paperId = ? ORDER BY p.page')
       .all(paperId).map((row) => ({ page: row.page, body: row.body }));
     return { source: doc.source, key: doc.key, pages };
+  }
+
+  // One page's text with the document it came from, or null.
+  pageText(paperId, page) {
+    return this.db.prepare(`SELECT p.paperId AS paperId, p.page AS page, d.source AS source, d.key AS key, w.body AS body FROM pages p
+      JOIN docs d ON d.paperId = p.paperId JOIN pages_words w ON w.rowid = p.id WHERE p.paperId = ? AND p.page = ?`).get(paperId, page) ?? null;
+  }
+
+  // For questions: the pages of these papers that contain any of the words, best bm25 first. The paper filter is
+  // applied before the limit, so a small set of papers is never crowded out by the rest of the library.
+  pagesMatching(words, paperIds, limit) {
+    if (!words.length || !paperIds.length) return [];
+    return this.db.prepare(`SELECT p.paperId AS paperId, p.page AS page, d.source AS source, d.key AS key, pages_words.body AS body
+      FROM pages_words JOIN pages p ON p.id = pages_words.rowid JOIN docs d ON d.paperId = p.paperId
+      WHERE pages_words MATCH ? AND p.paperId IN (SELECT value FROM json_each(?)) ORDER BY bm25(pages_words), p.id LIMIT ?`)
+      .all(anyOf(words), JSON.stringify(paperIds), limit);
+  }
+
+  // How many pages contain each word, given as its spellings, and how many pages there are.
+  pageFrequencies(groups) {
+    const count = this.db.prepare('SELECT COUNT(*) AS count FROM pages_words WHERE pages_words MATCH ?');
+    return { total: this.db.prepare('SELECT COUNT(*) AS count FROM pages').get().count, counts: groups.map((words) => count.get(anyOf(words)).count) };
   }
 
   docs() {

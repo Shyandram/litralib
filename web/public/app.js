@@ -2868,7 +2868,7 @@ elements.askThesePapers.addEventListener("click", async () => {
   const scope = tagAskScope();
   if (!scope || !canAskPi(role()) || elements.askThesePapers.hidden) return;
   try {
-    tagAskModule ??= await import("./tag-ask.js?v=2026-11-readray-1");
+    tagAskModule ??= await import("./tag-ask.js?v=2026-12-fulltext-1");
     tagAskPanel = tagAskModule.openTagAsk({ scope, api, toast });
   } catch (error) { toast(error.message, true); }
 });

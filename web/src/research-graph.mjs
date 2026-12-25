@@ -5,7 +5,7 @@ const clean = value => String(value ?? '').normalize('NFKC').trim();
 const key = value => clean(value).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const hash = value => crypto.createHash('sha256').update(value).digest('hex').slice(0, 20);
 const priority = { problem: 1.05, method: 1, results: 1.15, limitations: 1.1, contributions: .95, takeaways: .9, abstract: .75, highlights: 1.1 };
-function chunks(text) {
+export function chunks(text) {
   const sentences = text.match(/[^.!?。！？]+[.!?。！？]*\s*/gu) || [text], result = []; let part = '';
   for (const sentence of sentences) {
     if (part && part.length + sentence.length > 1000) { result.push(part.trim()); part = ''; }
