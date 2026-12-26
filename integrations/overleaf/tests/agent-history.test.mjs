@@ -95,7 +95,7 @@ function setup({ features = R4, readHistory } = {}) {
   }
   const store = createAgentStore({ collection: createMemoryCollection() })
   const turns = createAgentTurns({
-    store, library, schedule: () => {},
+    store, library, clock: () => now, schedule: () => {},
     readSources: async () => ({ documents: [...docs].map(([id, doc]) => ({ id, ...doc })), rootDocumentId: MAIN, limited: [] }),
     readDocument: async (_, id) => (docs.has(id) ? { text: docs.get(id).text, version: docs.get(id).version } : null),
     writeDocument: async () => 'ok', createDocument: async () => null, deleteDocument: async () => {}, canWrite: async () => true,

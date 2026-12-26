@@ -4418,6 +4418,11 @@ function consumePaperLink() {
   });
 }
 
+// Keep paper and reader deep links intact when skipping the navigation.
+for (const skip of document.querySelectorAll("button.workspace-skip")) {
+  skip.addEventListener("click", () => document.getElementById(skip.getAttribute("aria-controls")).focus());
+}
+
 window.addEventListener("hashchange", () => {
   if (openWriterReadLink(window.location.hash)) return;
   pendingPaperLink = paperIdFromHash(window.location.hash);

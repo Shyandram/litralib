@@ -43,6 +43,7 @@
   </head>
   <body>
     <section id="discovery" class="discovery" aria-label="Explore papers" hidden>
+      <button class="workspace-skip" type="button" aria-controls="discovery-query">Skip to paper search</button>
       <header class="discovery-header">
         <a href="/" class="discovery-brand"><img src="/brand/litralib-bookmark-v1-32.png" alt="" />LitraLib</a>
         <div class="discovery-actions">
@@ -151,6 +152,7 @@
     </dialog>
 
     <div id="app" class="app-shell" hidden>
+      <button class="workspace-skip" type="button" aria-controls="library-main">Skip to the workspace</button>
       <aside id="library-sidebar" class="sidebar">
         <button id="mobile-library-toggle" class="button ghost mobile-library-toggle" type="button" aria-expanded="false" aria-controls="library-navigation">Library</button>
         <div class="brand">
@@ -205,7 +207,7 @@
         </div>
       </aside>
 
-      <main class="main-content">
+      <main id="library-main" class="main-content" tabindex="-1">
         <header class="topbar">
           <div class="top-search-row">
             <button id="sidebar-toggle" class="button ghost sidebar-toggle" type="button" aria-expanded="true" aria-controls="library-sidebar" aria-label="Collapse library sidebar" title="Collapse library sidebar" data-tooltip="Collapse library sidebar" hidden>

@@ -15,7 +15,20 @@ try {
   await new Promise(resolve=>app.server.listen(0,'127.0.0.1',resolve));
   const origin=`http://127.0.0.1:${app.server.address().port}`;
   browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{})});
-  const signIn=async(context,username)=>{const page=await context.newPage();await page.goto(origin + "/?signin=1");await page.locator('#username').fill(username);await page.locator('#password').fill('mentions-member-password');await page.locator('#login-form button[type=submit]').click();await page.locator('#app').waitFor({state:'visible'});return page;};
+  const signIn = async (context, username) => {
+    const page = await context.newPage();
+    await page.goto(origin + "/?signin=1");
+    await page.locator('#username').fill(username);
+    await page.locator('#password').fill('mentions-member-password');
+    // A fast server can answer before the app becomes visible.
+    const [inbox] = await Promise.all([
+      page.waitForResponse(response => response.url().endsWith('/api/discussion/inbox')),
+      page.locator('#login-form button[type=submit]').click(),
+    ]);
+    assert.equal(inbox.status(), 200);
+    await page.locator('#app').waitFor({ state: 'visible' });
+    return page;
+  };
   const composer=page=>page.getByRole('textbox',{name:'Community comment',exact:true});
   // The paper's details in the library, with its Discussion open.
   const openDiscussion=async(page,id)=>{await page.goto(`${origin}/#paper=${id}`);await page.locator('#detail-panel .community-block').waitFor();await page.locator('#detail-panel summary.community-heading').click();await composer(page).waitFor();};
@@ -26,7 +39,6 @@ try {
       const mei=await signIn(contexts[0],'mei'),jun=await signIn(contexts[1],'jun'),errors=[];
       for(const page of [mei,jun])page.on('pageerror',error=>errors.push(error.message));
       // Nothing yet: the indicator stays hidden. (This first check also starts the "new" clock.)
-      await mei.waitForResponse(response=>response.url().endsWith('/api/discussion/inbox')).catch(()=>{});
       assert.equal(await mei.locator('#discussion-inbox-button').isVisible(),false);
       await openDiscussion(mei,paper.id);
       await composer(mei).fill(`Is Table 2 fair at ${width}?`);await mei.getByRole('button',{name:'Post comment',exact:true}).click();

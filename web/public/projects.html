@@ -11,6 +11,7 @@
     <script type="module" src="/projects.js?v=13"></script>
   </head>
   <body class="discovery project-page">
+    <a class="workspace-skip" href="#topics-main">Skip to research topics</a>
     <header class="discovery-header">
       <a href="/" class="discovery-brand"><img src="/brand/litralib-bookmark-v1-32.png" alt="" />LitraLib</a>
       <nav class="discovery-actions" aria-label="Workspace">
@@ -18,7 +19,7 @@
         <a href="/" class="topic-text">Library</a>
       </nav>
     </header>
-    <main class="discovery-main">
+    <main id="topics-main" class="discovery-main" tabindex="-1">
       <div class="project-controls project-toolbar">
         <a id="research-home" href="/projects" class="topic-text" hidden>All research topics</a>
         <a id="survey-home" class="topic-text" href="/projects?survey=intro">Field Survey</a>

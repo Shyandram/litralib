@@ -35,8 +35,8 @@ function seededIssue(tall) {
 }
 
 // The fixture's eight papers and 2,000 more.
-function largeIndex() {
-  const index = makeIndex(), more = Array.from({ length: 2000 }, (_, n) => ({ ...index.papers[1], title: `Listed Paper ${n + 1}`, authors: ['Nadia Farouk'], url: `https://papers.example/listed-${n + 1}`, topicId: ['generation', 'restoration', 'enhancement'][n % 3] }));
+function largeIndex(options) {
+  const index = makeIndex(options), more = Array.from({ length: 2000 }, (_, n) => ({ ...index.papers[1], title: `Listed Paper ${n + 1}`, authors: ['Nadia Farouk'], url: `https://papers.example/listed-${n + 1}`, topicId: ['generation', 'restoration', 'enhancement'][n % 3] }));
   index.papers.push(...more);
   index.sources[0].found += more.length;
   return index;
@@ -376,7 +376,7 @@ try {
     const long = structuredClone(issue);
     long.id = '2027-01'; long.window = { from: '2026-11-30T16:00:00.000Z', to: '2026-12-31T16:00:00.000Z' }; long.coverDate = '2027-01-01';
     long.cover.title = 'A title of many separate words about what should be restored '.repeat(5).slice(0, 299).trim(); long.cover.claim = 'A claim that goes on in the same way for as long as it may '.repeat(7).slice(0, 399).trim();
-    await app.magazine.saveDraft(long, makeIndex({ id: '2027-01' }), new Map([[FIGURE_SHA, FIGURE_JPEG], [issue.figures.F2.sha256, tall]]));
+    await app.magazine.saveDraft(long, largeIndex({ id: '2027-01' }), new Map([[FIGURE_SHA, FIGURE_JPEG], [issue.figures.F2.sha256, tall]]));
     await app.magazine.publish('2027-01', { approvedBy: 'Editor' });
     for (const [width, height] of [[360, 640], [1440, 900]]) {
       const context = await browser.newContext({ viewport: { width, height } }), page = await signIn(context, 'mei'), shown = [];

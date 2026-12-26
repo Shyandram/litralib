@@ -6,6 +6,8 @@ import { PaperVariants } from './paper-variants.mjs';
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import http from "node:http";
+import { pipeline } from "node:stream/promises";
+import { createGzip } from "node:zlib";
 import net from "node:net";
 import crypto from "node:crypto";
 import os from "node:os";
@@ -336,15 +338,31 @@ function replacementPaperInput(existing, input) {
   return replacement;
 }
 
+// Only compress static text. Explicit gzip preferences override a wildcard.
+function acceptsGzip(header = "") {
+  let wildcard = false;
+  for (const item of header.toLowerCase().split(",")) {
+    const [coding, quality] = item.trim().split(/\s*;\s*/);
+    const enabled = quality === undefined || Number(quality.replace(/^q\s*=\s*/, "")) > 0;
+    if (coding === "gzip") return enabled;
+    if (coding === "*") wildcard = enabled;
+  }
+  return wildcard;
+}
+
 async function serveFile(request, response, filename, { cache = false } = {}) {
   try {
     const stat = await fsp.stat(filename);
     if (!stat.isFile()) throw new Error("not a file");
+    const compressible = stat.size >= 1024 && /\.(?:css|html|m?js|json|svg|txt)$/i.test(filename);
+    const gzip = compressible && acceptsGzip(request.headers["accept-encoding"]);
     const etag = `W/"${stat.size.toString(16)}-${stat.mtimeMs.toString(16)}"`;
     const headers = responseHeaders({
       "Content-Type": MIME_TYPES[path.extname(filename).toLowerCase()] ?? "application/octet-stream",
       "Cache-Control": cache ? "public, max-age=86400" : "no-cache",
       ETag: etag,
+      ...(compressible && { Vary: "Accept-Encoding" }),
+      ...(gzip && { "Content-Encoding": "gzip" }),
     });
     const validators = String(request.headers['if-none-match'] ?? '').split(',').map(value => value.trim());
     if (['GET', 'HEAD'].includes(request.method) && (validators.includes(etag) || validators.includes('*'))) {
@@ -352,12 +370,12 @@ async function serveFile(request, response, filename, { cache = false } = {}) {
       response.end();
       return;
     }
-    response.writeHead(
-      200,
-      { ...headers, "Content-Length": stat.size },
-    );
+    if (!gzip) headers["Content-Length"] = stat.size;
+    response.writeHead(200, headers);
     if (request.method === 'HEAD') { response.end(); return; }
-    fs.createReadStream(filename).pipe(response);
+    const file = fs.createReadStream(filename);
+    if (gzip) await pipeline(file, createGzip({ level: 4 }), response);
+    else await pipeline(file, response);
   } catch {
     throw new HttpError(404, "Not found.", "NOT_FOUND");
   }

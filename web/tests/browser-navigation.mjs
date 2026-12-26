@@ -24,6 +24,11 @@ try {
       const page = await context.newPage(); const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.goto(origin); await page.locator('.paper-title').first().waitFor();
+      await page.keyboard.press('Tab');
+      assert.equal(await page.locator('#app .workspace-skip:focus').count(), 1);
+      await page.keyboard.press('Enter');
+      assert.equal(await page.locator('#library-main:focus').count(), 1);
+      assert.equal(new URL(page.url()).hash, '');
       await page.evaluate(() => window.scrollTo(0, 900));
       await page.waitForFunction(() => scrollY > 800);
       const bar = await page.locator('.topbar').boundingBox();

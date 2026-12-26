@@ -157,6 +157,21 @@ a { color: inherit; }
 code { padding: 2px 5px; border-radius: var(--radius-xs); background: var(--surface-muted); color: var(--text-secondary); }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.workspace-skip {
+  position: fixed;
+  inset: max(12px, env(safe-area-inset-top)) auto auto max(12px, env(safe-area-inset-left));
+  z-index: 1000;
+  padding: 10px 16px;
+  border: 1px solid var(--accent-link);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+}
+.workspace-skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
+body:has(#map-stage[hidden]) > .workspace-skip { display: none; }
 input, select, textarea { width: 100%; border: 1px solid var(--border-strong); border-radius: var(--radius-md); outline: 0; background: var(--surface-raised); color: var(--text); transition: border-color .15s ease, box-shadow .15s ease, background .15s ease; }
 input, select { min-height: 43px; padding: 0 12px; }
 textarea { min-height: 96px; padding: 11px 12px; resize: vertical; }

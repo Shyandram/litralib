@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/motion.css?v=2" />
   </head>
   <body class="research-page">
+    <a class="workspace-skip" href="#map-stage">Skip to the map</a>
     <header class="map-header">
       <a class="map-brand" href="/" aria-label="Back to paper library">← Library <span>Research</span></a>
       <div class="map-files">
@@ -74,7 +75,7 @@
       <button id="map-view-map" class="button ghost" type="button" aria-pressed="true" aria-controls="map-visual">Map</button>
       <button id="map-view-details" class="button ghost" type="button" aria-pressed="false" aria-controls="map-inspector">Node details</button>
     </nav>
-    <main id="map-stage" hidden>
+    <main id="map-stage" tabindex="-1" hidden>
       <section class="map-board" aria-label="Research mind map">
         <div class="map-board-toolbar">
         <div class="map-mode" role="group" aria-label="Board view">
