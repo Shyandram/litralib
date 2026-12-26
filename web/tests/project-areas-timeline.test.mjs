@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { createPaperlibServer } from '../src/server.mjs';
+import { surveyTimeline } from '../src/survey-timeline.mjs';
 import { weeklySource } from '../src/weekly-intake.mjs';
 
 test('members can browse starting areas and save only survey milestones backed by dated sources', async t => {
@@ -129,4 +130,10 @@ test('members can browse starting areas and save only survey milestones backed b
   assert.match((await request('/api/projects/agent')).allowance.error, /disabled/);
   await request(base + '/agent', { method: 'POST', body: { mode: 'timeline' }, status: 403 });
   assert.equal(prompts.length, 2);
+});
+
+test('external survey page references keep their source without a local PDF', () => {
+  const citation = { page: 4, url: 'https://example.org/review.pdf#page=4' };
+  const source = { surveyTimelines: [{ topicId: 'topic', points: [{ citations: [citation] }] }] };
+  assert.deepEqual(surveyTimeline(source, 'topic', () => null)[0].citations[0], citation);
 });

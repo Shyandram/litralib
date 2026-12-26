@@ -71,7 +71,7 @@ export function surveyTimeline(project, topicId, lookupLibrary) {
       const paper = libraryId && lookupLibrary(libraryId);
       const documentCurrent = paper && pdfRevision && readerSourceRevision(paper, 'pdf') === pdfRevision;
       return { ...rest, page, url: libraryId ? (paper ? documentCurrent && page ? `/paper/${libraryId}?view=paper&page=${page}` : `/paper/${libraryId}` : '') : url,
-        ...(page && !documentCurrent ? { sourceChanged: true } : {}) };
+        ...(libraryId && page && !documentCurrent ? { sourceChanged: true } : {}) };
     }),
   })) ?? [];
 }

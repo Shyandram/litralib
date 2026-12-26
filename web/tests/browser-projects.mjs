@@ -34,7 +34,7 @@ try {
       await page.locator('#login-form [type=submit]').click();
       await page.getByRole('heading', { name: 'Research areas' }).waitFor();
       await page.getByRole('link', { name: 'Field Survey', exact: true }).click();
-      if (width !== 1440) await page.locator('#survey-existing').getByText('Image restoration · private').first().waitFor();
+      if (width !== 1440) await page.locator('#survey-existing').getByRole('link', { name: 'Image restoration private' }).first().waitFor();
       await page.getByLabel('Research field').fill('Image restoration');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await page.getByRole('button', { name: 'Start survey' }).click();
@@ -50,9 +50,15 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await page.goto(origin + '/projects');
       const group = page.locator('.project-area-group').filter({ hasText: 'Computer vision' });
-      const restoration = group.locator('.project-area').filter({ hasText: 'Restoration' });
-      await restoration.locator(':scope > summary').click();
-      await restoration.locator('summary').filter({ hasText: /^Denoising$/ }).click();
+      const trigger = group.getByRole('button', { name: 'Restoration', exact: true });
+      const other = group.getByRole('button', { name: 'Enhancement', exact: true });
+      assert.equal((await trigger.boundingBox()).y, (await other.boundingBox()).y);
+      await other.click();
+      await trigger.click();
+      assert.equal(await other.getAttribute('aria-expanded'), 'false');
+      const restoration = group.locator('.project-area-body:visible');
+      await restoration.getByRole('button', { name: 'Denoising', exact: true }).click();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await restoration.getByRole('button', { name: 'Denoising real photographs' }).click();
       await restoration.getByText('Computer vision / Restoration / Denoising / Denoising real photographs', { exact: true }).waitFor();
       await restoration.getByRole('link', { name: 'Survey of image restoration and denoising' }).waitFor();
@@ -77,6 +83,15 @@ try {
         await page.getByRole('heading', { name: 'Reading path' }).waitFor();
         await page.getByText('Survey sources (1)', { exact: true }).click();
         await page.locator('.survey-line').getByRole('link', { name: 'Survey of image restoration and denoising' }).waitFor();
+      }
+      if (width >= 390) {
+        await page.goto(origin + '/projects');
+        const catalog = page.locator('#research-topic-catalog');
+        const toggle = catalog.getByRole('button', { name: 'Subtopics of Restoration' }).first();
+        await toggle.click();
+        assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+        await catalog.getByRole('link', { name: 'Restoration', exact: true }).first().click();
+        await page.getByRole('heading', { name: 'Reading path' }).waitFor();
       }
       if (width !== 320) {
         const count = app.projects.snapshot().projects.length;

@@ -1,4 +1,4 @@
-import { fieldSurvey, surveyModes } from "./field-survey.js?v=1";
+import { fieldSurvey, surveyModes } from "./field-survey.js?v=2";
 import { applyTheme, watchTheme } from "./theme.js";
 import { createProjectNotesViews } from "./project-notes-view.js?v=2";
 import { paperReferencesPanel } from "./paper-references.js?v=2";
@@ -43,11 +43,11 @@ function button(label, action, className = "button ghost") {
   return element;
 }
 
-function link(label, url) {
+function link(label, url, className = "button ghost") {
   let target;
   try { target = new URL(url, location.href); } catch { return node("span", label); }
   if (!["http:", "https:"].includes(target.protocol)) return node("span", label);
-  const element = node("a", label, "button ghost");
+  const element = node("a", label, className);
   element.href = target;
   if (element.origin !== location.origin) { element.target = "_blank"; element.rel = "noopener noreferrer"; }
   return element;
@@ -116,18 +116,18 @@ function renderTree() {
       const hasChildren = children.has(item.id);
       const open = expanded.has(item.id);
       if (hasChildren) {
-        const toggle = button(open ? "−" : "+", () => {
+        const toggle = button(open ? "▾" : "▸", () => {
           if (expanded.has(item.id)) expanded.delete(item.id);
           else expanded.add(item.id);
           renderTree();
           tree.querySelector(`[data-expand="${item.id}"]`)?.focus();
-        });
+        }, "topic-text");
         toggle.dataset.expand = item.id;
         toggle.setAttribute("aria-label", `${open ? "Collapse" : "Expand"} ${item.title}`);
         toggle.setAttribute("aria-expanded", String(open));
         controls.append(toggle);
       }
-      const select = button(item.title, () => selectTopic(item.id));
+      const select = button(item.title, () => selectTopic(item.id), "topic-text");
       if (item.id === topic.id) select.setAttribute("aria-current", "true");
       controls.append(select);
       row.append(controls);
@@ -136,7 +136,7 @@ function renderTree() {
     }
     return list;
   }
-  tree.replaceChildren(...(canEdit() ? [button("New subtopic", () => editTopic("new-subtopic"))] : []), branch(null));
+  tree.replaceChildren(...(canEdit() ? [button("New subtopic", () => editTopic("new-subtopic"), "topic-text")] : []), branch(null));
 }
 
 function selectTopic(topicId, { view, focus = true, load = true } = {}) {
@@ -214,7 +214,9 @@ function renderTopicCatalog(groups) {
   if (surveyEntry) {
     for (const visibility of ["private", "public"]) {
       for (const item of groups[visibility]) {
-        existing.append(link(`${item.title} · ${visibility}`, `/projects/${item.projectId}?topic=${item.id}&survey=intro`));
+        const entry = link(item.title, `/projects/${item.projectId}?topic=${item.id}&survey=intro`, "topic-text");
+        entry.append(node("small", visibility));
+        existing.append(entry);
       }
     }
     if (!existing.childElementCount) existing.append(node("p", "Your saved topics will appear here."));
@@ -231,13 +233,23 @@ function renderTopicCatalog(groups) {
     function branch(parent) {
       const list = node("ul", "", "research-topic-tree");
       for (const item of children.get(parent) ?? []) {
-        const row = node("li"), href = `/projects/${item.projectId}?${new URLSearchParams({ topic: item.id })}`;
-        const title = link(item.title, href);
+        const row = node("li"), params = new URLSearchParams({ topic: item.id });
+        if (item.hasSurvey) params.set("survey", "intro");
+        const title = link(item.title, `/projects/${item.projectId}?${params}`, "topic-text");
+        row.append(title);
         if (children.has(item.id)) {
-          const disclosure = node("details");
-          disclosure.append(node("summary", item.title), link("Open topic", href), branch(item.id));
-          row.append(disclosure);
-        } else row.append(title);
+          const nested = branch(item.id);
+          nested.hidden = true;
+          const toggle = button("▸", () => {
+            nested.hidden = !nested.hidden;
+            toggle.textContent = nested.hidden ? "▸" : "▾";
+            toggle.setAttribute("aria-expanded", String(!nested.hidden));
+          }, "topic-text");
+          toggle.setAttribute("aria-label", `Subtopics of ${item.title}`);
+          toggle.setAttribute("aria-expanded", "false");
+          row.prepend(toggle);
+          row.append(nested);
+        }
         list.append(row);
       }
       return list;
@@ -250,41 +262,63 @@ function renderTopicCatalog(groups) {
 
 function renderAreas() {
   const groups = new Map();
-  for (const area of weeklyTopics) {
-    const item = node("details", "", "project-area"), body = node("div", "", "project-area-body");
-    const status = node("p", "", "discovery-muted"), results = node("div"), subtopics = node("ul", "", "project-area-subtopics");
+  for (const [index, area] of weeklyTopics.entries()) {
+    let group = groups.get(area.group);
+    if (!group) {
+      const section = node("section", "", "project-area-group");
+      const menu = node("div", "", "topic-strip");
+      section.append(node("h3", area.group), menu);
+      group = { section, menu, close: null };
+      groups.set(area.group, group);
+    }
+    const body = node("div", "", "project-area-body");
+    body.id = `area-panel-${index}`;
+    body.hidden = true;
+    const status = node("p", "", "discovery-muted"), results = node("div");
+    const subtopics = node("div", "", "topic-strip"), questions = node("div", "", "topic-strip");
     const endpoint = `/api/projects/areas/${encodeURIComponent(area.id)}`;
     let generation = 0, selected = "", focus = null;
-    const choices = [];
-    function choose(label, title, question = null) {
-      const choice = button(label, () => {
-        selected = title;
-        focus = question;
-        for (const control of choices) control.setAttribute("aria-pressed", String(control === choice));
+    const trigger = button(area.name, () => {
+      const opening = body.hidden;
+      group.close?.();
+      if (!opening) return;
+      trigger.setAttribute("aria-expanded", "true");
+      body.hidden = false;
+      group.close = () => {
+        trigger.setAttribute("aria-expanded", "false");
+        body.hidden = true;
+        generation++;
+        group.close = null;
+      };
+      void readPapers();
+    }, "topic-text");
+    trigger.setAttribute("aria-controls", body.id);
+    trigger.setAttribute("aria-expanded", "false");
+    group.menu.append(trigger);
+    group.section.append(body);
+
+    function choice(strip, label, action, active = false) {
+      const control = button(label, () => {
+        for (const other of strip.children) other.setAttribute("aria-pressed", String(other === control));
+        action();
         void readPapers();
-      });
-      choice.setAttribute("aria-pressed", String(!title && !question));
-      choices.push(choice);
-      return choice;
+      }, "topic-text");
+      control.setAttribute("aria-pressed", String(active));
+      strip.append(control);
     }
-    const broad = node("li");
-    broad.append(choose("All subtopics", ""));
-    subtopics.append(broad);
-    for (const branch of area.branches) {
-      const row = node("li"), control = choose(branch.questions.length ? `View ${branch.title.toLowerCase()} papers` : branch.title, branch.title);
-      if (branch.questions.length) {
-        const nested = node("details"), questions = node("ul", "", "research-topic-tree");
-        nested.append(node("summary", branch.title), control);
+    function selectBranch(branch) {
+      selected = branch?.title ?? "";
+      focus = null;
+      questions.replaceChildren();
+      if (branch?.questions.length) {
+        choice(questions, "All questions", () => { focus = null; }, true);
         for (const question of branch.questions) {
-          const item = node("li");
-          item.append(choose(question.title, branch.title, question));
-          questions.append(item);
+          choice(questions, question.title, () => { focus = question; });
         }
-        nested.append(questions);
-        row.append(nested);
-      } else row.append(control);
-      subtopics.append(row);
+      }
     }
+    choice(subtopics, "All subtopics", () => selectBranch(null), true);
+    for (const branch of area.branches) choice(subtopics, branch.title, () => selectBranch(branch));
     const create = button("Open private topic", async () => {
       create.disabled = true;
       await perform(async () => {
@@ -294,16 +328,17 @@ function renderAreas() {
         await refreshProjects(created.id, specific?.id ?? children?.id ?? created.rootId);
       });
       create.disabled = false;
-    });
+    }, "topic-text");
     status.setAttribute("role", "status");
     const survey = button("Survey this area", () => {
       const url = new URL("/projects", location.origin);
       url.searchParams.set("survey", "intro");
       url.searchParams.set("field", focus?.title || selected || area.name);
       location.assign(url);
-    });
-    body.append(subtopics, create, survey, status, results);
-    item.append(node("summary", area.name), body);
+    }, "topic-text");
+    const actions = node("div", "", "topic-strip area-actions");
+    actions.append(survey, create);
+    body.append(subtopics, questions, actions, status, results);
 
     function paperList(label, source) {
       const block = node("section"), list = node("ol", "", "project-list project-area-papers");
@@ -343,16 +378,8 @@ function renderAreas() {
         if (active === generation) status.textContent = error.message;
       }
     }
-    item.addEventListener("toggle", () => { if (item.open) void readPapers(); });
-    if (!groups.has(area.group)) {
-      const group = node("details", "", "project-area-group");
-      group.open = true;
-      group.append(node("summary", area.group));
-      groups.set(area.group, group);
-    }
-    groups.get(area.group).append(item);
   }
-  byId("project-areas-list").replaceChildren(...groups.values());
+  byId("project-areas-list").replaceChildren(...Array.from(groups.values(), group => group.section));
 }
 
 function editTopic(mode) {

@@ -275,11 +275,12 @@ export class Projects {
     for (const project of this.data.projects) {
       if (!this.ownerExists(project.ownerId)) continue;
       const byId = new Map(project.topics.map(topic => [topic.id, topic]));
+      const surveys = new Set((project.surveyTimelines ?? []).filter(item => item.points.length).map(item => item.topicId));
       for (const topic of project.topics) {
         const visibility = topic.visibility ?? 'private';
         if (visibility === 'private' && project.ownerId !== accountId) continue;
         const parent = byId.get(topic.parentId);
-        groups[visibility].push({ projectId: project.id, id: topic.id, title: topic.title, question: topic.question,
+        groups[visibility].push({ ...(surveys.has(topic.id) ? { hasSurvey: true } : {}), projectId: project.id, id: topic.id, title: topic.title, question: topic.question,
           parentId: parent && (parent.visibility ?? 'private') === visibility ? parent.id : null });
       }
     }

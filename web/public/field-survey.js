@@ -50,7 +50,7 @@ export function fieldSurvey({ node, button, link, mode, scope, data, included, e
       const row = node("li"), sources = node("details");
       sources.append(node("summary", `Survey sources (${point.citations.length})`));
       for (const source of point.citations) {
-        sources.append(source.url ? link(source.title, source.url) : node("strong", source.title),
+        sources.append(source.url ? link(source.title, source.url, "topic-text") : node("strong", source.title),
           muted([source.surveyYear, source.page ? `PDF p. ${source.page}` : "Abstract",
             source.sourceChanged ? "Original PDF version unavailable" : ""].filter(Boolean).join(" · ")),
           node("blockquote", source.quote));
@@ -60,7 +60,9 @@ export function fieldSurvey({ node, button, link, mode, scope, data, included, e
     }
     history.append(timeline);
     const branches = section("Research directions", "Open a branch to explore its own timeline and reading list.");
-    for (const group of data.groups) branches.append(button(`${group.title} · ${group.total}`, () => openBranch(group.topicId)));
+    const directions = node("div", "", "topic-strip");
+    for (const group of data.groups) directions.append(button(`${group.title} · ${group.total}`, () => openBranch(group.topicId), "topic-text"));
+    branches.append(directions);
     if (!data.groups.length) branches.append(muted("No branches in this view. Include subtopics or add one in the topic tree."));
     if (editable && enabled) branches.append(button("Draft research directions", suggest));
     const path = section("Reading path", "Start with the cited reviews, then follow papers marked as milestones from oldest to newest.");
@@ -70,7 +72,7 @@ export function fieldSurvey({ node, button, link, mode, scope, data, included, e
     for (const paper of [...readings.values(), ...[...data.milestones].reverse()]) {
       const row = node("li"), url = paper.libraryId ? `/paper/${paper.libraryId}` : paper.url;
       const label = [paper.surveyYear || paper.year, paper.title].filter(Boolean).join(" · ");
-      row.append(url ? link(label, url) : node("span", label));
+      row.append(url ? link(label, url, "topic-text") : node("span", label));
       list.append(row);
     }
     path.append(list);
