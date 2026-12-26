@@ -1,6 +1,7 @@
-export const surveyModes = { intro: "Get oriented", gaps: "Find a question", review: "Write a review" };
+import { surveyChronology } from "./survey-chronology.js?v=1";
+export const surveyModes = { intro: "Timeline", gaps: "Find a question", review: "Write a review" };
 
-export function fieldSurvey({ node, button, link, mode, scope, data, included, evidence, outside, editable, enabled,
+export function fieldSurvey({ node, button, link, mode, scope, data, included, evidence, outside, timelineState, editable, enabled,
   changeMode, changePage, setView, startTimeline, openBranch, openYear, suggest }) {
   const root = node("section", "", "field-survey");
   const muted = text => node("p", text, "discovery-muted");
@@ -8,17 +9,19 @@ export function fieldSurvey({ node, button, link, mode, scope, data, included, e
   const tabs = node("nav", "", "survey-tabs");
   tabs.setAttribute("aria-label", "Field Survey");
   for (const [key, label] of Object.entries(surveyModes)) {
-    const control = button(label, () => changeMode(key));
+    const control = button(label, () => changeMode(key), "topic-text");
     control.setAttribute("aria-pressed", String(mode === key));
     tabs.append(control);
   }
-  const actions = node("div", "", "project-controls");
-  if (editable && enabled) actions.append(button("Draft timeline from surveys", startTimeline, "button primary"));
-  if (editable) actions.append(jump("Find papers", "search"));
-  actions.append(jump("Literature", "papers"));
-  root.append(tabs, muted(`${scope.fromYear || scope.toYear ? `${scope.fromYear || "Any year"} – ${scope.toYear || "any year"}` : "All years"} · ${data.total} saved works · ${data.abstracts} abstracts · ${data.pdfs} PDFs`), actions);
-  if (!editable) root.append(muted("Read-only topic. You can add its papers to the shared Library without changing the topic."));
-  else if (!enabled) root.append(muted("Pi is unavailable. Use Find papers to add sources and mark key papers in Literature."));
+  const toolbar = node("div", "", "survey-tools"), actions = node("div", "", "topic-strip");
+  if (editable && enabled) actions.append(button("Draft timeline from surveys", startTimeline, "topic-text"));
+  if (editable) actions.append(button("Find papers", () => setView("search"), "topic-text"));
+  actions.append(button(`Literature (${data.total})`, () => setView("papers"), "topic-text"));
+  if (outside?.total) actions.append(button(`${outside.total} outside Library`, () => setView("outside"), "topic-text"));
+  toolbar.append(tabs, actions);
+  root.append(toolbar);
+  const coverage = muted(`${scope.fromYear || scope.toYear ? `${scope.fromYear || "Any year"} – ${scope.toYear || "any year"}` : "All years"} · ${data.total} saved works · ${data.abstracts} abstracts · ${data.pdfs} PDFs`);
+  if (mode !== "intro") root.append(coverage);
   function section(title, note) {
     const panel = node("section", "", "survey-panel");
     panel.append(node("h2", title));
@@ -41,6 +44,14 @@ export function fieldSurvey({ node, button, link, mode, scope, data, included, e
     if (!data.total) chart.append(muted("Add papers to see the distribution. Timeline citations are counted separately."));
   }
   if (mode === "intro") {
+    const events = data.development ?? [];
+    if (events.length) root.append(surveyChronology({ points: events, state: timelineState, node, button, link }));
+    else section("Development timeline", editable && enabled
+      ? "Draft from reviews, check each quote and save selected milestones."
+      : "No milestones saved for this topic. Browse its papers and research directions below.");
+    root.append(coverage);
+    if (!editable) root.append(muted("Read-only topic. You can add its papers to the shared Library without changing the topic."));
+    else if (!enabled) root.append(muted("Pi is unavailable. Use Find papers to add sources and mark key papers in Literature."));
     if (outside.total) {
       const candidates = section(`Outside Library · ${outside.total}`,
         "Preview of the newest records in this topic without a Library match. Review them before adding to the shared collection.");
@@ -52,24 +63,6 @@ export function fieldSurvey({ node, button, link, mode, scope, data, included, e
       }
       candidates.append(list, jump("Review papers for Library", "outside"));
     }
-    const events = data.development ?? [];
-    const history = section("How the field evolved", events.length
-      ? "Saved milestones from reviews. Expand each source to verify the year and wording."
-      : "No milestones saved. Draft from dated passages in reviews, check the quotes and save the events you want.");
-    const timeline = node("ol", "", "survey-line");
-    for (const point of events) {
-      const row = node("li"), sources = node("details");
-      sources.append(node("summary", `Survey sources (${point.citations.length})`));
-      for (const source of point.citations) {
-        sources.append(source.url ? link(source.title, source.url, "topic-text") : node("strong", source.title),
-          muted([source.surveyYear, source.page ? `PDF p. ${source.page}` : "Abstract",
-            source.sourceChanged ? "Original PDF version unavailable" : ""].filter(Boolean).join(" · ")),
-          node("blockquote", source.quote));
-      }
-      row.append(node("h3", `${point.year} · ${point.title}`), node("p", point.description), sources);
-      timeline.append(row);
-    }
-    history.append(timeline);
     const branches = section("Research directions", "Open a branch to explore its own timeline and reading list.");
     const directions = node("div", "", "topic-strip");
     for (const group of data.groups) directions.append(button(`${group.title} · ${group.total}`, () => openBranch(group.topicId), "topic-text"));
@@ -78,7 +71,10 @@ export function fieldSurvey({ node, button, link, mode, scope, data, included, e
     if (editable && enabled) branches.append(button("Draft research directions", suggest));
     const path = section("Reading path", "Start with the cited reviews, then follow papers marked as milestones from oldest to newest.");
     const readings = new Map();
-    for (const point of events) for (const citation of point.citations) readings.set(citation.url || citation.title, citation);
+    for (const point of events) for (const citation of point.citations) {
+      const key = citation.url?.split("#")[0] || citation.title;
+      if (!readings.has(key)) readings.set(key, citation);
+    }
     const list = node("ol");
     for (const paper of [...readings.values(), ...[...data.milestones].reverse()]) {
       const row = node("li"), url = paper.libraryId ? `/paper/${paper.libraryId}` : paper.url;
@@ -88,7 +84,6 @@ export function fieldSurvey({ node, button, link, mode, scope, data, included, e
     }
     path.append(list);
     if (!list.children.length) path.append(muted("Save a timeline or mark a paper as a Milestone in Literature."));
-    trend();
     return root;
   }
   if (mode === "gaps") {

@@ -85,7 +85,7 @@ try {
         await timeline.getByRole('button', { name: 'Save selected milestones' }).click();
         await page.getByRole('heading', { name: '2012 · Paired observations' }).waitFor();
         await page.getByRole('heading', { name: 'Reading path' }).waitFor();
-        await page.getByText('Survey sources (1)', { exact: true }).click();
+        await page.locator('.chron-reference summary').first().click();
         await page.locator('.survey-line').getByRole('link', { name: 'Survey of image restoration and denoising' }).waitFor();
       }
       if (width >= 390) {
@@ -121,7 +121,7 @@ try {
       await page.getByRole('heading', { name: `Optics ${width}` }).waitFor();
       const topicTree = page.getByRole('complementary', { name: 'Research topic tree' });
       assert.equal(await topicTree.isVisible(), width > 720);
-      if (width <= 720) await page.getByRole('button', { name: 'Research topics', exact: true }).click();
+      if (width <= 720) await page.getByRole('button', { name: 'Topic tree', exact: true }).click();
       await page.getByRole('button', { name: 'New subtopic', exact: true }).click();
       await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Imaging');
       await page.getByLabel('Visibility', { exact: true }).selectOption('public');
@@ -170,8 +170,8 @@ try {
       await preview.getByRole('button', { name: 'Back to results' }).click();
       await page.getByLabel('View', { exact: true }).selectOption('overview');
       await page.locator('#open-survey').click();
-      await page.locator('.survey-bar').filter({ hasText: '2025' }).waitFor();
       await page.getByRole('button', { name: 'Find a question' }).click();
+      await page.locator('.survey-bar').filter({ hasText: '2025' }).waitFor();
       await page.getByText('Only one microscope was evaluated.').waitFor();
       await page.getByRole('button', { name: 'Write a review' }).click();
       await page.getByText('Fictional optics collection').waitFor();
@@ -208,6 +208,13 @@ try {
       console.log(`Project review passed at ${width}px`);
     } finally { await context.close(); }
   }
+  await app.projects.create('admin', { title: 'Optics milestones', visibility: 'public' }, (project, topicId) => {
+    project.surveyTimelines = [{ topicId, points: Array.from({ length: 16 }, (_, i) => ({
+      id: 'event-' + i, year: 2000 + Math.floor(i / 2), track: i % 2 ? 'Glass' : 'Light',
+      title: 'Lens ' + i, description: 'An optical test was introduced. Details follow here.',
+      citations: [{ title: 'Synthetic optics review', page: 4, quote: 'Test ' + i }],
+    })) }];
+  });
   const sharedContext = await browser.newContext({ viewport: { width: 390, height: 900 } });
   try {
     const page = await sharedContext.newPage();
@@ -217,6 +224,19 @@ try {
     await page.locator('#login-form [type=submit]').click();
     const catalog = page.locator('#research-topic-catalog');
     await catalog.getByText('No private topics yet.').waitFor();
+    await catalog.getByRole('link', { name: 'Optics milestones', exact: true }).first().click();
+    await page.locator('.survey-line').waitFor();
+    assert.equal(await page.locator('.chron-start').count(), 8);
+    await page.getByRole('button', { name: 'Map', exact: true }).click();
+    await page.locator('.chron-marker').last().click();
+    await page.locator('.chron-reference summary').click();
+    await page.getByText('Test 15', { exact: true }).waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await page.getByLabel('Research direction', { exact: true }).selectOption('Light');
+    assert.equal(await page.locator('.chron-marker').count(), 8);
+    await page.getByPlaceholder('Search milestones').fill('Lens 15');
+    await page.getByText(/No matching milestones/).waitFor();
+    await page.goto(origin + '/projects');
     const sharedTopic = catalog.getByRole('link', { name: 'Imaging', exact: true }).first();
     await sharedTopic.click();
     await page.getByRole('heading', { name: 'Imaging', exact: true }).waitFor();

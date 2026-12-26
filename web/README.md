@@ -181,7 +181,7 @@ The Docker image installs locked production Web dependencies, Poppler, ImageMagi
 
 Open **Field Survey** in the Library sidebar, enter a field and optional years, then select **Start survey**. This creates a private research topic. To reuse a topic, open it and select **Field Survey**. The three views share the same topic.
 
-- **Get oriented** shows saved milestones with source excerpts, subtopics and a reading path. With Pi access, choose sources and review the proposed timeline before saving. Up to twelve reviews with dated passages can inform a draft. You can also use **Find papers** and mark milestones in **Literature**.
+- **Timeline** groups saved milestones by research direction and year. Choose **Map** to compare directions or **List** to read in order. Only years with evidence appear. The year columns are equally spaced. Select a milestone to see its description and open the review reference for the exact passage. The reading path lists cited reviews and marked papers. With Pi access, choose sources and review the proposed timeline before saving. Up to twelve reviews with dated passages can inform a draft. You can also use **Find papers** and mark milestones in **Literature**.
 - **Find a question** shows counts by publication year, comparison notes about limitations, and unresolved or conflicting PDF passages. The counts cover saved works, including candidates. A limitation in one paper still needs checking against later research.
 - **Write a review** brings together comparison notes on included papers and saved evidence. In **Literature**, open the screening form and expand **Comparison fields** to add methods, datasets, results and limitations. Follow **Build outline and export** to assemble the text and download Markdown or BibTeX.
 

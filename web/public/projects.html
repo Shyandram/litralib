@@ -7,8 +7,8 @@
     <link rel="icon" href="/brand/litralib-bookmark-v1-32.png" />
     <link rel="stylesheet" href="/design.css?v=2026-12-library-checkbox-1" />
     <link rel="stylesheet" href="/discovery.css?v=2" />
-    <link rel="stylesheet" href="/projects.css?v=7" />
-    <script type="module" src="/projects.js?v=11"></script>
+    <link rel="stylesheet" href="/projects.css?v=8" />
+    <script type="module" src="/projects.js?v=12"></script>
   </head>
   <body class="discovery project-page">
     <header class="discovery-header">
@@ -49,14 +49,14 @@
       </section>
       <section id="project-workspace" hidden>
         <div class="project-controls">
-          <button id="toggle-topic-tree" class="topic-text" aria-expanded="false" aria-controls="project-tree" type="button">Research topics</button>
+          <button id="toggle-topic-tree" class="topic-text" aria-expanded="false" aria-controls="project-tree" type="button">Topic tree</button>
           <nav id="project-path" class="project-breadcrumb" aria-label="Topic path"></nav>
         </div>
         <div class="project-columns">
           <aside id="project-tree" aria-label="Research topic tree" hidden></aside>
           <section class="project-content">
             <header class="project-topic-head">
-              <div><h1 id="project-title"></h1><p id="topic-visibility" class="discovery-muted"></p><p id="project-question" class="discovery-muted" hidden></p></div>
+              <div><h1 id="project-title"></h1><p id="topic-visibility" class="discovery-muted"></p><details id="question-details" hidden><summary>Scope and sources</summary><p id="project-question" class="discovery-muted"></p></details></div>
               <div class="discovery-actions">
                 <button id="open-survey" class="button primary" type="button">Field Survey</button>
                 <button id="edit-topic" class="topic-text" type="button">Edit topic</button>

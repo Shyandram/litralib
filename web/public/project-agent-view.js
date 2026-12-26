@@ -95,7 +95,12 @@ export function createProjectAgentView({ api, node, input, link, closeAfterApply
         const source = node("p", [citation.surveyYear, citation.page ? `PDF page ${citation.page}` : "Abstract"].filter(Boolean).join(" · "), "discovery-muted");
         evidence.append(survey, source, node("blockquote", citation.quote));
       }
-      choices.append(row, node("p", point.description), evidence);
+      const track = node("input");
+      track.name = "track-" + point.id;
+      track.maxLength = 60;
+      track.placeholder = "e.g. Image editing";
+      track.value = point.track || "";
+      choices.append(row, node("p", point.description), input("Research direction (optional)", track), evidence);
     }
     const apply = node("button", "Save selected milestones", "button primary");
     acceptance.append(choices, apply);
@@ -103,8 +108,10 @@ export function createProjectAgentView({ api, node, input, link, closeAfterApply
       event.preventDefault();
       apply.disabled = true;
       try {
-        const milestones = new FormData(acceptance).getAll("milestones");
-        const applied = await api(`/api/projects/agent/${job.id}/apply`, { method: "POST", body: { milestones } });
+        const fields = new FormData(acceptance);
+        const milestones = fields.getAll("milestones");
+        const tracks = Object.fromEntries(milestones.map(id => [id, fields.get("track-" + id)]));
+        const applied = await api(`/api/projects/agent/${job.id}/apply`, { method: "POST", body: { milestones, tracks } });
         dialog.close();
         await closeAfterApply(applied);
       } catch (error) { report.textContent = error.message; }

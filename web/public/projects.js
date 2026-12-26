@@ -1,8 +1,9 @@
-import { fieldSurvey, surveyModes } from "./field-survey.js?v=3";
+import { surveyChronology } from "./survey-chronology.js?v=1";
+import { fieldSurvey, surveyModes } from "./field-survey.js?v=4";
 import { applyTheme, watchTheme } from "./theme.js";
 import { createProjectNotesViews } from "./project-notes-view.js?v=2";
 import { paperReferencesPanel } from "./paper-references.js?v=2";
-import { createProjectAgentView } from "./project-agent-view.js?v=6";
+import { createProjectAgentView } from "./project-agent-view.js?v=7";
 import { splitPreview } from "./split-preview.js?v=1";
 import { authorReviewPanel } from "./project-author-review.js?v=1";
 
@@ -157,7 +158,7 @@ function selectTopic(topicId, { view, focus = true, load = true } = {}) {
   title.textContent = topic.title;
   title.tabIndex = -1;
   question.textContent = topic.question;
-  question.hidden = !topic.question;
+  byId("question-details").hidden = !topic.question;
   byId("topic-visibility").textContent = topic.visibility === "public" ? "Public topic" : "Private topic";
   byId("edit-topic").hidden = !canEdit();
   const path = pathFor(topic), breadcrumb = byId("project-path");
@@ -767,24 +768,7 @@ function renderOverview(data) {
   const points = (data.development ?? []).filter(point => (!state.fromYear || point.year >= Number(state.fromYear))
     && (!state.toYear || point.year <= Number(state.toYear)));
   if (!points.length) development.append(node("p", "No survey milestones saved for this view.", "discovery-muted"));
-  else {
-    const list = node("ol", "", "project-list");
-    for (const point of points) {
-      const row = node("li");
-      row.append(node("h3", `${point.year} · ${point.title}`), node("p", point.description));
-      const sources = node("details");
-      sources.append(node("summary", `Survey sources (${point.citations.length})`));
-      for (const source of point.citations) {
-        const title = source.url ? link(source.title, source.url) : node("span", source.title);
-        const context = [source.surveyYear, source.page ? `PDF page ${source.page}` : "Abstract",
-          source.sourceChanged ? "Original PDF version unavailable" : ""].filter(Boolean).join(" · ");
-        sources.append(title, node("p", context, "discovery-muted"), node("blockquote", source.quote));
-      }
-      row.append(sources);
-      list.append(row);
-    }
-    development.append(list);
-  }
+  else development.append(surveyChronology({ points, node, button, link, state: state.timeline ??= {} }));
   const publicationYears = node("details");
   publicationYears.open = state.showPublicationYears === true;
   publicationYears.addEventListener("toggle", () => { state.showPublicationYears = publicationYears.open; });
@@ -1183,6 +1167,9 @@ function renderComparison(result) {
 
 function syncTopicUrl() {
   const viewing = currentState().view === "survey";
+  workspace.classList.toggle("survey-active", viewing);
+  byId("question-details").open = !viewing;
+  if (viewing) showTree(false);
   byId("open-survey").hidden = viewing;
   byId("agent-subtopics").hidden = viewing || !canEdit() || !agent.enabled;
   byId("survey-home").textContent = "All surveys";
@@ -1240,7 +1227,7 @@ async function loadView() {
       ]);
       if (sequence !== currentRequest) return;
       viewContent.replaceChildren(fieldSurvey({
-        node, button, link, mode, scope, data, included, evidence, outside, editable: canEdit(), enabled: agent.enabled,
+        node, button, link, mode, scope, data, included, evidence, outside, timelineState: state.timeline ??= {}, editable: canEdit(), enabled: agent.enabled,
         changePage(offset) { state.surveyOffset = offset; void loadView(); },
         changeMode(next) { state.surveyMode = next; setView("survey"); },
         setView: view => {
