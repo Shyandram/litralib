@@ -397,7 +397,8 @@ export class ProjectAgent {
           if (timeline.points.some(existing => existing.year === point.year && existing.title === point.title)) continue;
           requireProject(timeline.points.length < 80, 'This topic has reached its timeline limit of 80 milestones.', 409);
           const track = clean(input.tracks?.[point.id] ?? point.track, 60);
-          timeline.points.push({ ...point, track, id: `${id}:${point.id}` });
+          const impact = clean(input.impacts?.[point.id] ?? point.impact, 100);
+          timeline.points.push({ ...point, track, impact, id: `${id}:${point.id}` });
         }
         timeline.points.sort((a, b) => a.year - b.year);
         return this.projects.describe(item);

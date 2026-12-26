@@ -1,4 +1,4 @@
-import { surveyChronology } from "./survey-chronology.js?v=1";
+import { surveyChronology } from "./survey-chronology.js?v=2";
 export const surveyModes = { intro: "Timeline", gaps: "Find a question", review: "Write a review" };
 
 export function fieldSurvey({ node, button, link, mode, scope, data, included, evidence, outside, timelineState, editable, enabled,

@@ -78,11 +78,13 @@ try {
         await timeline.getByRole('checkbox', { name: 'Search OpenAlex' }).uncheck();
         await timeline.getByRole('button', { name: 'Generate proposal' }).click();
         await timeline.getByRole('checkbox', { name: '2012 · Paired observations' }).check();
+        await timeline.getByLabel('Why this is a key milestone (optional)').fill('Introduced paired training.');
         await timeline.getByText(surveyQuote, { exact: true }).waitFor();
         const source = timeline.getByRole('link', { name: survey.title });
         assert.equal(await source.getAttribute('href'), `${origin}/paper/${survey.id}`);
         assert.equal(await source.getAttribute('target'), '_blank');
         await timeline.getByRole('button', { name: 'Save selected milestones' }).click();
+        await page.locator('.chron-impact').filter({ hasText: 'Introduced paired training.' }).waitFor();
         await page.getByRole('heading', { name: '2012 · Paired observations' }).waitFor();
         await page.getByRole('heading', { name: 'Reading path' }).waitFor();
         await page.locator('.chron-reference summary').first().click();
@@ -211,7 +213,7 @@ try {
   await app.projects.create('admin', { title: 'Optics milestones', visibility: 'public' }, (project, topicId) => {
     project.surveyTimelines = [{ topicId, points: Array.from({ length: 16 }, (_, i) => ({
       id: 'event-' + i, year: 2000 + Math.floor(i / 2), track: i % 2 ? 'Glass' : 'Light',
-      title: 'Lens ' + i, description: 'An optical test was introduced. Details follow here.',
+      title: 'Lens ' + i, impact: i === 15 ? 'Made glass measurable.' : '', description: 'An optical test was introduced. Details follow here.',
       citations: [{ title: 'Synthetic optics review', page: 4, quote: 'Test ' + i }],
     })) }];
   });
@@ -228,7 +230,10 @@ try {
     await page.locator('.survey-line').waitFor();
     assert.equal(await page.locator('.chron-start').count(), 8);
     await page.getByRole('button', { name: 'Map', exact: true }).click();
-    await page.locator('.chron-marker').last().click();
+    await page.locator('.chron-marker').first().click();
+    await page.locator('.chron-jump').click();
+    assert.equal(await page.locator('.chron-focus').evaluate(el => el === document.activeElement), true);
+    assert.equal(await page.locator('.chron-marker').last().getAttribute('aria-pressed'), 'true');
     await page.locator('.chron-reference summary').click();
     await page.getByText('Test 15', { exact: true }).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));

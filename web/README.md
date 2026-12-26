@@ -179,6 +179,8 @@ The Docker image installs locked production Web dependencies, Poppler, ImageMagi
 
 ## Field Survey
 
+When reviewing a timeline proposal, fill in **Why this is a key milestone** only for work that changed the approach, evidence or evaluation. Describe what changed relative to earlier work. Leave it empty for supporting events. Select a key milestone to locate it in the map or list and inspect its sources.
+
 Open **Field Survey** in the Library sidebar, enter a field and optional years, then select **Start survey**. This creates a private research topic. To reuse a topic, open it and select **Field Survey**. The three views share the same topic.
 
 - **Timeline** groups saved milestones by research direction and year. Choose **Map** to compare directions or **List** to read in order. Only years with evidence appear. The year columns are equally spaced. Select a milestone to see its description and open the review reference for the exact passage. The reading path lists cited reviews and marked papers. With Pi access, choose sources and review the proposed timeline before saving. Up to twelve reviews with dated passages can inform a draft. You can also use **Find papers** and mark milestones in **Literature**.

@@ -1,9 +1,9 @@
-import { surveyChronology } from "./survey-chronology.js?v=1";
-import { fieldSurvey, surveyModes } from "./field-survey.js?v=4";
+import { surveyChronology } from "./survey-chronology.js?v=2";
+import { fieldSurvey, surveyModes } from "./field-survey.js?v=5";
 import { applyTheme, watchTheme } from "./theme.js";
 import { createProjectNotesViews } from "./project-notes-view.js?v=2";
 import { paperReferencesPanel } from "./paper-references.js?v=2";
-import { createProjectAgentView } from "./project-agent-view.js?v=7";
+import { createProjectAgentView } from "./project-agent-view.js?v=8";
 import { splitPreview } from "./split-preview.js?v=1";
 import { authorReviewPanel } from "./project-author-review.js?v=1";
 

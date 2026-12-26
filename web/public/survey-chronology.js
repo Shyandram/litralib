@@ -60,8 +60,10 @@ export function surveyChronology({ points, state, node, button, link }) {
     const copy = node("div", "", "chron-copy");
     const heading = node("h3", point.title);
     heading.setAttribute("aria-label", `${point.year} · ${point.title}`);
+    if (point.impact) copy.append(node("strong", "◆ Key milestone", "chron-key"));
     copy.append(heading);
     if (point.track) copy.append(node("span", point.track, "chron-tag"));
+    if (point.impact) copy.append(node("p", point.impact, "chron-impact"));
     const sentence = point.description.match(/^.*?(?:[。！？]|[.!?](?=\s|$))/u)?.[0];
     if (sentence && sentence.length >= 12 && point.description.length > sentence.length + 8) {
       const more = node("details", "", "chron-more");
@@ -87,17 +89,41 @@ export function surveyChronology({ points, state, node, button, link }) {
   function render() {
     const term = search.value.trim().toLocaleLowerCase();
     const items = events.filter(p => (!filter.value || name(p) === filter.value)
-      && (!term || [p.year, p.title, p.track, p.description, ...p.citations.map(s => s.title)].join(" ").toLocaleLowerCase().includes(term)));
+      && (!term || [p.year, p.title, p.track, p.impact, p.description, ...p.citations.map(s => s.title)].join(" ").toLocaleLowerCase().includes(term)));
     const years = [...new Set(items.map(item => item.year))];
     const map = events.length > 1 && (state.mode || (matchMedia("(max-width: 720px)").matches || years.length > 15 ? "list" : "map")) === "map";
     tableView.setAttribute("aria-pressed", String(map));
     listView.setAttribute("aria-pressed", String(!map));
     count.textContent = [years.length > 1 ? `${years[0]}–${years.at(-1)}` : years[0],
-      `${items.length} milestone${items.length === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+      `${items.length} event${items.length === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
     body.replaceChildren();
     if (!items.length) {
       body.append(node("p", "No matching milestones. Try another term or direction.", "discovery-muted"));
       return;
+    }
+    const featured = items.filter(p => p.impact);
+    const targets = new Map();
+    if (featured.length && items.length > 1) {
+      const highlights = node("section", "", "chron-highlights");
+      const rail = node("ol");
+      highlights.append(node("h3", "Key milestones"), rail);
+      for (const point of featured) {
+        const item = node("li");
+        const jump = button("", () => {
+          let target = targets.get(point);
+          if (map) {
+            target.click();
+            target.scrollIntoView({ block: "nearest", inline: "center" });
+            target = body.querySelector(".chron-focus");
+          }
+          target.focus({ preventScroll: true });
+          target.scrollIntoView({ block: "center", inline: "center" });
+        }, "chron-jump");
+        jump.append(node("span", String(point.year)), node("strong", point.title), node("span", point.impact));
+        item.append(jump);
+        rail.append(item);
+      }
+      body.append(highlights);
     }
     if (!map) {
       const list = node("ol", "", "survey-line");
@@ -105,6 +131,8 @@ export function surveyChronology({ points, state, node, button, link }) {
         const row = node("li");
         const start = point.year !== items[index - 1]?.year;
         if (start) row.className = "chron-start";
+        row.tabIndex = -1;
+        targets.set(point, row);
         row.append(article(point, start));
         list.append(row);
       }
@@ -117,6 +145,7 @@ export function surveyChronology({ points, state, node, button, link }) {
     scroller.setAttribute("aria-label", "Milestones by research direction and year. Scroll horizontally for more years.");
     const table = node("table"), header = table.createTHead().insertRow();
     const panel = node("div", "", "chron-focus");
+    panel.tabIndex = -1;
     panel.setAttribute("aria-live", "polite");
     const buttons = new Map();
     function select(point) {
@@ -141,6 +170,8 @@ export function surveyChronology({ points, state, node, button, link }) {
         const cell = row.insertCell();
         for (const point of matching.filter(item => item.year === year)) {
           const control = button(point.title, () => select(point), "chron-marker");
+          targets.set(point, control);
+          if (point.impact) control.prepend("◆ ");
           control.title = `${year} · ${point.title}`;
           control.setAttribute("aria-label", control.title);
           buttons.set(point, control);
@@ -150,7 +181,7 @@ export function surveyChronology({ points, state, node, button, link }) {
     }
     scroller.append(table);
     body.append(scroller, node("small", "Only milestone years are shown. Select a study to see its sources.", "discovery-muted"), panel);
-    const active = items.find(p => p.id === state.selected) || items[0];
+    const active = items.find(p => p.id === state.selected) || featured[0] || items[0];
     select(active);
     requestAnimationFrame(() => {
       if (!scroller.isConnected) return;
