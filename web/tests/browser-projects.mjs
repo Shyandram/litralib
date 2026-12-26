@@ -41,6 +41,10 @@ try {
       const setup = page.getByRole('dialog', { name: 'Draft timeline from surveys' });
       await setup.getByRole('button', { name: 'Close' }).click();
       await page.getByRole('heading', { name: 'Reading path' }).waitFor();
+      await page.getByRole('button', { name: 'Find papers', exact: true }).click();
+      assert.ok(await page.getByRole('checkbox', { name: 'Online indexes' }).isChecked());
+      assert.ok(await page.getByRole('checkbox', { name: 'arXiv titles' }).isChecked());
+      await page.locator('#open-survey').click();
       await page.getByRole('button', { name: 'Find a question' }).click();
       await page.getByRole('heading', { name: 'Limitations to investigate' }).waitFor();
       await page.getByRole('button', { name: 'Write a review' }).click();
@@ -191,6 +195,15 @@ try {
       assert.equal(await page.locator('html').getAttribute('data-theme'), width === 320 ? 'contrast' : width === 390 ? 'dark' : 'light');
       await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `text at 200% fits at ${width}px`);
+      if (width === 1440) {
+        await page.getByLabel('View', { exact: true }).selectOption('papers');
+        await page.getByRole('button', { name: 'Add a paper' }).click();
+        const manual = page.locator('#manual-paper-editor');
+        await manual.getByLabel('Title').fill('Synthetic camera study');
+        await manual.getByLabel('Year').fill('2025');
+        await manual.getByRole('button', { name: 'Add paper' }).click();
+        await page.getByRole('button', { name: 'Synthetic camera study' }).waitFor();
+      }
       assert.deepEqual(errors, []);
       console.log(`Project review passed at ${width}px`);
     } finally { await context.close(); }
@@ -210,6 +223,14 @@ try {
     await page.getByText('Public topic', { exact: true }).waitFor();
     await page.locator('#open-survey').click();
     await page.getByText(/Read-only topic/).waitFor();
+    await page.getByRole('button', { name: 'Review papers for Library' }).click();
+    await page.getByRole('checkbox', { name: 'Select for Library: Synthetic camera study' }).check();
+    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', { name: 'Add 1 to Library' }).click();
+    await page.getByText(/1 added to Library/).waitFor();
+    await page.getByLabel('Library', { exact: true }).selectOption('library');
+    await page.getByRole('button', { name: 'Synthetic camera study' }).waitFor();
+    await page.locator('#open-survey').click();
     await page.getByRole('button', { name: 'Write a review' }).click();
     await page.getByText(/private to the topic owner/).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Review evidence' }).count(), 0);

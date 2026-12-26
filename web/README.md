@@ -186,3 +186,9 @@ Open **Field Survey** in the Library sidebar, enter a field and optional years, 
 - **Write a review** brings together comparison notes on included papers and saved evidence. In **Literature**, open the screening form and expand **Comparison fields** to add methods, datasets, results and limitations. Follow **Build outline and export** to assemble the text and download Markdown or BibTeX.
 
 A saved timeline citation does not add a paper to Literature. Add the sources you intend to screen. Readers of a shared topic can see its public papers and milestones. Comparison notes, highlights and outlines stay private.
+
+### From a survey to the shared Library
+
+In **Field Survey → Find papers**, review the search terms and sources before pressing **Search**. A fresh survey search includes the Library, online indexes and arXiv titles. The external sources receive your search terms. The arXiv title search retrieves up to 100 recent matches when enabled. Check **Search coverage** for limits or unavailable providers. Adding a result to the topic saves a candidate for screening.
+
+Use **Review papers for Library** or filter **Literature** by **Outside Library**. Members can select up to 20 records on the current page and confirm **Add to Library**, including from a read-only public topic. This shares the bibliographic fields and available abstracts with Library members. Project notes, screening decisions, labels and PDF files stay separate. The server checks DOI, arXiv ID and normalized title again when saving and skips matches without overwriting existing records.

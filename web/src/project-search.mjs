@@ -224,9 +224,13 @@ function preferredEdition(versions) {
     ?? versions.find(hasDate) ?? versions[0];
 }
 
-export function projectPapers(project, topicId, params, lookupLibrary, { metrics, ratings } = {}) {
+export function projectPapers(project, topicId, params, lookupLibrary, { metrics, ratings, matchLibrary } = {}) {
   const topics = relatedTopicIds(project, topicId, params.get('descendants') === '1');
   const records = projectRows(project, topics, lookupLibrary);
+  const collection = params.get('collection');
+  if (matchLibrary) for (const row of records) {
+    if (row.available && !row.libraryId) row.matchedLibraryId = matchLibrary(row);
+  }
   const completeness = params.get('completeness'), status = params.get('status'), type = params.get('type');
   const ranks = params.getAll('rank').filter(Boolean).slice(0, 4);
   const matchRating = row => {
@@ -246,7 +250,9 @@ export function projectPapers(project, topicId, params, lookupLibrary, { metrics
     const known = metrics?.(row);
     if (known) Object.assign(row, known);
   }
-  const selected = scoped.filter(row => (!status || row.assignments.some(item => item.status === status))
+  const selected = scoped.filter(row => (collection !== 'outside' || row.available && !row.libraryId && !row.matchedLibraryId)
+    && (collection !== 'library' || row.libraryId || row.matchedLibraryId)
+    && (!status || row.assignments.some(item => item.status === status))
     && (!type || row.type === type)
     && (!label || (label === 'Unclassified' && !labels(row).length) || labels(row).some(item => item.name === label))
     && (date === null || publicationYear(preferredEdition(groups.get(workId(row)))) === date)
@@ -350,7 +356,7 @@ export function projectOverview(project, topicId, params, lookupLibrary, metrics
   return { ...timelineCounts(rows), groups };
 }
 
-export async function searchProject({ project, topicId, run, pageInput, library, lookupLibrary, intake, plugins, lookup, admitOnline, onlineSearch, searchFulltext, appendOnline = false }) {
+export async function searchProject({ project, topicId, run, pageInput, library, lookupLibrary, intake, plugins, lookup, admitOnline, onlineSearch, arxivSearch, searchFulltext, appendOnline = false }) {
   const local = [], coverage = [];
   const textEligible = new Map();
   for (const source of SOURCES) {
@@ -422,8 +428,29 @@ export async function searchProject({ project, topicId, run, pageInput, library,
       externalResults = fallback.results.map((record, index) => ({ ...projectBibliography(record, record.source), resultKey: String(index + 1) }));
       coverage.push(...fallback.coverage.map(item => ({ source: 'online', ...item })));
     }
-    local.push(...externalResults.filter(row => scopeMatches(row, run)));
   }
+  if (run.sources.includes('arxiv') && run.q) {
+    if (run.externalResults) coverage.push(...run.coverage.filter(item => item.source === 'arxiv'));
+    else if (!plugins.arxiv?.enabled) coverage.push({ source: 'arxiv', status: 'disabled' });
+    else if (isDiscoveryIdentifier(run.q)) coverage.push({ source: 'arxiv', status: 'title required' });
+    else {
+      const release = admitOnline();
+      try {
+        const terms = run.q.replace(/["\\]/g, ' ').trim();
+        const hits = terms ? await arxivSearch(`ti:"${terms}"`, { max: 100 }) : [];
+        const papers = hits.slice(0, 100).map(paper => {
+          const record = projectBibliography({ ...paper, type: 'preprint', year: paper.published.slice(0, 4),
+            authors: paper.authors.join(' and ') }, 'arxiv');
+          return { ...record, resultKey: 'arxiv:' + record.arxiv };
+        }).filter(row => row.arxiv);
+        externalResults = [...externalResults, ...papers];
+        coverage.push({ source: 'arxiv', status: 'preview', limit: 100, matched: papers.length });
+      } catch {
+        coverage.push({ source: 'arxiv', status: 'unavailable' });
+      } finally { release(); }
+    }
+  }
+  local.push(...externalResults.filter(row => scopeMatches(row, run)));
   const records = sortRows(deduplicate(local), run.sort);
   return { ...page(records, pageInput), coverage, externalResults, onlineCursor };
 }

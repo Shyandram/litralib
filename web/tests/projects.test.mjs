@@ -10,7 +10,13 @@ test('member projects retain topic scope, per-topic decisions, weekly provenance
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'litralib-projects-'));
   t.after(() => fs.rm(dir, { recursive: true, force: true }));
   const password = 'fixture-project-password';
+  let titleRequests = 0;
   const app = await createPaperlibServer({
+    projectArxivSearch: async query => {
+      titleRequests++;
+      assert.equal(query, 'ti:"Synthetic optics"');
+      return [{ title: 'Synthetic optics example', authors: ['Example Author'], arxiv: '2403.12345', published: '2024-03-01' }];
+    },
     dataDir: path.join(dir, 'original'), password,
     lookupMetadata: async (provider, _settings, query) => {
       assert.equal(provider, 'crossref');
@@ -168,10 +174,39 @@ test('member projects retain topic scope, per-topic decisions, weekly provenance
   for (const section of ['evidence', 'outline', 'search', 'export']) await call(route(leaf.id) + '/' + section, { cookie: admin }, 404);
   await call(route(nestedPrivate.id) + '/overview', { cookie: admin }, 404);
   await call(route(leaf.id), { cookie: admin, method: 'PATCH', body: { title: 'Changed title' } }, 404);
+  const [external] = await call(route(leaf.id) + '/papers', { method: 'POST', body: { candidates: [
+    { title: 'A synthetic optics experiment', arxiv: '2401.01234', year: '2024', abstract: 'Public summary', note: 'private draft' },
+  ] } });
+  const [privateRecord] = await call(route(nestedPrivate.id) + '/papers', { method: 'POST',
+    body: { candidates: [{ title: 'Hidden experiment', year: '2024' }] } });
+  const collect = paperIds => ({ cookie: admin, method: 'POST', body: { descendants: true, paperIds } });
+  const outside = () => call(route(leaf.id) + '/papers?collection=outside', { cookie: admin });
+  assert.ok((await outside()).results.some(item => item.id === external.id));
+  await call(route(leaf.id) + '/collect', collect([external.id, privateRecord.id]), 404);
+  assert.equal(app.store.findDuplicate({ title: 'A synthetic optics experiment' }), null);
+  const additions = await Promise.all([1, 2].map(() => call(route(leaf.id) + '/collect', collect([external.id]))));
+  assert.equal(additions.flatMap(r => r.added).length, 1);
+  assert.equal(additions.reduce((n, r) => n + r.skipped, 0), 1);
+  const imported = app.store.findDuplicate({ arxiv: '2401.01234v2' }).paper;
+  assert.equal(imported.abstract, 'Public summary');
+  assert.doesNotMatch(JSON.stringify(imported), /private draft/);
+  assert.ok(!(await outside()).results.some(item => item.id === external.id));
+  const inLibrary = await call(route(leaf.id) + '/papers?collection=library', { cookie: admin });
+  assert.equal(inLibrary.results.find(item => item.id === external.id).matchedLibraryId, imported.id);
   await call(route(leaf.id), { method: 'PATCH', body: { visibility: 'private' } });
+  await call(route(leaf.id) + '/collect', collect([external.id]), 404);
   await call(route(leaf.id) + '/overview', { cookie: admin }, 404);
   assert.equal((await call(base + '?topic=' + nestedPublic.id, { cookie: admin })).rootId, nestedPublic.id);
 
+  const byTitle = await call(route(leaf.id) + '/search', { method: 'POST', body: { q: 'Synthetic optics', sources: ['arxiv'] } });
+  assert.equal(byTitle.results[0].arxiv, '2403.12345');
+  const reopened = await call(route(leaf.id) + '/search?run=' + byTitle.run.id);
+  assert.equal(reopened.results[0].title, 'Synthetic optics example');
+  assert.equal(titleRequests, 1);
+  const [savedExternal] = await call(route(leaf.id) + '/papers', { method: 'POST',
+    body: { candidates: [{ runId: byTitle.run.id, resultKey: byTitle.results[0].resultKey }] } });
+  assert.equal(savedExternal.libraryId, null);
+  assert.equal(app.store.findDuplicate({ arxiv: '2403.12345' }), null);
   const backupResponse = await request('/api/admin/backup', { cookie: admin });
   const backup = await backupResponse.json();
   assert.ok(backup.manifest.included.includes('projects'));

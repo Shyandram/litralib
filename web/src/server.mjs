@@ -1473,6 +1473,37 @@ export async function createPaperlibServer(overrides = {}) {
           if (!projectId && method === "GET") { apiSuccess(response, projects.list(owner)); return; }
           if (!projectId && method === "POST") { apiSuccess(response, await projects.create(owner, await readJson(request, config.maxJsonBytes)), 201); return; }
           const requestedTopic = topics ? topicId : url.searchParams.get("topic");
+          // Collecting a shared bibliography changes the caller's library, never the source project.
+          if (method === "POST" && topics === "topics" && topicId && section === "collect" && !recordId && !extra.length) {
+            const input = await readJson(request, 16 * 1024);
+            const ids = Array.isArray(input?.paperIds) ? [...new Set(input.paperIds)] : [];
+            requireProject(ids.length > 0 && ids.length <= 20, "Select up to 20 papers.");
+            const result = await store.transaction(async draft => {
+              if (resolveIdentity(request)?.accountId !== owner) throw new HttpError(401, "Authentication required.", "AUTH_REQUIRED");
+              const { project } = projects.readTopic(owner, projectId, topicId);
+              projectTopic(project, topicId);
+              const scope = relatedTopicIds(project, topicId, input.descendants === true);
+              const entries = ids.map(id => project.papers.find(entry => entry.id === id &&
+                entry.assignments.some(assignment => scope.has(assignment.topicId))));
+              requireProject(entries.every(Boolean), "Paper not found in this topic.", 404);
+              const added = [];
+              for (const entry of entries) {
+                if (entry.libraryId) continue;
+                const { title, authors, year, doi, arxiv, type, journal, booktitle, pages, volume, number, publisher, abstract } = entry.record;
+                const record = { title, authors, year, doi, arxiv, type, journal, booktitle, pages, volume, number, publisher, abstract };
+                if (doi) record.url = "https://doi.org/" + doi.split("/").map(encodeURIComponent).join("/");
+                else if (arxiv) record.url = "https://arxiv.org/abs/" + arxiv;
+                if (draft.findDuplicate(record)) continue;
+                const paper = await draft.create(record, { ownerId: owner });
+                added.push(paper.id);
+              }
+              return { added, skipped: ids.length - added.length };
+            });
+            if (result.added.length) notifyWatches(result.added);
+            for (const id of result.added) await fulltext?.refresh(id);
+            apiSuccess(response, result);
+            return;
+          }
           const { project, canEdit } = method === "GET" ? projects.readTopic(owner, projectId, requestedTopic)
             : { project: projects.get(owner, projectId), canEdit: true };
           if (!topics && method === "GET") { apiSuccess(response, { ...projects.describe(project), canEdit }); return; }
@@ -1706,6 +1737,7 @@ export async function createPaperlibServer(overrides = {}) {
             if (!recordId && method === "GET") {
               apiSuccess(response, projectPapers(project, topicId, url.searchParams, lookupLibrary, {
                 metrics: paper => references.cached(paper), ratings: paper => venueCatalog.ratings(paper),
+                matchLibrary: store.libraryMatcher(),
               }));
               return;
             }
@@ -1740,6 +1772,7 @@ export async function createPaperlibServer(overrides = {}) {
             const { externalResults, onlineCursor, ...result } = await searchProject({
               project, topicId, run, pageInput, library: store.data.papers, lookupLibrary, intake: weekly.intake,
               plugins: settingsStore.data.plugins, lookup: lookupPaperMetadata, admitOnline: () => admitDiscoveryLookup(request),
+              arxivSearch: overrides.projectArxivSearch ?? arxivSearchPage,
               appendOnline, onlineSearch: (query, scope) => references.search(query, scope),
               searchFulltext: (query, eligible) => {
                 const status = fulltext?.status()?.status ?? "off", limit = 50;

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { bibliographyRecord, PAPER_ID } from './discovery.mjs';
 
 export const PROJECT_STATUSES = ['candidate', 'needs-full-text', 'included', 'excluded'];
-export const PROJECT_SOURCES = ['library', 'weekly', 'online', 'project'];
+export const PROJECT_SOURCES = ['library', 'weekly', 'online', 'project', 'arxiv'];
 const clean = (value, max = 400) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 const uuid = () => crypto.randomUUID();
 const emptySnapshot = () => ({ version: 1, projects: [] });

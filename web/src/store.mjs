@@ -302,6 +302,26 @@ export class LibraryStore {
     return this.data.papers.find((paper) => paper.id === id) ?? null;
   }
 
+  // Build once for a list of project records, using the same priority as findDuplicate.
+  libraryMatcher() {
+    const keys = paper => {
+      const ids = sourceIdentifiers(paper);
+      const title = normalizedTitle(paper.title);
+      return [ids.doi || normalizedDoi(paper.doi), ids.arxiv || normalizedArxiv(paper.arxiv),
+        title === "untitled paper" ? "" : title];
+    };
+    const indexes = [new Map(), new Map(), new Map()];
+    for (const paper of this.data.papers) {
+      keys(paper).forEach((key, i) => {
+        if (key && !indexes[i].has(key)) indexes[i].set(key, paper.id);
+      });
+    }
+    return paper => {
+      const [doi, arxiv, title] = keys(paper);
+      return indexes[0].get(doi) || indexes[1].get(arxiv) || indexes[2].get(title);
+    };
+  }
+
   findDuplicate(input, { excludeId = "" } = {}) {
     const identifiers = sourceIdentifiers(input ?? {});
     const doi = identifiers.doi || normalizedDoi(input?.doi);

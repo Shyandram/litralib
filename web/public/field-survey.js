@@ -1,6 +1,6 @@
 export const surveyModes = { intro: "Get oriented", gaps: "Find a question", review: "Write a review" };
 
-export function fieldSurvey({ node, button, link, mode, scope, data, included, evidence, editable, enabled,
+export function fieldSurvey({ node, button, link, mode, scope, data, included, evidence, outside, editable, enabled,
   changeMode, changePage, setView, startTimeline, openBranch, openYear, suggest }) {
   const root = node("section", "", "field-survey");
   const muted = text => node("p", text, "discovery-muted");
@@ -17,7 +17,7 @@ export function fieldSurvey({ node, button, link, mode, scope, data, included, e
   if (editable) actions.append(jump("Find papers", "search"));
   actions.append(jump("Literature", "papers"));
   root.append(tabs, muted(`${scope.fromYear || scope.toYear ? `${scope.fromYear || "Any year"} – ${scope.toYear || "any year"}` : "All years"} · ${data.total} saved works · ${data.abstracts} abstracts · ${data.pdfs} PDFs`), actions);
-  if (!editable) root.append(muted("Read-only topic. Only its shared literature and saved milestones are available."));
+  if (!editable) root.append(muted("Read-only topic. You can add its papers to the shared Library without changing the topic."));
   else if (!enabled) root.append(muted("Pi is unavailable. Use Find papers to add sources and mark key papers in Literature."));
   function section(title, note) {
     const panel = node("section", "", "survey-panel");
@@ -41,6 +41,17 @@ export function fieldSurvey({ node, button, link, mode, scope, data, included, e
     if (!data.total) chart.append(muted("Add papers to see the distribution. Timeline citations are counted separately."));
   }
   if (mode === "intro") {
+    if (outside.total) {
+      const candidates = section(`Outside Library · ${outside.total}`,
+        "Preview of the newest records in this topic without a Library match. Review them before adding to the shared collection.");
+      const list = node("ul", "", "survey-candidates");
+      for (const paper of outside.results) {
+        const row = node("li"), label = [paper.year, paper.title].filter(Boolean).join(" · ");
+        row.append(paper.url ? link(label, paper.url, "topic-text") : node("span", label));
+        list.append(row);
+      }
+      candidates.append(list, jump("Review papers for Library", "outside"));
+    }
     const events = data.development ?? [];
     const history = section("How the field evolved", events.length
       ? "Saved milestones from reviews. Expand each source to verify the year and wording."

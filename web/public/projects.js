@@ -1,4 +1,4 @@
-import { fieldSurvey, surveyModes } from "./field-survey.js?v=2";
+import { fieldSurvey, surveyModes } from "./field-survey.js?v=3";
 import { applyTheme, watchTheme } from "./theme.js";
 import { createProjectNotesViews } from "./project-notes-view.js?v=2";
 import { paperReferencesPanel } from "./paper-references.js?v=2";
@@ -13,7 +13,7 @@ const viewContent = byId("project-view-content"), message = byId("project-messag
 const includeSubtopics = byId("include-subtopics"), topicDialog = byId("topic-editor"), manualDialog = byId("manual-paper-editor");
 const paperPreview = byId("project-preview"), preview = splitPreview(byId("project-preview-divider"));
 const STATUS = { candidate: "Candidate", "needs-full-text": "Needs full text", included: "Included", excluded: "Excluded" };
-const SOURCES = { project: "This project", library: "Library", weekly: "Weekly papers", online: "Online indexes" };
+const SOURCES = { project: "This project", library: "Library", weekly: "Weekly papers", online: "Online indexes", arxiv: "arXiv titles" };
 const PUBLICATION_TYPES = [["", "Any publication type"], ["article", "Journal article"], ["inproceedings", "Conference paper"],
   ["preprint", "Preprint"], ["book", "Book"], ["incollection", "Book chapter"], ["phdthesis", "Doctoral thesis"],
   ["mastersthesis", "Master’s thesis"], ["misc", "Other or unknown"]];
@@ -454,7 +454,7 @@ manualDialog.querySelector("form").addEventListener("submit", async event => {
 function paperLinks(paper) {
   const links = node("div", "", "discovery-actions");
   links.append(...paper.links.map(item => link(item.label, item.url)));
-  const libraryId = paper.libraryId || (paper.source === "library" ? paper.id : "");
+  const libraryId = paper.libraryId || paper.matchedLibraryId || (paper.source === "library" ? paper.id : "");
   if (libraryId) links.append(link("Library record", `/paper/${libraryId}`));
   if (libraryId && paper.fulltextHit) links.append(link(`Open PDF page ${paper.fulltextHit.page}`, `/paper/${libraryId}?view=paper&page=${paper.fulltextHit.page}`));
   return links;
@@ -691,7 +691,7 @@ function switchToLiterature({ completeness = "", target = topic.id, date, label 
   const branch = target !== topic.id;
   selectTopic(target, { view: "papers", load: false });
   if (branch) includeSubtopics.checked = currentState().descendants = true;
-  Object.assign(currentState(), { completeness, q, offset: 0, drilldown: { date, label, labelKind: kind, fromYear, toYear, authorKey } });
+  Object.assign(currentState(), { completeness, q, collection: "", offset: 0, drilldown: { date, label, labelKind: kind, fromYear, toYear, authorKey } });
   void loadView();
 }
 
@@ -795,6 +795,8 @@ function renderOverview(data) {
 
 function renderLiterature(data) {
   const state = currentState(), controls = node("div", "", "project-controls");
+  const collection = node("select");
+  options(collection, [["", "All papers"], ["outside", "Outside Library"], ["library", "In Library"]]);
   const status = node("select"), completeness = node("select"), sort = node("select"), type = node("select"), query = node("input");
   query.type = "search";
   query.value = state.q;
@@ -820,7 +822,7 @@ function renderLiterature(data) {
     rankings.append(input(`${label} `, filter));
   }
   rankings.open = Object.values(state.ranks ?? {}).some(Boolean);
-  for (const [key, control] of Object.entries({ status, completeness, sort, type, q: query })) {
+  for (const [key, control] of Object.entries({ collection, status, completeness, sort, type, q: query })) {
     control.value = state[key] ?? "";
     control.addEventListener("change", () => { state[key] = control.value; state.offset = 0; void loadView(); });
   }
@@ -828,7 +830,7 @@ function renderLiterature(data) {
     state.drilldown.toYear, state.drilldown.authorKey].some(Boolean))) {
     controls.append(button("Clear evolution filters", () => { state.drilldown = null; state.offset = 0; void loadView(); }));
   }
-  controls.append(input("Search ", query), input("Status ", status), input("Completeness ", completeness), input("Sort ", sort), input("Publication type ", type), rankings);
+  controls.append(input("Search ", query), input("Library ", collection), input("Status ", status), input("Completeness ", completeness), input("Sort ", sort), input("Publication type ", type), rankings);
   if (canEdit()) controls.append(button("Add a paper", () => { const form = manualDialog.querySelector("form"); form.reset(); form.querySelector(".form-error").textContent = ""; manualDialog.showModal(); }));
   const list = node("ol", "", "project-list");
   const propose = button("Suggest labels", () => openAgent({
@@ -860,13 +862,55 @@ function renderLiterature(data) {
     enrich.disabled = state.enrichSelected.size > 20;
     enrich.textContent = state.enrichSelected.size > 20 ? "Select up to 20 for verification" : `Check bibliography for ${state.enrichSelected.size}`;
   }
+  const choices = new Map(), collectionBar = node("div", "", "project-controls collect-papers");
+  const selectPage = node("input");
+  selectPage.type = "checkbox";
+  const pageLabel = input("Select uncollected papers on this page", selectPage);
+  pageLabel.className = "project-check";
+  const base = topicBase(), descendants = state.descendants;
+  const collect = button("", () => void perform(async () => {
+    const selected = [...choices].filter(([, check]) => check.checked);
+    if (!selected.length || !window.confirm(`Add ${selected.length} bibliographic records to the shared Library? Titles, authors, publication details, identifiers and available abstracts will be visible to members. Existing records will be skipped. PDFs and project notes stay separate.`)) return;
+    collect.disabled = true;
+    try {
+      const result = await api(`${base}/collect`, { method: "POST", body: { paperIds: selected.map(([id]) => id), descendants } });
+      if (base !== topicBase() || currentState().view !== "papers") return;
+      showMessage(`${result.added.length} added to Library · ${result.skipped} already present`);
+      if (state.collection === "outside") state.offset = 0;
+      await loadView();
+    } finally { collect.disabled = false; }
+  }), "button primary");
+  function syncCollection() {
+    const count = [...choices.values()].filter(check => check.checked).length;
+    selectPage.checked = count === choices.size;
+    selectPage.indeterminate = count > 0 && count < choices.size;
+    collect.hidden = !count;
+    collect.textContent = `Add ${count} to Library`;
+  }
+  selectPage.addEventListener("change", () => {
+    for (const check of choices.values()) check.checked = selectPage.checked;
+    syncCollection();
+  });
   for (const paper of data.results) {
+    const assignments = node("div");
+    const libraryId = paper.libraryId || paper.matchedLibraryId;
+    if (libraryId) assignments.append(link("In Library", `/paper/${libraryId}`, "topic-text"));
+    else if (paper.available) {
+      const check = node("input");
+      check.type = "checkbox";
+      const label = input("Outside Library", check);
+      label.className = "project-check";
+      check.setAttribute("aria-label", `Select for Library: ${paper.title}`);
+      choices.set(paper.id, check);
+      check.addEventListener("change", syncCollection);
+      assignments.append(label);
+    }
     if (!canEdit()) {
       const statuses = paper.assignments.map(assignment => `${project.topics.find(item => item.id === assignment.topicId)?.title} · ${STATUS[assignment.status]}`);
-      list.append(paperRow(paper, node("p", statuses.join("  /  "), "discovery-muted")));
+      assignments.append(node("p", statuses.join("  /  "), "discovery-muted"));
+      list.append(paperRow(paper, assignments));
       continue;
     }
-    const assignments = node("div");
     assignments.append(...paper.assignments.map(assignment => assignmentEditor(paper, assignment)));
     if (paper.available && (!paper.abstract || !paper.url || !paper.hasPdf)) {
       const check = node("input");
@@ -900,7 +944,11 @@ function renderLiterature(data) {
   syncEnrichment();
   if (canEdit()) controls.append(enrich);
   if (canEdit() && agent?.enabled) controls.append(propose);
-  viewContent.replaceChildren(controls, node("p", `${data.total} papers`), list, pages(data,
+  if (choices.size) {
+    collectionBar.append(pageLabel, collect);
+    syncCollection();
+  } else collectionBar.hidden = true;
+  viewContent.replaceChildren(controls, node("p", `${data.total} papers`), collectionBar, list, pages(data,
     () => { state.offset -= data.limit; void loadView(); }, () => { state.offset += data.limit; void loadView(); }));
   if (!data.total && canEdit()) viewContent.append(button("Search for literature", () => setView("search"), "button primary"));
 }
@@ -948,7 +996,12 @@ function renderSearch(result = null) {
     input("From year ", from), input("To year ", to), input("Author ", author), input("Venue ", venue), input("Publication type ", type));
   fields.append(node("legend", "Sources"), sources);
   const submit = node("button", "Search", "button primary");
-  form.append(input("Search literature", query), fields, range, submit);
+  const notice = node("p", "Online search sends the search terms to external indexes. Adding results to the topic leaves the shared Library unchanged.", "discovery-muted");
+  const external = checks.filter(check => ["online", "arxiv"].includes(check.value));
+  const updateNotice = () => { notice.hidden = !external.some(check => check.checked); };
+  for (const check of external) check.addEventListener("change", updateNotice);
+  updateNotice();
+  form.append(input("Search literature", query), fields, notice, range, submit);
   form.addEventListener("submit", event => {
     event.preventDefault();
     const scope = {};
@@ -1025,6 +1078,7 @@ function renderSearch(result = null) {
   });
   syncSelection();
   const controls = pages(result, () => void openRun(run.id, result.offset - result.limit), () => void openRun(run.id, result.offset + result.limit));
+  if (result.coverage.some(item => ["unavailable", "disabled", "title required"].includes(item.status))) coverage.open = true;
   viewContent.append(total, coverage, pageSelection, add, list, controls);
   if (run.moreOnline) viewContent.append(button("Load next OpenAlex page", event => {
     const control = event.currentTarget, active = topic.id;
@@ -1178,17 +1232,26 @@ async function loadView() {
       const mode = state.surveyMode || "intro";
       const scope = Object.assign({}, ...pathFor(topic).map(item => item.scope));
       const filter = new URLSearchParams({ descendants: parameters.get("descendants") });
-      const [data, included, evidence] = await Promise.all([
+      const [data, included, evidence, outside] = await Promise.all([
         api(`${base}/overview?${filter}`),
         canEdit() && mode !== "intro" ? api(`${base}/papers?${filter}&status=included&offset=${state.surveyOffset || 0}`) : null,
         canEdit() && mode !== "intro" ? api(`${base}/evidence?${filter}`) : [],
+        mode === "intro" ? api(`${base}/papers?${filter}&collection=outside&sort=year-desc&limit=5`) : null,
       ]);
       if (sequence !== currentRequest) return;
       viewContent.replaceChildren(fieldSurvey({
-        node, button, link, mode, scope, data, included, evidence, editable: canEdit(), enabled: agent.enabled,
+        node, button, link, mode, scope, data, included, evidence, outside, editable: canEdit(), enabled: agent.enabled,
         changePage(offset) { state.surveyOffset = offset; void loadView(); },
         changeMode(next) { state.surveyMode = next; setView("survey"); },
         setView: view => {
+          if (view === "search" && !state.searchInput && !state.searchResult) {
+            state.searchInput = { q: topic.query || topic.title, sources: ["library", "online", "arxiv"], scope };
+          }
+          if (view === "papers" || view === "outside") {
+            Object.assign(state, { q: "", collection: view === "outside" ? "outside" : "", offset: 0,
+              completeness: "", type: "", status: "", ranks: {}, drilldown: null, sort: view === "outside" ? "year-desc" : "relevance" });
+            view = "papers";
+          }
           if (view === "comparison") Object.assign(state, { q: "", offset: 0 });
           setView(view);
         },
@@ -1207,7 +1270,7 @@ async function loadView() {
       const data = await api(`${base}/overview?${parameters}`);
       if (sequence === currentRequest) renderOverview(data);
     } else if (state.view === "papers") {
-      for (const key of ["completeness", "status", "sort", "type", "offset"]) if (state[key]) parameters.set(key, state[key]);
+      for (const key of ["collection", "completeness", "status", "sort", "type", "offset"]) if (state[key]) parameters.set(key, state[key]);
       for (const [catalog, rank] of Object.entries(state.ranks ?? {})) if (rank) parameters.append("rank", `${catalog}:${rank}`);
       for (const [key, value] of Object.entries(state.drilldown ?? {})) if (value || key === "date" && value === "") parameters.set(key, value);
       const data = await api(`${base}/papers?${parameters}`);
