@@ -33,6 +33,22 @@ try {
       await page.locator('#password').fill(password);
       await page.locator('#login-form [type=submit]').click();
       await page.getByRole('heading', { name: 'Research areas' }).waitFor();
+      await page.getByRole('link', { name: 'Field Survey', exact: true }).click();
+      if (width !== 1440) await page.locator('#survey-existing').getByText('Image restoration · private').first().waitFor();
+      await page.getByLabel('Research field').fill('Image restoration');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await page.getByRole('button', { name: 'Start survey' }).click();
+      const setup = page.getByRole('dialog', { name: 'Draft timeline from surveys' });
+      await setup.getByRole('button', { name: 'Close' }).click();
+      await page.getByRole('heading', { name: 'Reading path' }).waitFor();
+      await page.getByRole('button', { name: 'Find a question' }).click();
+      await page.getByRole('heading', { name: 'Limitations to investigate' }).waitFor();
+      await page.getByRole('button', { name: 'Write a review' }).click();
+      await page.getByRole('heading', { name: 'Methods and benchmarks' }).waitFor();
+      await page.reload();
+      await page.getByRole('heading', { name: 'Methods and benchmarks' }).waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await page.goto(origin + '/projects');
       const group = page.locator('.project-area-group').filter({ hasText: 'Computer vision' });
       const restoration = group.locator('.project-area').filter({ hasText: 'Restoration' });
       await restoration.locator(':scope > summary').click();
@@ -44,6 +60,8 @@ try {
         await restoration.getByRole('button', { name: 'All subtopics', exact: true }).click();
         await restoration.getByRole('button', { name: 'Open private topic' }).click();
         await page.getByRole('heading', { name: 'Restoration', exact: true }).waitFor();
+        await page.locator('#open-survey').click();
+        await page.getByRole('heading', { name: 'Reading path' }).waitFor();
         await page.getByRole('button', { name: 'Draft timeline from surveys', exact: true }).click();
         const timeline = page.getByRole('dialog', { name: 'Draft timeline from surveys' });
         await timeline.getByText(/requests left this week/).waitFor();
@@ -56,8 +74,9 @@ try {
         assert.equal(await source.getAttribute('target'), '_blank');
         await timeline.getByRole('button', { name: 'Save selected milestones' }).click();
         await page.getByRole('heading', { name: '2012 · Paired observations' }).waitFor();
+        await page.getByRole('heading', { name: 'Reading path' }).waitFor();
         await page.getByText('Survey sources (1)', { exact: true }).click();
-        await page.getByRole('link', { name: 'Survey of image restoration and denoising' }).waitFor();
+        await page.locator('.survey-line').getByRole('link', { name: 'Survey of image restoration and denoising' }).waitFor();
       }
       if (width !== 320) {
         const count = app.projects.snapshot().projects.length;
@@ -116,6 +135,9 @@ try {
       const longLabel = '跨相機顏色校正與多來源驗證'.repeat(5);
       await page.getByRole('textbox', { name: 'Classification labels', exact: true }).fill(`method: microscopy\ntask: ${longLabel}`);
       await page.getByRole('checkbox', { name: 'Milestone' }).check();
+      await page.getByText('Comparison fields', { exact: true }).click();
+      await page.getByLabel('Limitations', { exact: true }).fill('Only one microscope was evaluated.');
+      await page.getByLabel('Datasets', { exact: true }).fill('Fictional optics collection');
       await page.getByRole('button', { name: 'Save screening' }).click();
       await page.getByText('Imaging · Included').waitFor();
       const visibleLabel = page.locator('#project-view-content .project-paper-labels').getByText('microscopy', { exact: true });
@@ -127,6 +149,13 @@ try {
       await preview.getByText(longLabel, { exact: true }).waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await preview.getByRole('button', { name: 'Back to results' }).click();
+      await page.getByLabel('View', { exact: true }).selectOption('overview');
+      await page.locator('#open-survey').click();
+      await page.locator('.survey-bar').filter({ hasText: '2025' }).waitFor();
+      await page.getByRole('button', { name: 'Find a question' }).click();
+      await page.getByText('Only one microscope was evaluated.').waitFor();
+      await page.getByRole('button', { name: 'Write a review' }).click();
+      await page.getByText('Fictional optics collection').waitFor();
       await page.getByLabel('View', { exact: true }).selectOption('overview');
       await page.getByText('Publication years and classification', { exact: true }).click();
       await page.getByRole('button', { name: '2025 · 1' }).waitFor();
@@ -164,6 +193,11 @@ try {
     await sharedTopic.click();
     await page.getByRole('heading', { name: 'Imaging', exact: true }).waitFor();
     await page.getByText('Public topic', { exact: true }).waitFor();
+    await page.locator('#open-survey').click();
+    await page.getByText(/Read-only topic/).waitFor();
+    await page.getByRole('button', { name: 'Write a review' }).click();
+    await page.getByText(/private to the topic owner/).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Review evidence' }).count(), 0);
     assert.equal(await page.getByRole('button', { name: 'Edit topic', exact: true }).count(), 0);
     assert.equal(await page.getByLabel('View', { exact: true }).locator('option[value=outline]').isDisabled(), true);
     await page.getByLabel('View', { exact: true }).selectOption('papers');

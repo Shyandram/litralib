@@ -1,3 +1,4 @@
+import { fieldSurvey, surveyModes } from "./field-survey.js?v=1";
 import { applyTheme, watchTheme } from "./theme.js";
 import { createProjectNotesViews } from "./project-notes-view.js?v=2";
 import { paperReferencesPanel } from "./paper-references.js?v=2";
@@ -20,7 +21,10 @@ const COMPARISON = { methods: "Methods", datasets: "Datasets", results: "Results
 const LABEL_TYPES = { method: "Method", task: "Task", dataset: "Dataset", role: "Role", custom: "Custom" };
 const views = new Map(), expanded = new Set();
 const PAGE_SIZE = 20;
-const publicViews = new Set(["overview", "papers", "authors"]);
+const surveyStart = byId("survey-start");
+const initialMode = new URLSearchParams(location.search).get("survey");
+let surveyEntry = Object.hasOwn(surveyModes, initialMode);
+const publicViews = new Set(["survey", "overview", "papers", "authors"]);
 const narrowWorkspace = matchMedia("(max-width: 720px)");
 let project, topic, currentRequest = 0, editor, agent, weeklyTopics = [], previewTrigger, previewScroll = 0;
 const canEdit = () => project?.canEdit === true;
@@ -75,7 +79,7 @@ const notesViews = createProjectNotesViews({ api, node, button, input, link, opt
 const openAgent = createProjectAgentView({ api, node, input, link, closeAfterApply: async result => {
   await refreshProjects(result.project.id, result.topicId ?? topic?.id);
   if (result.accepted.milestones !== undefined) {
-    setView("overview");
+    setView(currentState().view === "survey" ? "survey" : "overview");
     showMessage(`${result.accepted.milestones} survey milestones saved.`);
   } else showMessage(`${result.accepted.branches} subtopics, ${result.accepted.candidates} candidates and ${result.accepted.labels} labels applied.`);
 } });
@@ -141,6 +145,11 @@ function selectTopic(topicId, { view, focus = true, load = true } = {}) {
   if (!views.has(topic.id)) views.set(topic.id, { view: hasChildren || (topic.id === project.rootId && !topic.question) ? "overview" : "papers", descendants: hasChildren,
     completeness: "", status: "", sort: "relevance", group: "branches", kind: "", fromYear: "", toYear: "", q: "", offset: 0, authorOffset: 0, authorQuery: "", pending: new Map(), agentSelected: new Set(), enrichSelected: new Set() });
   if (view) currentState().view = view;
+  if (surveyEntry && !workspace.hidden) {
+    currentState().surveyMode = initialMode;
+    currentState().view = "survey";
+    surveyEntry = false;
+  }
   if (!canEdit() && !publicViews.has(currentState().view)) currentState().view = "papers";
   viewPicker.value = currentState().view;
   includeSubtopics.checked = currentState().descendants;
@@ -151,7 +160,6 @@ function selectTopic(topicId, { view, focus = true, load = true } = {}) {
   question.hidden = !topic.question;
   byId("topic-visibility").textContent = topic.visibility === "public" ? "Public topic" : "Private topic";
   byId("edit-topic").hidden = !canEdit();
-  byId("agent-subtopics").hidden = !canEdit() || !agent?.enabled;
   const path = pathFor(topic), breadcrumb = byId("project-path");
   breadcrumb.replaceChildren(...path.flatMap((item, index) => {
     if (item.id === topic.id) {
@@ -163,7 +171,7 @@ function selectTopic(topicId, { view, focus = true, load = true } = {}) {
     const entry = button(item.title, () => selectTopic(item.id), "");
     return index ? [node("span", "/"), entry] : [entry];
   }));
-  history.replaceState(null, "", `/projects/${project.id}?topic=${topic.id}`);
+  syncTopicUrl();
   renderTree();
   if (narrowWorkspace.matches) showTree(false);
   if (focus) title.focus();
@@ -177,13 +185,18 @@ async function selectProject(id, topicId) {
     workspace.hidden = true;
     areaHome.hidden = false;
     byId("research-home").hidden = true;
-    history.replaceState(null, "", "/projects");
+    surveyStart.hidden = !surveyEntry;
+    byId("survey-home").hidden = surveyEntry;
+    byId("survey-home").parentElement.hidden = surveyEntry;
+    history.replaceState(null, "", surveyEntry ? "/projects?survey=intro" : "/projects");
     return;
   }
   const opened = await api(`/api/projects/${id}${topicId ? `?${new URLSearchParams({ topic: topicId })}` : ""}`);
   if (workspace.hidden || project?.id !== opened.id) showTree(!narrowWorkspace.matches);
   project = opened;
   for (const option of viewPicker.options) option.hidden = option.disabled = !canEdit() && !publicViews.has(option.value);
+  byId("survey-home").parentElement.hidden = false;
+  byId("survey-home").hidden = false;
   byId("research-home").hidden = false;
   areaHome.hidden = true;
   workspace.hidden = false;
@@ -196,6 +209,16 @@ async function refreshProjects(id, topicId) {
 }
 
 function renderTopicCatalog(groups) {
+  const existing = byId("survey-existing");
+  existing.replaceChildren();
+  if (surveyEntry) {
+    for (const visibility of ["private", "public"]) {
+      for (const item of groups[visibility]) {
+        existing.append(link(`${item.title} · ${visibility}`, `/projects/${item.projectId}?topic=${item.id}&survey=intro`));
+      }
+    }
+    if (!existing.childElementCount) existing.append(node("p", "Your saved topics will appear here."));
+  }
   const sections = [];
   for (const visibility of ["public", "private"]) {
     const section = node("section");
@@ -273,7 +296,13 @@ function renderAreas() {
       create.disabled = false;
     });
     status.setAttribute("role", "status");
-    body.append(subtopics, create, status, results);
+    const survey = button("Survey this area", () => {
+      const url = new URL("/projects", location.origin);
+      url.searchParams.set("survey", "intro");
+      url.searchParams.set("field", focus?.title || selected || area.name);
+      location.assign(url);
+    });
+    body.append(subtopics, create, survey, status, results);
     item.append(node("summary", area.name), body);
 
     function paperList(label, source) {
@@ -1071,9 +1100,42 @@ function renderComparison(result) {
     () => { state.offset += result.limit; void loadView(); }));
 }
 
+function syncTopicUrl() {
+  const viewing = currentState().view === "survey";
+  byId("open-survey").hidden = viewing;
+  byId("agent-subtopics").hidden = viewing || !canEdit() || !agent.enabled;
+  byId("survey-home").textContent = "All surveys";
+  const params = new URLSearchParams({ topic: topic.id });
+  if (viewing) params.set("survey", currentState().surveyMode || "intro");
+  history.replaceState(null, "", `/projects/${project.id}?${params}`);
+}
+
+function startTimeline() {
+  openAgent({ mode: "timeline", endpoint: `${topicBase()}/agent`, topic });
+}
+
+byId("open-survey").addEventListener("click", () => setView("survey"));
+const surveyForm = surveyStart.querySelector("form");
+surveyForm.elements.field.value = (new URLSearchParams(location.search).get("field") || "").slice(0, 200);
+surveyForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const fields = new FormData(surveyForm), title = fields.get("field").trim();
+  if (!title) return showMessage("Enter a research field.");
+  const scope = Object.fromEntries(["fromYear", "toYear"].filter(key => fields.get(key)).map(key => [key, fields.get(key)]));
+  const submit = surveyForm.querySelector("button");
+  submit.disabled = true;
+  await perform(async () => {
+    const created = await api("/api/projects", { method: "POST", body: { title, query: title, scope, visibility: "private" } });
+    await refreshProjects(created.id, created.rootId);
+    if (agent.enabled) startTimeline();
+  });
+  submit.disabled = false;
+});
+
 function setView(view) {
   viewPicker.value = view;
   currentState().view = view;
+  syncTopicUrl();
   void loadView();
 }
 
@@ -1084,7 +1146,33 @@ async function loadView() {
   viewContent.setAttribute("aria-busy", "true");
   const parameters = new URLSearchParams({ descendants: state.descendants ? "1" : "0", q: state.q });
   try {
-    if (state.view === "overview") {
+    if (state.view === "survey") {
+      viewContent.replaceChildren(node("p", "Loading survey…", "discovery-muted"));
+      const mode = state.surveyMode || "intro";
+      const scope = Object.assign({}, ...pathFor(topic).map(item => item.scope));
+      const filter = new URLSearchParams({ descendants: parameters.get("descendants") });
+      const [data, included, evidence] = await Promise.all([
+        api(`${base}/overview?${filter}`),
+        canEdit() && mode !== "intro" ? api(`${base}/papers?${filter}&status=included&offset=${state.surveyOffset || 0}`) : null,
+        canEdit() && mode !== "intro" ? api(`${base}/evidence?${filter}`) : [],
+      ]);
+      if (sequence !== currentRequest) return;
+      viewContent.replaceChildren(fieldSurvey({
+        node, button, link, mode, scope, data, included, evidence, editable: canEdit(), enabled: agent.enabled,
+        changePage(offset) { state.surveyOffset = offset; void loadView(); },
+        changeMode(next) { state.surveyMode = next; setView("survey"); },
+        setView: view => {
+          if (view === "comparison") Object.assign(state, { q: "", offset: 0 });
+          setView(view);
+        },
+        startTimeline, openBranch(id) { selectTopic(id, { view: "survey" }); },
+        openYear(date) {
+          Object.assign(state, { status: "", q: "", ranks: {}, type: "", fromYear: "", toYear: "", authorKey: "" });
+          switchToLiterature({ date });
+        },
+        suggest: () => openAgent({ mode: "branches", endpoint: `${topicBase()}/agent`, topic }),
+      }));
+    } else if (state.view === "overview") {
       parameters.set("group", state.group);
       parameters.set("kind", state.kind);
       for (const key of ["fromYear", "toYear"]) if (state[key]) parameters.set(key, state[key]);
@@ -1140,7 +1228,7 @@ byId("edit-topic").addEventListener("click", () => editTopic("edit"));
 byId("toggle-topic-tree").addEventListener("click", () => showTree(tree.hidden));
 viewPicker.addEventListener("change", () => setView(viewPicker.value));
 includeSubtopics.addEventListener("change", () => {
-  Object.assign(currentState(), { descendants: includeSubtopics.checked, offset: 0 });
+  Object.assign(currentState(), { descendants: includeSubtopics.checked, offset: 0, surveyOffset: 0 });
   void loadView();
 });
 void perform(async () => {

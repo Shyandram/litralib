@@ -175,3 +175,14 @@ Further reading: [Product direction](../PRODUCT.md), [Reading and annotations](d
 Development checks use the pinned Playwright dependency installed by `npm --prefix web ci --ignore-scripts`. Install Chromium with `npm --prefix web exec -- playwright install chromium`, then run `npm --prefix web run test:account-reader`. The CI workflow runs API/unit tests, selected browser workflows, native Electron navigation and a clean container startup. Native PDF/math checks require the documented kernel and packages; unavailable isolation fails explicitly.
 
 The Docker image installs locked production Web dependencies, Poppler, ImageMagick, fonts and a compiled isolation launcher. Pi SDK/authentication still require explicit deployment configuration. Docker cannot supply a newer host kernel: verify Landlock ABI 6+ before enabling native operations.
+
+
+## Field Survey
+
+Open **Field Survey** in the Library sidebar, enter a field and optional years, then select **Start survey**. This creates a private research topic. To reuse a topic, open it and select **Field Survey**. The three views share the same topic.
+
+- **Get oriented** shows saved milestones with source excerpts, subtopics and a reading path. With Pi access, choose sources and review the proposed timeline before saving. Up to twelve reviews with dated passages can inform a draft. You can also use **Find papers** and mark milestones in **Literature**.
+- **Find a question** shows counts by publication year, comparison notes about limitations, and unresolved or conflicting PDF passages. The counts cover saved works, including candidates. A limitation in one paper still needs checking against later research.
+- **Write a review** brings together comparison notes on included papers and saved evidence. In **Literature**, open the screening form and expand **Comparison fields** to add methods, datasets, results and limitations. Follow **Build outline and export** to assemble the text and download Markdown or BibTeX.
+
+A saved timeline citation does not add a paper to Literature. Add the sources you intend to screen. Readers of a shared topic can see its public papers and milestones. Comparison notes, highlights and outlines stay private.
