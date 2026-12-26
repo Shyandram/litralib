@@ -42,7 +42,7 @@ try {
         await page.locator('.pi-equation').first().screenshot({ path: `/tmp/litralib-equations-${width}-${theme}.png` });
       }
       assert.equal(await page.locator('.pi-equation').evaluate(element => element.scrollWidth <= element.clientWidth + 1), true);
-      await page.locator('.generated-slides-section > summary').click(); await page.getByRole('button', { name: /^(Generate|Regenerate) PDF$/ }).click();
+      await page.getByRole('tab', { name: 'Slides', exact: true }).click(); await page.getByRole('button', { name: /^(Generate|Regenerate) PDF$/ }).click();
       const read = page.getByRole('button', { name: 'Read generated slides', exact: true }); await read.waitFor({ state: 'visible', timeout: 20000 }); await read.click();
       await page.locator('.reader-message').waitFor({ state: 'hidden', timeout: 20000 });
       await page.locator('.reader-page-input').fill('5'); await page.locator('.reader-page-input').dispatchEvent('change'); await page.locator('.page[data-page-number="5"] canvas').waitFor();

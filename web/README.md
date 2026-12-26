@@ -78,6 +78,10 @@ Local retrieval, filtering, map editing, evidence assessments and source citatio
 
 Admin can configure **Settings → AI connection** with the existing Pi account login or an OpenAI, Anthropic or Google API key and SDK model. See [AI connection](docs/ai-connection.md) for credential storage, removal and verification. Paper insights, private questions, generated slides and optional cited answers use existing role-based quotas and isolated workers. Availability checks and denied preflight requests do not consume quota; accepted failures/cancellations do. See [Pi review](docs/research-analysis.md) and the [server feature reference](docs/server-reference.md#local-pi-paper-insights-api).
 
+### Import PDFs
+
+An Admin can drop PDFs on the library list. LitraLib recognises each paper from its first page, fills in its details, adds the PDF to a paper that has none, and lists the ones that need a check. See [Import PDFs](docs/server-reference.md#import-pdfs).
+
 ### Organize and compare
 
 Public tags use canonical full names with separate abbreviations and legacy aliases. Admin and Editor roles manage public tags; other contributors can suggest assignments. Tag curator provides review, selection/bulk actions and explicit apply/undo. Private tags, stars, priorities and reading status (Want to read / Reading / Done, `PATCH /api/papers/:id/reading-status`) belong to your account.

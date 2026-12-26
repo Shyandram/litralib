@@ -34,7 +34,7 @@ try {
       await page.goto(origin + "/?signin=1"); await page.locator('#username').fill('admin'); await page.locator('#password').fill('workspace-test-password'); await page.locator('#login-form button[type=submit]').click(); await page.locator('#app').waitFor({ state: 'visible' });
       await page.locator('.paper-title').filter({ hasText: paper.title }).click();
       await page.locator('.pi-block > summary').click();
-      await page.locator('.generated-slides-section > summary').click();
+      await page.getByRole('tab', { name: 'Slides', exact: true }).click();
       const create = page.getByRole('button', { name: /^(Generate|Regenerate) PDF$/ });
       await create.waitFor(); await page.waitForFunction(() => !document.querySelector('.generated-slides-controls button').disabled);
       await create.click();

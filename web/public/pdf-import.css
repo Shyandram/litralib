@@ -1,0 +1,19 @@
+/* Drop PDFs into the library (public/pdf-import.js). */
+.pdf-drop-overlay { position: fixed; z-index: 80; inset: 12px; display: grid; place-content: center; justify-items: center; gap: 6px; border: 2px dashed var(--accent-link); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--surface) 90%, transparent); color: var(--text); pointer-events: none; }
+.pdf-drop-overlay[hidden] { display: none; }
+.pdf-drop-overlay strong { font-size: calc(22px + var(--font-size-offset)); }
+.pdf-drop-overlay span { color: var(--text-muted); }
+.pdf-import-dialog { box-sizing: border-box; padding: 24px; }
+.pdf-import-dialog .modal-head { margin-bottom: 12px; }
+.pdf-import-dialog .modal-actions:not(:has(:not([hidden]))) { display: none; }
+.pdf-import-status { margin: 0 0 12px; color: var(--text-secondary); }
+.pdf-import-list { display: grid; gap: 8px; max-height: 56vh; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.pdf-import-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-raised); }
+.pdf-import-badge { color: var(--text-secondary); font-size: calc(12px + var(--font-size-offset)); font-weight: 700; }
+.pdf-import-row[data-state="review"] .pdf-import-badge, .pdf-import-row[data-state="failed"] .pdf-import-badge { color: var(--accent-link); }
+.pdf-import-text { display: grid; gap: 3px; min-width: 0; }
+.pdf-import-text > * { overflow-wrap: anywhere; }
+.pdf-import-text > span { color: var(--text-muted); font-size: calc(12px + var(--font-size-offset)); }
+.pdf-import-paper { padding: 0; color: var(--text); font-weight: 650; text-decoration: none; }
+.pdf-import-paper:hover { color: var(--accent-link); text-decoration: underline; }
+@media (max-width: 600px) { .pdf-import-row { grid-template-columns: minmax(0, 1fr); gap: 6px; } }

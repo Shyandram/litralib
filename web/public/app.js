@@ -45,7 +45,9 @@ import { renderTagSidebar, openTagContextMenu, openNewTagDialog, tagDot } from "
 import { openTagMenu } from "./tag-menu.js?v=4";
 import { nextPathFromHash, paperCommentFromHash, paperIdFromHash, paperInterfaceLink, readIdFromHash, readPageFromHash, readSourceFromHash, readAnnotationFromHash } from "./paper-interface-link.js?v=2026-11-readray-1";
 import { canGeneratePi, canAskPi, canReadPi, piWeeklyLimit } from "./pi-permissions.js?v=0.22.0";
-import { generatedSlidesSection } from "./generated-slides.js?v=2026-12-ai-allowance-1";
+import { generatedSlidesSection } from "./generated-slides.js?v=2026-12-pi-tabs-1";
+import { piTabs } from "./pi-tabs.js?v=1";
+import { importPdfs, installPdfDrop } from "./pdf-import.js?v=1";
 import { renderMathIn } from "./math-render.js?v=0.31.0-math-3";
 import { communitySection } from "./community-comments.js?v=0.31.0-mentions-1";
 import { createTagCurator } from "./tag-curator.js?v=0.24.0-selection-1";
@@ -1514,7 +1516,7 @@ function rememberCommandPaletteItem(id) {
 function commandPaletteActions(query = "") {
   const actions = [
     { id: "new-paper", roles: ["admin", "editor", "editor-pro", "user", "user-pro"], label: "Add paper", detail: "Create a library record", keywords: "new create index", run: () => openPaperDialog() },
-    { id: "upload-pdfs", roles: ["admin"], requiresPdfUpload: true, label: "Upload PDFs", detail: "Upload and scan paper metadata", keywords: "attach import files", run: () => elements.uploadPapersInput.click() },
+    { id: "upload-pdfs", roles: ["admin"], requiresPdfUpload: true, label: "Import PDFs", detail: "Recognise each paper and fill in its details", keywords: "attach upload files drop", run: () => elements.uploadPapersInput.click() },
     { id: "import-library", roles: ["admin", "editor", "editor-pro", "user", "user-pro"], label: "Import library", detail: "Import JSON or BibTeX", keywords: "backup bibtex json", run: () => elements.importDialog.showModal() },
     { id: "settings", label: "Open Settings", detail: "Appearance, tags, password, and APIs", keywords: "preferences theme font plugins", run: () => openSettings() },
     { id: "users", roles: ["admin"], label: "Monitor users", detail: "Account roles, activity, papers, and private tags", keywords: "admin accounts online status", run: () => openUsersPanel() },
@@ -3283,30 +3285,40 @@ async function loadPiUsageAdmin(before = "") {
   } catch (error) { elements.piAdminUsageStatus.textContent = error.message; }
 }
 
+// The open tab of the Pi block stays when the details are drawn again; another paper starts at Summary.
+let piTabState = { paperId: "", tab: "summary" };
 function piSection(paper, readOnly = false, onSlidesAvailable) {
   const chatAllowed = !readOnly && canAskPi(role());
   const section = node("details", "detail-block folded-detail pi-block");
   section.append(node("summary", "", "Paper insights · Pi"));
-  const intro = node("p", "assistant-intro", readOnly ? "Saved paper essentials shared by Admin. Read-only." : chatAllowed ? "A self-contained explanation of the concepts, how and why the method works, evidence and limits. Slides build on these saved insights; questions are private. The server's Pi model provider receives the extracted paper text; no terminal or file tools are enabled." : "Read all saved insights. Insight and slide generation share your weekly AI allowance. Chat is available to Admin, Editor Pro and User Pro. The model provider receives extracted paper text.");
+  const intro = node("p", "assistant-intro", readOnly ? "Saved paper essentials shared by Admin. Read-only." : "The concepts, how and why the method works, evidence and limits. The server's Pi model provider receives the extracted paper text.");
   const summary = node("div", "pi-summary");
   const messages = node("div", "assistant-messages");
   const status = node("p", "assistant-status", "Loading insights…");
   status.setAttribute("aria-live", "polite");
-  const controls = node("div", "assistant-controls");
+  const askStatus = node("p", "assistant-status");
+  askStatus.setAttribute("aria-live", "polite");
+  // Each tab reports its own requests: a question never writes under the summary, nor the reverse.
+  const say = (action, text) => { (action === "ask" ? askStatus : status).textContent = text; };
+  const controls = node("div", "assistant-controls"), askControls = node("div", "assistant-controls");
   const modelPicker = piModelChoiceView.mount(chatAllowed ? {} : { features: ["summarize", "slides"], title: "Model for insights and slides" });
   const eligible = piSourceEligibility(paper);
   if (!eligible && !readOnly) section.append(node("p", "pi-warning", "Pi requires a supported online paper or an attached paper PDF. Slides alone do not unlock analysis. Existing saved results remain readable."));
   else if (eligible && !paper.pdf && !readOnly) section.append(node("p", "muted", "Uses the full text from this paper’s supported online source. No PDF upload is needed."));
-  let activeJob = "", busy = false, remaining = 0;
+  let activeJob = "", activeAction = "", busy = false, remaining = 0;
   const generate = detailButton("Generate essentials", () => start({ action: "summarize" }), "primary");
-  const cancel = detailButton("Cancel task", async () => {
-    if (!activeJob) return;
-    cancel.disabled = true;
-    try { await api(`/api/pi/jobs/${activeJob}`, { method: "DELETE" }); } catch (error) { toast(error.message, true); }
-    finally { cancel.disabled = false; }
-  });
-  cancel.hidden = true;
-  controls.append(generate, cancel);
+  const cancelButton = (label) => {
+    const control = detailButton(label, async () => {
+      if (!activeJob) return;
+      control.disabled = true;
+      try { await api(`/api/pi/jobs/${activeJob}`, { method: "DELETE" }); } catch (error) { toast(error.message, true); }
+      finally { control.disabled = false; }
+    });
+    control.hidden = true;
+    return control;
+  };
+  const cancel = cancelButton("Cancel summary"), cancelAsk = cancelButton("Cancel question");
+  controls.append(generate, cancel); askControls.append(cancelAsk);
   const form = node("form", "assistant-form");
   const question = node("textarea");
   question.rows = 3; question.maxLength = 4000; question.required = true;
@@ -3314,7 +3326,7 @@ function piSection(paper, readOnly = false, onSlidesAvailable) {
   question.setAttribute("aria-label", "Question about this paper");
   const send = detailButton("Ask Pi", () => {}, "primary"); send.type = "submit";
   form.append(question, send);
-  const setBusy = (value) => { busy = value; modelPicker.querySelector('select').disabled = value; generate.disabled = value || remaining <= 0 || !eligible; send.disabled = value || remaining <= 0 || !eligible; question.disabled = value || !eligible; cancel.hidden = !activeJob; };
+  const setBusy = (value) => { busy = value; modelPicker.querySelector('select').disabled = value; generate.disabled = value || remaining <= 0 || !eligible; send.disabled = value || remaining <= 0 || !eligible; question.disabled = value || !eligible; cancel.hidden = !activeJob || activeAction === "ask"; cancelAsk.hidden = !activeJob || activeAction !== "ask"; };
   const drawUsage = (usage) => {
     remaining = usage.mode === "tokens" ? Infinity : usage.remaining;
     drawPersonalPiUsage(usage);
@@ -3365,11 +3377,12 @@ function piSection(paper, readOnly = false, onSlidesAvailable) {
         summary.append(suggestions);
       }
     } else summary.append(node("p", "assistant-empty", readOnly ? "No saved insights for this paper yet." : "Generate a concise, structured reading note: core idea, method, evidence, and limitations."));
-    messages.replaceChildren(...(data.messages ?? []).map((message) => {
+    if (!data.messages?.length) messages.replaceChildren(node("p", "assistant-empty", "No questions yet. Ask about the method, evidence or limitations."));
+    else messages.replaceChildren(...data.messages.map((message) => {
       const item = node("article", `assistant-message ${message.role}`);
       item.append(node("strong", "", message.role === "assistant" ? "Pi" : "You"), node("p", "", message.content)); return item;
     }));
-    status.textContent = readOnly ? "Saved insights · Read-only" : chatAllowed ? "Questions are private to your account. Summary visibility for Users is controlled by Admin." : "Editor · Insights and slides share your weekly allowance";
+    status.textContent = readOnly ? "Saved insights · Read-only" : chatAllowed ? "Summary visibility for Users is controlled by Admin." : "Insights and slides share your weekly allowance.";
     renderMathIn(summary, api); renderMathIn(messages, api);
     section.querySelector('.generated-slides-section')?.dispatchEvent(new Event('refresh-slides'));
   };
@@ -3380,15 +3393,16 @@ function piSection(paper, readOnly = false, onSlidesAvailable) {
   };
   const pending = job => ["queued", "running"].includes(job?.status);
   const showOutcome = job => {
-    if (job.status === "failed") status.textContent = job.error || "Pi task failed.";
-    else if (job.status === "cancelled") status.textContent = "Task cancelled.";
-    else if (job.action === "summarize" && job.status === "completed") status.textContent = "Insights ready.";
+    if (job.status === "failed") say(job.action, job.error || "Pi task failed.");
+    else if (job.status === "cancelled") say(job.action, job.action === "ask" ? "Question cancelled." : "Summary cancelled.");
+    else if (job.status === "completed") say(job.action, job.action === "ask" ? "" : "Insights ready.");
   };
   const followJob = async (job, notifyFailure = false) => {
     activeJob = job.id;
+    activeAction = job.action;
     setBusy(true);
     while (section.isConnected && pending(job)) {
-      status.textContent = job.status === "queued" ? "Queued: waiting for Pi…" : "Pi is reading and analyzing the paper…";
+      say(job.action, job.status === "queued" ? "Queued: waiting for Pi…" : job.action === "ask" ? "Pi is reading the paper to answer…" : "Pi is reading and analyzing the paper…");
       await new Promise((resolve) => setTimeout(resolve, 1500));
       if (!section.isConnected) return;
       job = await api(`/api/pi/jobs/${activeJob}`);
@@ -3399,27 +3413,32 @@ function piSection(paper, readOnly = false, onSlidesAvailable) {
       await load();
     }
     showOutcome(job);
-    if (notifyFailure && job.status === "failed") toast(status.textContent, true);
+    if (notifyFailure && job.status === "failed") toast(job.error || "Pi task failed.", true);
   };
   const finishFollowing = () => {
-    activeJob = "";
+    activeJob = ""; activeAction = "";
     setBusy(false);
     if (section.isConnected && !readOnly) void loadUsage().catch(() => {});
   };
   const start = async (body) => {
     if (busy) return;
-    setBusy(true); status.textContent = "Queuing Pi task…";
+    setBusy(true); say(body.action, "Queuing Pi task…");
     try {
       const modelChoice = piModelChoiceView.value();
       const job = await api(`/api/papers/${paper.id}/pi`, { method: "POST", body: { ...body, ...(modelChoice && modelChoice !== 'default' ? {modelChoice} : {}) } });
       await followJob(job, true);
-    } catch (error) { if (section.isConnected) { status.textContent = error.message; toast(error.message, true); } }
+    } catch (error) { if (section.isConnected) { say(body.action, error.message); toast(error.message, true); } }
     finally { finishFollowing(); }
   };
   form.addEventListener("submit", (event) => { event.preventDefault(); if (question.value.trim()) start({ action: "ask", message: question.value.trim() }); });
-  const questions = node("details", "pi-summary-section");
-  questions.append(node("summary", "", "Ask a private question"), messages, form);
-  section.append(intro, summary, ...(readOnly ? [status] : chatAllowed ? [modelPicker, controls, status, questions] : [modelPicker, controls, status]), generatedSlidesSection({ paper, api, canGenerate: !readOnly && canGeneratePi(role()), read: readAttachment, notify: toast, onUsage: readOnly ? undefined : loadUsage, onAvailable: onSlidesAvailable, modelChoice: () => piModelChoiceView.value() }));
+  const summaryTab = node("div", "pi-tab-panel"), askTab = node("div", "pi-tab-panel"), slidesTab = node("div", "pi-tab-panel");
+  summaryTab.append(intro, summary, ...(readOnly ? [status] : [controls, status]));
+  askTab.append(node("p", "assistant-intro", "Your questions and the answers are private to your account."), messages, form, askControls, askStatus);
+  slidesTab.append(generatedSlidesSection({ paper, api, canGenerate: !readOnly && canGeneratePi(role()), read: readAttachment, notify: toast, onUsage: readOnly ? undefined : loadUsage, onAvailable: onSlidesAvailable, modelChoice: () => piModelChoiceView.value() }));
+  if (piTabState.paperId !== paper.id) piTabState = { paperId: paper.id, tab: "summary" };
+  const tabs = piTabs({ label: "Paper insights", prefix: "pi", initial: piTabState.tab, onSelect: (tab) => { piTabState.tab = tab; },
+    tabs: [{ id: "summary", label: "Summary", body: summaryTab }, ...(chatAllowed ? [{ id: "ask", label: "Ask", body: askTab }] : []), { id: "slides", label: "Slides", body: slidesTab }] });
+  section.append(tabs.element, ...(readOnly ? [] : [modelPicker]));
   setBusy(true);
   void load().then(async ({ insightsJob }) => {
     if (readOnly || !section.isConnected || !insightsJob) return;
@@ -4218,11 +4237,12 @@ async function removeSlides(paper) {
   }
 }
 
-async function reviewUploadedMetadata(papers) {
+// apply(paper, record) saves the chosen record and resolves to the paper that now holds the PDF.
+async function reviewUploadedMetadata(papers, { found, apply = (paper, record) => api(`/api/papers/${paper.id}`, { method: "PATCH", body: record }) } = {}) {
   const reviewEntries = [];
   for (const paper of papers) {
     toast(`Scanning metadata for ${paper.title}…`);
-    const candidates = await enabledProviderCandidates({ title: paper.title, doi: paper.doi, arxiv: paper.arxiv });
+    const candidates = found ?? await enabledProviderCandidates({ title: paper.title, doi: paper.doi, arxiv: paper.arxiv });
     for (const candidate of candidates.slice(0, 15)) reviewEntries.push({ target: paper, candidate });
   }
   if (!reviewEntries.length) {
@@ -4238,11 +4258,11 @@ async function reviewUploadedMetadata(papers) {
           .filter((field) => candidate[field])
           .map((field) => [field, candidate[field]]));
         try {
-          await api(`/api/papers/${target.id}`, { method: "PATCH", body: allowed });
+          const saved = await apply(target, allowed);
           for (let index = reviewEntries.length - 1; index >= 0; index -= 1) {
             if (reviewEntries[index].target.id === target.id) reviewEntries.splice(index, 1);
           }
-          await loadPapers({ revealId: target.id });
+          await loadPapers({ revealId: saved.id });
           if (reviewEntries.length) renderReviews();
           else elements.lookupDialog.close();
           toast(`Metadata applied to ${target.pdf?.name ?? target.title}`);
@@ -4265,52 +4285,55 @@ async function reviewUploadedMetadata(papers) {
   if (!elements.lookupDialog.open) elements.lookupDialog.showModal();
 }
 
+// Dropped or chosen PDFs. While one tag is shown, the papers added (or given a PDF) also get that tag.
+let importingPdfs = false;
 async function uploadPaperFiles(files) {
-  const pdfs = [...files].filter((file) => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
-  if (!pdfs.length) return toast("Please choose one or more PDF files", true);
-  const oversized = pdfs.find((file) => file.size > state.capabilities.pdfUploadMaxBytes);
-  if (oversized) return toast(`${oversized.name} must be smaller than 10 MB`, true);
-  let uploaded = 0;
-  const uploadedPapers = [];
-  for (const file of pdfs) {
-    toast(`Uploading ${uploaded + 1} of ${pdfs.length}: ${file.name}`);
-    try {
-      const result = await uploadPaperFileWithDuplicateChoice(file);
-      if (!result) {
-        toast(`${file.name}: skipped`);
-        continue;
-      }
-      const { paper, choice } = result;
-      uploadedPapers.push(paper);
-      uploaded += 1;
-      if (choice === "replace") toast(`${file.name}: replaced the existing paper`);
-    } catch (error) {
-      toast(`${file.name}: ${error.message}`, true);
-      break;
-    }
-  }
+  const chosen = [...files];
   elements.uploadPapersInput.value = "";
-  if (uploadedPapers.length) state.selectedId = uploadedPapers.at(-1).id;
-  await loadPapers({ revealId: uploadedPapers.at(-1)?.id });
-  if (uploaded) await reviewUploadedMetadata(uploadedPapers);
-}
-
-async function uploadPaperFileWithDuplicateChoice(file) {
-  let choice = "";
-  while (true) {
-    try {
-      const headers = { "Content-Type": "application/pdf", "X-File-Name": encodeURIComponent(file.name) };
-      if (choice) headers["X-Duplicate-Action"] = choice;
-      return {
-        paper: await api("/api/papers/upload", { method: "POST", headers, body: file }),
-        choice,
-      };
-    } catch (error) {
-      if (error.code !== "DUPLICATE_PAPER" || choice) throw error;
-      choice = await chooseDuplicateAction(error.details, file.name);
-      if (!choice) return null;
-    }
-  }
+  if (!chosen.length || !canUploadPdfs()) return;
+  if (importingPdfs) return toast("An import is already running. Wait for it to finish.", true);
+  importingPdfs = true;
+  const filter = state.tagFilters.length === 1 ? state.tagFilters[0] : null;
+  const tag = filter ? currentTags().find((item) => TAG_FILTER_KIND[item.kind] === filter.kind && tagFilterValue(item) === filter.value) : null;
+  try {
+    const result = await importPdfs({
+      files: chosen, api, maxBytes: state.capabilities.pdfUploadMaxBytes, tagName: tag?.name ?? "",
+      onImported: async (papers) => {
+        if (!papers.length) return "";
+        let note = "";
+        if (tag) {
+          try { await applyTag(tag, papers, tagContext()); note = `Tagged ${tag.name}`; }
+          catch (error) { note = `The tag ${tag.name} was not added: ${error.message}`; }
+        }
+        await Promise.all([loadPapers(), loadSettings()]);
+        return note;
+      },
+      onReview: ({ file, paper, candidates }, settle) => {
+        const current = state.papers.find((item) => item.id === paper.id) ?? paper;
+        if (!candidates.length) return openPaperDialog(current);
+        const named = candidates.map((item) => ({ ...item, _providerName: state.settings?.plugins.find((plugin) => plugin.id === item._provider)?.name }));
+        void reviewUploadedMetadata([current], { found: named, apply: async (target, record) => {
+          const { duplicate } = await api("/api/papers/duplicate-check", { method: "POST", body: { title: record.title, doi: record.doi, arxiv: record.arxiv, excludeId: target.id } });
+          if (!duplicate) {
+            const updated = await api(`/api/papers/${target.id}`, { method: "PATCH", body: record });
+            settle("imported", updated);
+            return updated;
+          }
+          // The chosen paper is already in the library: it keeps its record, and the copy made for review goes away.
+          let owner = state.papers.find((item) => item.id === duplicate.id) ?? duplicate;
+          if (!duplicate.hasPdf) {
+            owner = await api(`/api/papers/${duplicate.id}/pdf`, { method: "PUT", headers: { "Content-Type": "application/pdf", "X-File-Name": encodeURIComponent(file.name) }, body: file });
+            if (tag) await applyTag(tag, [owner], tagContext());
+          }
+          await api(`/api/papers/${target.id}`, { method: "DELETE" });
+          settle(duplicate.hasPdf ? "skipped" : "attached", owner);
+          return owner;
+        } });
+      },
+    });
+    if (!result.open) toast(`PDF import: ${result.summary}`);
+  } catch (error) { toast(error.message, true); }
+  finally { importingPdfs = false; }
 }
 
 async function importFile(file) {
@@ -5003,6 +5026,11 @@ document.querySelector("#add-paper-button").addEventListener("click", () => open
 elements.githubSearchButton.addEventListener("click", searchGithubForPaper);
 document.querySelector("#upload-papers-button").addEventListener("click", () => elements.uploadPapersInput.click());
 elements.uploadPapersInput.addEventListener("change", () => uploadPaperFiles(elements.uploadPapersInput.files));
+installPdfDrop({
+  // The library list only: not over a dialog, the reader or the graph, and not for accounts that cannot upload.
+  enabled: () => canUploadPdfs() && !elements.app.hidden && !document.querySelector("dialog[open]") && document.querySelector("#library-list-view").checkVisibility(),
+  onFiles: (files) => void uploadPaperFiles(files),
+});
 document.querySelector("#import-button").addEventListener("click", () => elements.importDialog.showModal());
 initializePanelWidths();
 initializeSidebarCollapse();

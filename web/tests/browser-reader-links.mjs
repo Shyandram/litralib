@@ -85,7 +85,7 @@ try {
         await page.locator('.reader-more > summary').click();await page.getByRole('button',{name:'Open paper insights and agent tools'}).click();
         await page.waitForFunction(()=>!document.querySelector('.pi-block .assistant-controls button').disabled);
         assert.match(await page.locator('.pi-block').innerText(),/No PDF upload is needed/);
-        await page.getByText('Ask a private question',{exact:true}).click();
+        await page.getByRole('tab',{name:'Ask',exact:true}).click();
         assert.equal(await page.getByRole('button',{name:'Ask Pi',exact:true}).isEnabled(),true);
       }
       console.log(`${width}px PASS: citation preview, exact destination, return position, embedded/plain URLs, insights entry and cleanup`);

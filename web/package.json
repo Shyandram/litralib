@@ -25,6 +25,7 @@
     "test:paper-relations": "node tests/browser-paper-relations.mjs",
     "test:paper-graph": "node tests/browser-paper-graph.mjs",
     "test:paper-workspaces": "node tests/browser-paper-workspaces.mjs",
+    "test:pdf-import": "node tests/browser-pdf-import.mjs",
     "test:tag-curator": "node tests/browser-tag-curator.mjs",
     "test:ai-connection": "node tests/browser-ai-connection.mjs",
     "test:reading-features": "node tests/browser-reading-features.mjs",

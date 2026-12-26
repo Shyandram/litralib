@@ -8,6 +8,7 @@ import fsp from "node:fs/promises";
 import http from "node:http";
 import net from "node:net";
 import crypto from "node:crypto";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -59,6 +60,8 @@ import { ResearchWatches, prepareMap, matchPrepared, paperTerms } from "./resear
 import { PiBatches } from "./pi-batches.mjs";
 import { ResearchGraphRag } from "./research-graphrag.mjs";
 import { FullTextIndex } from "./fulltext-index.mjs";
+import { describePdf, hasAuthor, identifyPdf, isPaperTitle } from "./pdf-identify.mjs";
+import { extractPdfText } from "./pi-sources.mjs";
 import { PagePassages } from "./page-passages.mjs";
 import { FullTextIndexer } from "./fulltext-indexer.mjs";
 import { AgentTokens, AGENT_SCOPES, RESERVED_SCOPES } from "./agent-tokens.mjs";
@@ -86,7 +89,7 @@ import { OnlinePdfReader, OnlinePdfError, pdfByteRange } from "./online-pdf.mjs"
 import { onlinePdfSources } from "../public/online-sources.js";
 import { buildPaperGraph } from "../public/paper-graph-model.js";
 import { httpsRequired, secureLocation } from "./https-policy.mjs";
-import { sourceEnrichment } from "./source-enrichment.mjs";
+import { sourceEnrichment, sourceIdentifiers } from "./source-enrichment.mjs";
 import { MathRenderer } from "./math-renderer.mjs";
 import { communityAnchors, communityThread, communityCommentsPage, writeCommunityComment, discussionInbox, DiscussionSeen } from "./community-comments.mjs";
 import { annotationDocument, canAnnotateDocument, readerSourceRevision, validateAnnotation, ANNOTATION_LIMIT } from "./reader-annotations.mjs";
@@ -988,6 +991,18 @@ export async function createPaperlibServer(overrides = {}) {
   const annotationAttempts = new Map();
   const scrapePaper = overrides.scrapePaper ?? scrapePaperUrl;
   const lookupPaperMetadata = overrides.lookupMetadata ?? lookupMetadata;
+  // The page that names a PDF's paper: page 1, or page 2 as well after a nearly empty cover. "" when unreadable.
+  const readPdfText = overrides.extractPdfText ?? extractPdfText;
+  async function firstPageText(body) {
+    const folder = await fsp.mkdtemp(path.join(os.tmpdir(), "litralib-pdf-import-"));
+    try {
+      const filename = path.join(folder, "paper.pdf");
+      await fsp.writeFile(filename, body, { mode: 0o600 });
+      const { pages } = await readPdfText(filename, { config });
+      return (pages[0] ?? "").length < 200 ? pages.slice(0, 2).join("\n") : pages[0];
+    } catch { return ""; }
+    finally { await fsp.rm(folder, { recursive: true, force: true }); }
+  }
   const onlineSearchBuckets = new Map();
   let activePublicLookups = 0;
   function assertDiscoverySession(request, identity) {
@@ -3150,6 +3165,62 @@ export async function createPaperlibServer(overrides = {}) {
         const excludeId = String(input.excludeId ?? "").trim().slice(0, 80);
         const duplicate = store.findDuplicate(input, { excludeId });
         apiSuccess(response, duplicate ? { exists: true, ...duplicateDetails(duplicate), sourcesWillUpdate: Boolean(canModifyPaper(identity, duplicate.paper) && sourceEnrichment(duplicate.paper, input, store.data.papers)) } : { exists: false, matchedBy: "", duplicate: null });
+        return;
+      }
+
+      // Drop PDFs into the library: work out which paper it is, then add it, attach it to the record that has no PDF
+      // yet, or skip it. Nothing is guessed: an unrecognised PDF is stored under its own name for review.
+      if (method === "POST" && pathname === "/api/papers/import-pdf") {
+        assertPdfUploadEnabled();
+        assertRole(identity, ["admin"]);
+        if (!(request.headers["content-type"] ?? "").startsWith("application/pdf")) throw new HttpError(415, "Upload must be a PDF.", "INVALID_FILE_TYPE");
+        const body = await readBody(request, config.maxPdfBytes);
+        if (body.length < 5 || body.subarray(0, 5).toString("ascii") !== "%PDF-") throw new HttpError(400, "File content is not a valid PDF.", "INVALID_PDF");
+        const originalName = uploadedFileName(request.headers["x-file-name"]);
+        // The very same file again, also one still waiting for review under its file name.
+        const sameFile = async (library) => {
+          for (const paper of library.data.papers) {
+            if (paper.pdf?.size !== body.length) continue;
+            const stored = await fsp.readFile(path.join(config.pdfDir, paper.pdf.storedName)).catch(() => null);
+            if (stored?.equals(body)) return paper;
+          }
+          return null;
+        };
+        const repeated = await sameFile(store);
+        if (repeated) { apiSuccess(response, { outcome: "skipped", paper: presentPaper(repeated, identity), candidates: [] }); return; }
+        const embedded = extractPdfMetadata(body);
+        const description = describePdf({ text: await firstPageText(body), name: originalName, embedded });
+        const owned = (library) => library.data.papers.find((paper) => (description.stamped && sourceIdentifiers(paper).arxiv === description.arxiv.toLowerCase())
+          || (isPaperTitle(description, paper.title) && hasAuthor(description, paper.authors)));
+        const { match, candidates } = owned(store) ? { match: null, candidates: [] } : await identifyPdf(description, {
+          providers: Object.keys(settingsStore.data.plugins).filter((id) => settingsStore.data.plugins[id]?.enabled),
+          lookup: (id, query) => lookupPaperMetadata(id, settingsStore.data.plugins[id], query),
+        });
+        const input = match ?? { title: embedded.title || originalName.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim() || "Untitled paper" };
+        if (embedded.githubUrls?.length) input.githubUrls = [...new Set([...(input.githubUrls ?? []), ...embedded.githubUrls])];
+        input.type ||= input.arxiv ? "preprint" : "article";
+        let written = "";
+        let result;
+        try {
+          result = await store.transaction(async (draft) => {
+            const existing = await sameFile(draft) ?? owned(draft) ?? (match ? draft.findDuplicate(match)?.paper : null);
+            if (existing?.pdf) return { outcome: "skipped", paper: existing };
+            const id = existing?.id ?? crypto.randomUUID();
+            const metadata = pdfMetadata({ id }, originalName, body.length);
+            const filename = path.join(config.pdfDir, metadata.storedName);
+            await fsp.writeFile(filename, body, { mode: 0o600, flag: "wx" });
+            written = filename;
+            if (!existing) await draft.create(input, { ownerId: identity.accountId, id });
+            return { outcome: existing ? "attached" : match ? "imported" : "review", paper: await draft.setAttachment(id, "pdf", metadata) };
+          });
+        } catch (error) {
+          if (written) await fsp.rm(written, { force: true }).catch(() => {});
+          throw error;
+        }
+        const added = ["imported", "review"].includes(result.outcome);
+        if (added) notifyWatches([result.paper.id]);
+        if (result.outcome !== "skipped") fulltext?.enqueue(result.paper.id);
+        apiSuccess(response, { outcome: result.outcome, paper: presentPaper(result.paper, identity), candidates: result.outcome === "review" ? candidates.slice(0, 15) : [] }, added ? 201 : 200);
         return;
       }
 

@@ -363,6 +363,19 @@ OpenReview `forum?id=…` and `pdf?id=…` links use its public notes API (v2, w
 
 PDF uploads depend on `PAPERLIB_PDF_UPLOAD_ENABLED`. When enabled, paper PDF uploads are Admin-only; slide PDF uploads are available to Admin, Editor and Editor Pro. Each file must be smaller than 10 MB. Existing paper PDFs remain viewable, and attachment metadata is preserved in full backups without embedding PDF bytes. Slide viewing excludes Visitors.
 
+### Import PDFs
+
+Admin can drop PDFs on the library list or choose **More → Import PDFs**. Files are sent one at a time to `POST /api/papers/import-pdf` (`Content-Type: application/pdf`, `X-File-Name`), which answers `{ outcome, paper, candidates }`:
+
+| Outcome | Meaning |
+| --- | --- |
+| `imported` | A new paper with details from the metadata sources. |
+| `attached` | The paper was already in the library without a PDF and now has this one. Its other fields are unchanged. |
+| `skipped` | The paper already has a PDF, or this exact file is already stored. Nothing is stored. |
+| `review` | The paper could not be identified for certain. It is stored under its embedded title or file name, and `candidates` lists what the sources found. |
+
+The first page is read with the same isolated text extraction as the full-text index. A record is accepted only if its title is a complete title above the abstract on that page: a DOI or arXiv number alone may belong to a cited paper. A record found by title search must also share an author with the page. Only the DOI, arXiv number or title is sent to the enabled metadata sources; the PDF never leaves the host, and no Pi request is used. Without the isolation tools, or for a scan without text, the PDF is stored for review. Choosing a match for a `review` paper that is already in the library moves the PDF to that record (or skips it when it has one) and removes the copy made for review. `POST /api/papers/upload` is unchanged.
+
 Pasting an arXiv abstract URL, PDF URL, or identifier uses the official arXiv API and stores the abstract-page link without downloading the PDF. arXiv requests are cached and serialized with at least three seconds between calls, as requested in its API manual.
 
 Writer signs in with the library account. Set `PAPERLIB_WRITER_SSO_SECRET` (64 hexadecimal characters, the same value in Writer's environment, kept in a private 0600 file and never printed) together with `PAPERLIB_WRITING_URL`.

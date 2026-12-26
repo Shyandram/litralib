@@ -1,7 +1,6 @@
 export function generatedSlidesSection({ paper, api, canGenerate, read, notify, onUsage, onAvailable, modelChoice = () => undefined }) {
   const el = (tag, className = '', text) => { const node = document.createElement(tag); node.className = className; if (text !== undefined) node.textContent = text; return node; };
-  const section = el('details', 'pi-summary-section generated-slides-section');
-  section.append(el('summary', '', 'Slides generator · Pi'));
+  const section = el('section', 'generated-slides-section');
   section.append(el('p', 'muted', 'A short research presentation: first what the paper adds, how it differs from named earlier work and how it compares, then the method, original figures, equations and limits. Presenter notes explain the details separately. Cover + up to 15 content slides. Uses the model selected above or in Settings → LLM service. Generation uses your weekly AI allowance. Uploaded slides stay separate.'));
   const status = el('p', 'assistant-status', 'Loading generated slides…'); status.setAttribute('role', 'status');
   const controls = el('div', 'generated-slides-controls');
@@ -77,7 +76,6 @@ export function generatedSlidesSection({ paper, api, canGenerate, read, notify, 
   });
   cancel.addEventListener('click', async () => { if (jobId) { try { await api(`/api/slides/jobs/${jobId}`, { method: 'DELETE' }); } catch (error) { notify(error.message, true); } } });
   open.addEventListener('click', () => { if (data?.slides && data.available) read({ ...paper, generatedSlides: data.slides }, 'generated-slides'); });
-  section.addEventListener('toggle', () => { if (section.open && !busy) load().catch(error => { status.textContent = error.message; }); });
   section.addEventListener('refresh-slides', () => { if (!busy) load().catch(error => { status.textContent = error.message; }); });
   queueMicrotask(() => { if (section.isConnected) load().catch(error => { status.textContent = error.message; }); });
   return section;

@@ -427,7 +427,7 @@ test("application assets revalidate and the Settings handler is delivered", asyn
   assert.match(source, /Open User Guide/);
   assert.match(source, /guideDialog\.showModal/);
   assert.match(source, /createPaperWithDuplicateChoice/);
-  assert.match(source, /uploadPaperFileWithDuplicateChoice/);
+  assert.match(source, /installPdfDrop/);
   assert.match(source, /DUPLICATE_PAPER/);
   assert.match(source, /event\.key === "Escape" && state\.selectedId/);
   assert.match(source, /function tagsField\(paper\)/);

@@ -151,14 +151,14 @@ try {
       const job = (await history(single)).insightsJob;
       await openPaper(papers[0]);
       await openPaper(single);
-      await section.getByRole('button', { name: 'Cancel task' }).waitFor();
+      await section.getByRole('button', { name: 'Cancel summary' }).waitFor();
       assert.equal((await history(single)).insightsJob.id, job.id);
       await page.reload();
-      await section.getByRole('button', { name: 'Cancel task' }).waitFor();
+      await section.getByRole('button', { name: 'Cancel summary' }).waitFor();
       assert.equal(await section.getByRole('button', { name: 'Generate essentials' }).isDisabled(), true);
       assert.equal((await history(single)).insightsJob.id, job.id);
-      await section.getByRole('button', { name: 'Cancel task' }).click();
-      await section.getByText('Task cancelled.', { exact: true }).waitFor();
+      await section.getByRole('button', { name: 'Cancel summary' }).click();
+      await section.getByText('Summary cancelled.', { exact: true }).waitFor();
       assert.equal((await history(single)).insightsJob.status, 'cancelled');
       // Signing out clears batch progress, so the next account on this tab does not see it.
       await page.evaluate(() => document.querySelector('#logout-button').click());

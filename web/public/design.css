@@ -1222,3 +1222,10 @@ html .app-shell.sidebar-collapsed, html .app-shell.sidebar-collapsed.with-detail
 
 /* Section label: small uppercase heading for groups (ABSTRACT, TAGS, READING STATUS). */
 .section-label { margin: 0; color: var(--text-muted); font-family: var(--ui-font); font-size: var(--type-label); font-weight: 700; letter-spacing: var(--label-tracking); text-transform: uppercase; }
+/* The Pi block's tabs (public/pi-tabs.js): Summary, Ask, Slides. */
+.pi-tabs { min-width: 0; }
+.pi-tab-list { display: flex; gap: 4px; margin: 12px 0; padding: 3px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-muted); }
+.pi-tab { flex: 1 1 0; min-height: 34px; padding: 6px 8px; border: 1px solid transparent; border-radius: calc(var(--radius-md) - 2px); background: none; color: var(--text-secondary); font: inherit; font-size: calc(13px + var(--font-size-offset)); font-weight: 650; cursor: pointer; }
+.pi-tab[aria-selected="true"] { border-color: var(--border); background: var(--surface-raised); color: var(--text); }
+.pi-tabs > [role="tabpanel"][hidden] { display: none; }
+.pi-tabs .assistant-status:empty { display: none; }

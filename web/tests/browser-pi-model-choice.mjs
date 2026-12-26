@@ -46,7 +46,7 @@ try{
       await section.getByText('No measured runs for this model yet', { exact: true }).waitFor();
       // Request wiring only: PDF rendering/model receipts are verified by the slide API tests.
       await page.route('**/api/papers/'+paper.id+'/generated-slides',route=>route.request().method()==='POST'?route.fulfill({status:202,contentType:'application/json',body:JSON.stringify({data:{id:'slide-ui-fixture',status:'completed'}})}):route.continue());
-      const slides=section.locator('.generated-slides-section');await slides.locator(':scope > summary').click();
+      const slides=section.locator('.generated-slides-section');await section.getByRole('tab',{name:'Slides',exact:true}).click();
       const slideRequest=page.waitForRequest(request=>request.url().endsWith('/api/papers/'+paper.id+'/generated-slides')&&request.method()==='POST');
       await slides.getByRole('button',{name:'Generate PDF',exact:true}).click();
       assert.equal((await slideRequest).postDataJSON().modelChoice,'luna','Slides use the same model selector');
