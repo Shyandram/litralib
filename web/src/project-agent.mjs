@@ -48,6 +48,16 @@ function parseDraft(value, rows, mode) {
   return { branches, candidates, labels };
 }
 
+// Keep each list's priority, giving smaller research directions a turn before
+// the largest one uses all the available survey slots.
+function* interleave(groups) {
+  let active = groups.filter(group => group.length);
+  for (let i = 0; active.length; i++) {
+    for (const group of active) yield group[i];
+    active = active.filter(group => group.length > i + 1);
+  }
+}
+
 export class ProjectAgent {
   constructor({ projects, pi, library, identityFor, references, pageTexts = () => null }) {
     Object.assign(this, { projects, pi, library, identityFor, references, pageTexts });
@@ -82,7 +92,7 @@ export class ProjectAgent {
     const scope = project ? topicScope(project, topicId, input.scope) : projectScope(input.scope);
     requireProject(title, 'Enter a project or topic title.');
     if (input.mode === 'timeline') {
-      const rows = await this.captureSurveys(input, project, topicId, query);
+      const rows = await this.captureSurveys(input, project, topicId, query, scope);
       return { projectId, topicId, revision: project.updatedAt, mode: input.mode, title, question, query, scope, rows };
     }
     const sourceRows = [];
@@ -141,7 +151,7 @@ export class ProjectAgent {
     return { projectId, topicId, revision: project?.updatedAt, mode: input.mode, title, question, query, scope, rows };
   }
 
-  async captureSurveys(input, project, topicId, query) {
+  async captureSurveys(input, project, topicId, query, scope) {
     const library = this.library();
     const byId = new Map(library.map(paper => [paper.id, paper]));
     const related = relatedTopicIds(project, topicId, true), used = new Set(), rows = [];
@@ -149,24 +159,32 @@ export class ProjectAgent {
       if (rows.length >= 12 || !isSurvey(paper)) return;
       const key = paper.doi?.toLowerCase() || arxivIdFrom(paper.arxiv) || paper.id || paper.openAlexId || paper.title;
       if (used.has(key)) return;
-      const survey = surveySource(paper, descriptor, (descriptor.libraryId || descriptor.linkedLibraryId) && this.pageTexts(paper));
+      const survey = surveySource(paper, descriptor, (descriptor.libraryId || descriptor.linkedLibraryId) && this.pageTexts(paper), scope);
       if (!survey.url || !survey.passages.length) return;
       used.add(key);
       rows.push({ code: `P${rows.length + 1}`, descriptor, title: survey.title, year: survey.year, survey,
         level: survey.pdfRevision ? 'survey PDF' : 'survey abstract', version: signature(bibliographic(paper, true)) });
     };
+    const groups = new Map([...related].map(id => [id, []]));
     for (const item of project.papers) {
-      if (!item.assignments.some(assignment => related.has(assignment.topicId))) continue;
-      consider(item.libraryId ? byId.get(item.libraryId) : item.record, { projectPaperId: item.id, linkedLibraryId: item.libraryId });
+      const paper = item.libraryId ? byId.get(item.libraryId) : item.record;
+      if (!isSurvey(paper)) continue;
+      for (const { topicId: id } of item.assignments) groups.get(id)?.push(item);
     }
-    if (input.useLibrary === true) for (const paper of searchLibrary(library.filter(isSurvey), query, { rank: true })) {
+    for (const item of interleave([...groups.values()])) {
+      consider(item.libraryId ? byId.get(item.libraryId) : item.record, { projectPaperId: item.id, linkedLibraryId: item.libraryId });
+      if (rows.length === 12) break;
+    }
+    if (input.useLibrary === true && rows.length < 12) for (const paper of searchLibrary(library.filter(isSurvey), query, { rank: true })) {
       consider(paper, { libraryId: paper.id });
+      if (rows.length === 12) break;
     }
     let unavailable = false;
     if (input.useOnline === true && rows.length < 12) {
       const searches = await Promise.all(['survey', 'systematic review'].map(term => this.references.search(`${query.slice(0, 365)} ${term}`, {})));
       unavailable = searches.every(result => ['unavailable', 'disabled'].includes(result.status));
-      for (const { results } of searches) for (const result of results) {
+      for (const result of interleave(searches.map(search => search.results))) {
+        if (rows.length === 12) break;
         if (!isSurvey(result)) continue;
         const paper = bibliographyRecord(result, 'openAlex');
         consider({ ...paper, isReview: true }, { online: paper, discovery: { source: 'openAlex' } });

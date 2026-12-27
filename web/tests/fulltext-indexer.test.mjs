@@ -328,3 +328,16 @@ test('an index that cannot be opened reports unavailable instead of throwing', a
   assert.equal(s.indexer.status().status, 'unavailable');
   assert.match(s.indexer.status().reason, /could not open/);
 });
+
+test('refresh and status do not load unrelated document records', async t => {
+  const s = await setup(t);
+  await s.addPaper('a', 'river');
+  await s.indexer.start();
+  await s.indexer.idle();
+  s.index.docs = () => assert.fail('read every document');
+  await s.indexer.refresh('a');
+  assert.equal(s.indexer.status().total, 1);
+  s.indexer.pending.add('a');
+  s.indexer.pending.add('b');
+  assert.equal(s.indexer.status().total, 2);
+});

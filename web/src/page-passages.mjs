@@ -23,6 +23,25 @@ export function isBibliography(text) {
   return signs >= 4 && signs * 130 >= text.length;
 }
 
+// When a long paper dominates the shortlist, replace its lowest-ranked surplus pages
+// with the best matches from missing papers. Keep the same budget for passage scoring.
+function candidatePages(index, words, ids) {
+  const pages = index.pagesMatching(words, ids, PAGE_LIMIT);
+  if (pages.length < PAGE_LIMIT || ids.length < 2) return pages;
+  const seen = new Map(), surplus = [];
+  for (const [i, page] of pages.entries()) {
+    const count = (seen.get(page.paperId) ?? 0) + 1;
+    seen.set(page.paperId, count);
+    if (count > PASSAGES_PER_PAPER) surplus.push(i);
+  }
+  const missing = ids.filter(id => !seen.has(id));
+  if (!surplus.length || !missing.length) return pages;
+  for (const page of index.pagesMatching(words, missing, surplus.length, { distinctPapers: true })) {
+    pages[surplus.pop()] = page;
+  }
+  return pages;
+}
+
 export class PagePassages {
   // index: () => the open FullTextIndex or null. sameDocument(paper, doc): the indexed text is of the PDF the
   // reader opens, so a page number leads to that page.
@@ -39,10 +58,10 @@ export class PagePassages {
     const index = this.index();
     const terms = [...new Set(researchTerms(question).filter((word) => !CJK.test(word)).map(fold))].slice(0, TERM_LIMIT);
     if (!index?.db || !terms.length) return [];
-    const docs = new Map(index.docs().map((doc) => [doc.paperId, doc]));
+    const docs = new Map(index.scopedDocs(papers.map(paper => paper.id)).map(doc => [doc.paperId, doc]));
     const eligible = papers.filter((paper) => docs.get(paper.id)?.status === 'indexed' && this.sameDocument(paper, docs.get(paper.id)));
     const words = terms.map((term) => ({ term, spellings: spellings(term) }));
-    const pages = index.pagesMatching(words.flatMap((word) => word.spellings), eligible.map((paper) => paper.id), PAGE_LIMIT);
+    const pages = candidatePages(index, words.flatMap(word => word.spellings), eligible.map(paper => paper.id));
     if (!pages.length) return [];
     const { total, counts } = index.pageFrequencies(words.map((word) => word.spellings));
     const idf = new Map(terms.map((term, i) => [term, Math.log(1 + (total - counts[i] + 0.5) / (counts[i] + 0.5))]));

@@ -69,6 +69,34 @@ function snippet(body, terms) {
 
 const anyOf = (words) => words.map((word) => `"${word.replaceAll('"', '')}"`).join(' OR ');
 
+// Avoid converting each column name on every hit when the SQLite binding supports arrays.
+function readHits(statement, expression) {
+  if (!statement.setReturnArrays) return statement.all(expression);
+  statement.setReturnArrays(true);
+  return statement.all(expression).map(([id, paperId, page, rank, matchedPages]) => ({ id, paperId, page, rank, matchedPages }));
+}
+
+// FTS emits each page once per term. Only multi-term queries need per-page state.
+// Adding a match always improves that page's standing, so the best can be updated in place.
+function recordHit(paper, row, multiple) {
+  let page = paper.pages?.get(row.id);
+  if (page) {
+    page.rank += row.rank;
+    page.matches++;
+  } else {
+    page = row;
+    page.matches = 1;
+    paper.matchedPages += row.matchedPages ?? 1;
+    if (multiple) {
+      paper.pages ??= new Map();
+      paper.pages.set(row.id, page);
+    }
+  }
+  const best = paper.best;
+  if (!best || page.matches > best.matches || (page.matches === best.matches &&
+    (page.rank < best.rank || (page.rank === best.rank && page.page < best.page)))) paper.best = page;
+}
+
 export class FullTextIndex {
   constructor({ file }) {
     this.file = file;
@@ -96,14 +124,41 @@ export class FullTextIndex {
         attempts INTEGER NOT NULL DEFAULT 0, nextAttemptAt INTEGER NOT NULL DEFAULT 0, extractedAt TEXT, error TEXT);
       CREATE TABLE IF NOT EXISTS pages (id INTEGER PRIMARY KEY, paperId TEXT NOT NULL, page INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS pages_paper ON pages(paperId);
-      CREATE VIRTUAL TABLE IF NOT EXISTS pages_words USING fts5(body, tokenize = 'unicode61 remove_diacritics 2');
-      CREATE VIRTUAL TABLE IF NOT EXISTS pages_cjk USING fts5(body, tokenize = 'trigram');
     `);
+    // Leave older, self-contained FTS tables intact until the derived file is recreated.
+    const tables = new Set(this.db.prepare("SELECT name FROM sqlite_schema WHERE type = 'table'").all().map(row => row.name));
+    this.legacy = tables.has('pages_words') && !tables.has('page_text');
+    if (!this.legacy) this.db.exec(`
+      CREATE TABLE IF NOT EXISTS page_text (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
+      CREATE VIRTUAL TABLE IF NOT EXISTS pages_words USING fts5(body, content='page_text', content_rowid='id', tokenize = 'unicode61 remove_diacritics 2');
+      CREATE VIRTUAL TABLE IF NOT EXISTS pages_cjk USING fts5(body, tokenize = 'trigram', content='');
+    `);
+    this.write = {
+      doc: this.db.prepare(`INSERT INTO docs (paperId, source, key, status, pages, chars, truncated, attempts, nextAttemptAt, extractedAt, error)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(paperId) DO UPDATE SET source = excluded.source, key = excluded.key, status = excluded.status, pages = excluded.pages,
+            chars = excluded.chars, truncated = excluded.truncated, attempts = excluded.attempts, nextAttemptAt = excluded.nextAttemptAt,
+            extractedAt = excluded.extractedAt, error = excluded.error`),
+      page: this.db.prepare('INSERT INTO pages (paperId, page) VALUES (?, ?)'),
+      body: this.legacy ? null : this.db.prepare('INSERT INTO page_text (id, body) VALUES (?, ?)'),
+      removeBody: this.legacy ? null : this.db.prepare('DELETE FROM page_text WHERE id IN (SELECT id FROM pages WHERE paperId = ?)'),
+      words: this.db.prepare('INSERT INTO pages_words (rowid, body) VALUES (?, ?)'),
+      cjk: this.db.prepare('INSERT INTO pages_cjk (rowid, body) VALUES (?, ?)'),
+      hasPages: this.db.prepare('SELECT 1 FROM pages WHERE paperId = ? LIMIT 1'),
+      removeWords: this.db.prepare('DELETE FROM pages_words WHERE rowid IN (SELECT id FROM pages WHERE paperId = ?)'),
+      oldCjk: this.legacy ? null : this.db.prepare(`SELECT p.id, t.body FROM pages p
+        CROSS JOIN pages_cjk c ON c.rowid = p.id CROSS JOIN page_text t ON t.id = p.id WHERE p.paperId = ?`),
+      removeCjk: this.legacy
+        ? this.db.prepare('DELETE FROM pages_cjk WHERE rowid IN (SELECT id FROM pages WHERE paperId = ?)')
+        : this.db.prepare("INSERT INTO pages_cjk(pages_cjk, rowid, body) VALUES('delete', ?, ?)"),
+      removePages: this.db.prepare('DELETE FROM pages WHERE paperId = ?'),
+    };
     for (const suffix of ['-wal', '-shm']) await fs.chmod(this.file + suffix, 0o600).catch(() => {});
     return true;
   }
 
   close() {
+    this.write = null;
     this.db?.close();
     this.db = null;
   }
@@ -121,33 +176,37 @@ export class FullTextIndex {
   }
 
   removePages(paperId) {
-    this.db.prepare('DELETE FROM pages_words WHERE rowid IN (SELECT id FROM pages WHERE paperId = ?)').run(paperId);
-    this.db.prepare('DELETE FROM pages_cjk WHERE rowid IN (SELECT id FROM pages WHERE paperId = ?)').run(paperId);
-    this.db.prepare('DELETE FROM pages WHERE paperId = ?').run(paperId);
+    if (!this.write.hasPages.get(paperId)) return;
+    if (this.legacy) this.write.removeCjk.run(paperId);
+    else {
+      // Supply exactly the indexed tokens to FTS5 so BM25 statistics stay correct
+      // after replacement. Remove the original text only after both indexes are updated.
+      for (const { id, body } of this.write.oldCjk.all(paperId)) {
+        const cjk = body.match(CJK);
+        if (cjk) this.write.removeCjk.run(id, cjk.join(' '));
+      }
+    }
+    this.write.removeWords.run(paperId);
+    this.write.removeBody?.run(paperId);
+    this.write.removePages.run(paperId);
   }
 
   saveDoc(paperId, row) {
-    this.db.prepare(`INSERT INTO docs (paperId, source, key, status, pages, chars, truncated, attempts, nextAttemptAt, extractedAt, error)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(paperId) DO UPDATE SET source = excluded.source, key = excluded.key, status = excluded.status, pages = excluded.pages,
-        chars = excluded.chars, truncated = excluded.truncated, attempts = excluded.attempts, nextAttemptAt = excluded.nextAttemptAt,
-        extractedAt = excluded.extractedAt, error = excluded.error`)
+    this.write.doc
       .run(paperId, row.source, row.key, row.status, row.pages ?? 0, row.chars ?? 0, row.truncated ? 1 : 0, row.attempts ?? 0, row.nextAttemptAt ?? 0, new Date().toISOString(), row.error ?? null);
   }
 
   replace(paperId, { source, key, pages, truncated = false }) {
     this.transaction(() => {
       this.removePages(paperId);
-      const insertPage = this.db.prepare('INSERT INTO pages (paperId, page) VALUES (?, ?)');
-      const insertWords = this.db.prepare('INSERT INTO pages_words (rowid, body) VALUES (?, ?)');
-      const insertCjk = this.db.prepare('INSERT INTO pages_cjk (rowid, body) VALUES (?, ?)');
       let chars = 0;
       pages.forEach((text, index) => {
         if (!text.trim()) return;
-        const id = Number(insertPage.run(paperId, index + 1).lastInsertRowid);
-        insertWords.run(id, text);
+        const id = Number(this.write.page.run(paperId, index + 1).lastInsertRowid);
+        this.write.body?.run(id, text);
+        this.write.words.run(id, text);
         const cjk = text.match(CJK);
-        if (cjk) insertCjk.run(id, cjk.join(' '));
+        if (cjk) this.write.cjk.run(id, cjk.join(' '));
         chars += text.length;
       });
       this.saveDoc(paperId, { source, key, status: chars ? 'indexed' : 'no-text', pages: pages.length, chars, truncated });
@@ -169,7 +228,15 @@ export class FullTextIndex {
   }
 
   drop() {
-    this.transaction(() => this.db.exec('DELETE FROM pages_words; DELETE FROM pages_cjk; DELETE FROM pages; DELETE FROM docs;'));
+    this.transaction(() => {
+      if (this.legacy) this.db.exec('DELETE FROM pages_cjk; DELETE FROM pages_words;');
+      else this.db.exec(`
+        INSERT INTO pages_cjk(pages_cjk) VALUES('delete-all');
+        INSERT INTO pages_words(pages_words) VALUES('delete-all');
+        DELETE FROM page_text;
+      `);
+      this.db.exec('DELETE FROM pages; DELETE FROM docs;');
+    });
   }
 
   // One indexed paper's page texts in page order, for local page matching: { source, key, pages: [{ page, body }] }.
@@ -190,18 +257,38 @@ export class FullTextIndex {
 
   // For questions: the pages of these papers that contain any of the words, best bm25 first. The paper filter is
   // applied before the limit, so a small set of papers is never crowded out by the rest of the library.
-  pagesMatching(words, paperIds, limit) {
+  pagesMatching(words, paperIds, limit, { distinctPapers = false } = {}) {
     if (!words.length || !paperIds.length) return [];
-    return this.db.prepare(`SELECT p.paperId AS paperId, p.page AS page, d.source AS source, d.key AS key, pages_words.body AS body
-      FROM pages_words JOIN pages p ON p.id = pages_words.rowid JOIN docs d ON d.paperId = p.paperId
-      WHERE pages_words MATCH ? AND p.paperId IN (SELECT value FROM json_each(?)) ORDER BY bm25(pages_words), p.id LIMIT ?`)
-      .all(anyOf(words), JSON.stringify(paperIds), limit);
+    // Only fetch text for the shortlist. The optional second pass selects a single
+    // best page per missing paper, even when several long papers dominate the ranks.
+    const matches = `SELECT p.id, p.paperId, bm25(pages_words) AS score
+      FROM pages_words JOIN pages p ON p.id = pages_words.rowid
+      WHERE pages_words MATCH ? AND p.paperId IN (SELECT value FROM json_each(?))`;
+    const selected = distinctPapers
+      ? `WITH hits AS MATERIALIZED (${matches})
+         SELECT id, score FROM (SELECT *, row_number() OVER (PARTITION BY paperId ORDER BY score, id) AS position FROM hits)
+         WHERE position = 1 ORDER BY score, id LIMIT ?`
+      : `${matches} ORDER BY score, p.id LIMIT ?`;
+    return this.db.prepare(`WITH selected AS MATERIALIZED (${selected})
+      SELECT p.paperId, p.page, d.source, d.key, w.body FROM selected s
+      JOIN pages p ON p.id = s.id JOIN docs d ON d.paperId = p.paperId JOIN pages_words w ON w.rowid = p.id
+      ORDER BY s.score, s.id`).all(anyOf(words), JSON.stringify(paperIds), limit);
   }
 
   // How many pages contain each word, given as its spellings, and how many pages there are.
   pageFrequencies(groups) {
     const count = this.db.prepare('SELECT COUNT(*) AS count FROM pages_words WHERE pages_words MATCH ?');
     return { total: this.db.prepare('SELECT COUNT(*) AS count FROM pages').get().count, counts: groups.map((words) => count.get(anyOf(words)).count) };
+  }
+
+  doc(paperId) {
+    return this.db.prepare('SELECT * FROM docs WHERE paperId = ?').get(paperId);
+  }
+
+  scopedDocs(ids) {
+    if (!ids.length) return [];
+    return this.db.prepare('SELECT paperId, source, key, status FROM docs WHERE paperId IN (SELECT value FROM json_each(?))')
+      .all(JSON.stringify(ids));
   }
 
   docs() {
@@ -218,15 +305,22 @@ export class FullTextIndex {
     return result;
   }
 
-  termRows(term) {
+  termRows(term, single) {
     if (term.kind === 'cjk' && [...term.text].length < 3) {
-      return this.db.prepare(`SELECT p.id AS id, p.paperId AS paperId, p.page AS page, -1.0 AS rank FROM pages_cjk JOIN pages p ON p.id = pages_cjk.rowid
-        WHERE instr(pages_cjk.body, ?) > 0 LIMIT ${SHORT_CJK_ROWS}`).all(term.text);
+      // Short runs have no trigrams. Scan only CJK page IDs and read the original body.
+      const hits = `SELECT p.id, p.paperId, p.page, -1.0 AS rank
+        FROM pages_cjk c ${this.legacy ? '' : 'CROSS JOIN page_text t ON t.id = c.rowid'} CROSS JOIN pages p ON p.id = c.rowid
+        WHERE instr(${this.legacy ? 'c' : 't'}.body, ?) > 0 LIMIT ${SHORT_CJK_ROWS}`;
+      // All ranks tie. SQLite returns the row with the minimum page alongside MIN(page).
+      return readHits(this.db.prepare(single
+        ? `SELECT id, paperId, min(page) AS page, rank, count(*) AS matchedPages FROM (${hits}) GROUP BY paperId`
+        : hits), term.text);
     }
     const table = term.kind === 'cjk' ? 'pages_cjk' : 'pages_words';
     const expression = term.kind === 'cjk' ? `"${term.text}"` : `"${term.words.join(' ')}"${term.prefix ? '*' : ''}`;
-    return this.db.prepare(`SELECT p.id AS id, p.paperId AS paperId, p.page AS page, bm25(${table}) AS rank FROM ${table} JOIN pages p ON p.id = ${table}.rowid
-      WHERE ${table} MATCH ? LIMIT ${ROWS_PER_TERM}`).all(expression);
+    const statement = this.db.prepare(`SELECT p.id, p.paperId, p.page, bm25(${table}) AS rank FROM ${table} JOIN pages p ON p.id = ${table}.rowid
+      WHERE ${table} MATCH ? LIMIT ${ROWS_PER_TERM}`);
+    return readHits(statement, expression);
   }
 
   // Every term must appear in the paper, not necessarily on one page. A paper's best page holds the most
@@ -234,32 +328,36 @@ export class FullTextIndex {
   search(query, { limit = MAX_RESULTS, sources = null, matchDocument } = {}) {
     const terms = parseFullTextQuery(query);
     if (!terms.length || !this.db) return { results: [] };
-    let papers = null;
-    terms.forEach((term, termIndex) => {
+    let papers = new Map();
+    for (const [i, term] of terms.entries()) {
       const hits = new Map();
-      for (const row of this.termRows(term)) {
-        if (papers && !papers.has(row.paperId)) continue;
-        const paper = hits.get(row.paperId) ?? papers?.get(row.paperId) ?? { pages: new Map(), score: 0 };
-        const page = paper.pages.get(row.page) ?? { id: row.id, terms: new Set(), rank: 0 };
-        if (!page.terms.has(termIndex)) { page.terms.add(termIndex); page.rank += row.rank; }
-        paper.pages.set(row.page, page);
-        paper.best ??= [];
-        paper.best[termIndex] = Math.min(paper.best[termIndex] ?? 0, row.rank);
-        hits.set(row.paperId, paper);
+      for (const row of this.termRows(term, terms.length === 1)) {
+        if (i && !papers.has(row.paperId)) continue;
+        let paper = hits.get(row.paperId);
+        if (!paper) {
+          paper = papers.get(row.paperId) ?? { paperId: row.paperId, score: 0, matchedPages: 0 };
+          paper.bestRank = 0;
+          hits.set(row.paperId, paper);
+        }
+        paper.bestRank = Math.min(paper.bestRank, row.rank);
+        recordHit(paper, row, terms.length > 1);
       }
+      if (!hits.size) return { results: [] };
+      for (const paper of hits.values()) paper.score += paper.bestRank;
       papers = hits;
-    });
-    const count = Math.max(1, Math.min(MAX_RESULTS, Number(limit) || MAX_RESULTS));
+    }
+    const count = Math.max(1, Math.min(MAX_RESULTS, Math.trunc(Number(limit) || MAX_RESULTS)));
     const doc = this.db.prepare('SELECT source, key FROM docs WHERE paperId = ?');
-    // `sources` filters before the limit, so a caller that may not see some sources still gets a full page.
-    const ranked = [...papers.entries()].flatMap(([paperId, paper]) => {
+    const ranked = [];
+    // Check visibility in rank order before consuming a slot. Stop once the page is full.
+    for (const { paperId, best, matchedPages, score } of [...papers.values()]
+      .sort((a, b) => a.score - b.score || a.paperId.localeCompare(b.paperId))) {
       const document = doc.get(paperId);
       const source = document?.source ?? 'stored';
-      if (sources && !sources.includes(source) || matchDocument && !matchDocument(paperId, document)) return [];
-      const [page, best] = [...paper.pages.entries()].sort((a, b) => b[1].terms.size - a[1].terms.size || a[1].rank - b[1].rank || a[0] - b[0])[0];
-      return [{ paperId, page, id: best.id, matchedPages: paper.pages.size, score: paper.best.reduce((sum, value) => sum + value, 0), source }];
-    })
-      .sort((a, b) => a.score - b.score || a.paperId.localeCompare(b.paperId)).slice(0, count);
+      if (sources && !sources.includes(source) || matchDocument && !matchDocument(paperId, document)) continue;
+      ranked.push({ paperId, page: best.page, id: best.id, matchedPages, score, source });
+      if (ranked.length >= count) break;
+    }
     const body = this.db.prepare('SELECT body FROM pages_words WHERE rowid = ?');
     return { results: ranked.map(({ id, ...result }) => ({ ...result, snippet: snippet(body.get(id).body, terms) })) };
   }

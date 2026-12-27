@@ -51,6 +51,8 @@ No embedding service or vector database is added. Direct lexical matches and sav
 
 ## Evaluation
 
+See [PDF index performance and evidence coverage](index-performance.md) for the offline benchmark and how Ask makes room for papers missing from a full shortlist.
+
 `node scripts/eval-page-passages.mjs <data directory copy> <cases.json> [split]` compares retrieval without and with page text on labelled questions (right paper, right page, time). It is read-only and makes no model request. Keep real questions, labels and data out of the repository.
 
 Run `npm run eval:research-graph -- /tmp/paperlib-graph-evaluation`. The fixture contains nine short documents in ecology, pharmacology and unrelated distractor topics, with three manually labeled questions. The direct baseline uses the same passage retriever with zero graph hops, isolating the effect of graph expansion.

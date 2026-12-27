@@ -151,3 +151,16 @@ test('Page passages are added to the abstract and insight evidence and never rep
   assert.equal(ask(2).length, 20);
   assert.equal(ask(20, { question: 'unmatched words' }).filter((item) => item.evidence.kind === 'page').length, 18);
 });
+
+test('a long paper cannot crowd all other eligible papers out of the page shortlist', async t => {
+  const index = await indexWith(t, {
+    long: Array(75).fill('Basin sediment. Basin sediment.'),
+    medium: Array(65).fill('Basin sediment in autumn.'),
+    short: ['Sediment was collected in winter.'],
+    private: ['Basin sediment. Basin sediment. Basin sediment.'],
+  });
+  index.docs = () => assert.fail('read every document');
+  const found = passagesOver(index).search('basin sediment', papers('long', 'medium', 'short'), 18);
+  assert.deepEqual([...new Set(found.map(item => item.paperId))], ['long', 'medium', 'short']);
+  assert.equal(found.filter(item => item.paperId === 'long').length, 3);
+});

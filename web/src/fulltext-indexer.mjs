@@ -120,7 +120,7 @@ export class FullTextIndexer {
     if (!this.active()) return;
     const generation = this.generation;
     const paper = this.papers().find((item) => item.id === paperId);
-    const need = await this.needs(paper, this.index.docs().find((row) => row.paperId === paperId));
+    const need = await this.needs(paper, this.index.doc(paperId));
     if (generation !== this.generation || !this.active() || !need) return;
     if (need === 'stale') this.index.remove(paperId);
     else this.enqueue(paperId, { online: need === 'online' });
@@ -186,12 +186,12 @@ export class FullTextIndexer {
 
   async indexOnline(paper, paperId, generation) {
     const source = this.onlineSource(paper);
-    if (!source) { if (this.index.docs().some((row) => row.paperId === paperId)) this.index.remove(paperId); return; }
+    if (!source) { if (this.index.doc(paperId)) this.index.remove(paperId); return; }
     const wait = this.lastDownloadAt + this.minGapMs - this.now();
     if (wait > 0) await this.sleep(wait);
     if (generation !== this.generation || !this.active() || this.onlineSource(this.papers().find((item) => item.id === paperId))?.url !== source.url) return;
     this.lastDownloadAt = this.now();
-    const previous = this.index.docs().find((row) => row.paperId === paperId);
+    const previous = this.index.doc(paperId);
     const attempts = previous?.source === 'online' && previous.key === source.url ? previous.attempts : 0;
     let download, result, failure;
     try {
@@ -237,8 +237,8 @@ export class FullTextIndexer {
     if (this.state === 'off') return { status: 'off' };
     const counts = this.index.db ? this.index.counts() : { indexed: 0, noText: 0, failed: 0, tooLarge: 0, total: 0 };
     if (this.state === 'unavailable') return { status: 'unavailable', reason: this.reason, ...counts, pending: 0 };
-    const known = new Set(this.index.docs().map((row) => row.paperId));
     const queued = [...this.pending, ...this.pendingOnline, ...(this.current ? [this.current] : [])];
+    const known = new Set(this.index.scopedDocs(queued).map(row => row.paperId));
     const pending = queued.length;
     return { status: pending ? 'indexing' : 'ready', ...counts, pending, total: counts.total + queued.filter((id) => !known.has(id)).length };
   }

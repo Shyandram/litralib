@@ -118,3 +118,84 @@ test('blank pages are no-text and counts add up', async (t) => {
   index.drop();
   assert.deepEqual(index.counts(), { indexed: 0, noText: 0, failed: 0, tooLarge: 0, total: 0 });
 });
+
+test('CJK search uses a single stored page body and survives deletion and reopening', async t => {
+  const { index } = await open(t);
+  put(index, 'river', ['水質資料與流量', '測試流量']);
+  assert.equal(index.db.prepare('SELECT body FROM pages_cjk LIMIT 1').get().body, null);
+  index.close();
+  await index.open();
+  assert.deepEqual(ids(index.search('水質資料')), ['river']);
+  assert.equal(index.search('流量').results[0].matchedPages, 2);
+  assert.equal(index.pageText('river', 1).body, '水質資料與流量');
+  put(index, 'river', ['plain words']);
+  assert.deepEqual(ids(index.search('水質資料')), []);
+  assert.deepEqual(ids(index.search('流量')), []);
+  put(index, 'rain', ['降雨量']);
+  index.drop();
+  assert.deepEqual(ids(index.search('降雨量')), []);
+});
+
+test('a legacy CJK table stays readable and writable', async t => {
+  const { index } = await open(t);
+  index.db.exec(`
+    DROP TABLE pages_cjk;
+    DROP TABLE pages_words;
+    DROP TABLE page_text;
+    CREATE VIRTUAL TABLE pages_words USING fts5(body, tokenize = 'unicode61 remove_diacritics 2');
+    CREATE VIRTUAL TABLE pages_cjk USING fts5(body, tokenize = 'trigram');
+  `);
+  index.close();
+  await index.open();
+  put(index, 'rain', ['降雨量變化']);
+  index.close();
+  await index.open();
+  assert.deepEqual(ids(index.search('降雨')), ['rain']);
+  put(index, 'rain', ['降雪量變化']);
+  assert.deepEqual(ids(index.search('降雨量')), []);
+  assert.deepEqual(ids(index.search('降雪量')), ['rain']);
+});
+
+test('a search checks eligibility in rank order until the result limit is filled', async t => {
+  const { index } = await open(t);
+  for (const id of ['a', 'b', 'c', 'd']) put(index, id, ['tide tide', 'tide']);
+  const checked = [];
+  const result = index.search('tide', { limit: 1, matchDocument(id) { checked.push(id); return id !== 'a'; } });
+  assert.deepEqual(ids(result), ['b']);
+  assert.deepEqual(checked, ['a', 'b']);
+  assert.equal(result.results[0].matchedPages, 2);
+});
+
+test('the best page can change as terms accumulate across a paper', async t => {
+  const { index } = await open(t);
+  put(index, 'coast', ['tide tide tide', 'wind tide', 'tide wind rain', 'rain']);
+  const [hit] = index.search('tide wind rain').results;
+  assert.equal(hit.page, 3);
+  assert.equal(hit.matchedPages, 4);
+  assert.equal(index.search('wind rain tide').results[0].page, 3);
+});
+
+test('replacing CJK documents preserves corpus frequencies used by BM25', async t => {
+  const { index } = await open(t);
+  put(index, 'river', ['水質資料與流量']);
+  put(index, 'coast', ['降雨量']);
+  put(index, 'lake', ['水位變化']);
+  const expected = index.search('水質資料');
+  for (let i = 0; i < 6; i++) put(index, 'coast', ['降雨量']);
+  assert.deepEqual(index.search('水質資料'), expected);
+});
+
+test('a failed page replacement rolls back both indexes and stored text together', async t => {
+  const { index } = await open(t);
+  put(index, 'pond', ['frog 水質監測']);
+  assert.throws(() => put(index, 'pond', ['new 水位監測', null]));
+  assert.equal(index.pageText('pond', 1).body, 'frog 水質監測');
+  assert.deepEqual(ids(index.search('frog 水質監測')), ['pond']);
+  assert.deepEqual(ids(index.search('new')), []);
+  index.drop();
+  put(index, 'marsh', ['new 水位監測']);
+  assert.deepEqual(ids(index.search('frog')), []);
+  assert.deepEqual(ids(index.search('水質監測')), []);
+  assert.deepEqual(ids(index.search('new 水位監測')), ['marsh']);
+  assert.equal(index.db.prepare('SELECT COUNT(*) AS n FROM page_text').get().n, 1);
+});

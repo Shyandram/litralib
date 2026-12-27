@@ -1,3 +1,4 @@
+import { isBibliography } from './page-passages.mjs';
 import { bibliographyRecord } from './discovery.mjs';
 import { readerSourceRevision } from './reader-annotations.mjs';
 import { requireProject } from './project-store.mjs';
@@ -11,27 +12,55 @@ export function isSurvey(paper) {
   return paper?.isReview || reviewTitle.test(paper?.title ?? '') || reviewAbstract.test(paper?.abstract ?? '');
 }
 
-export function surveySource(paper, descriptor, indexed = null) {
+// Sample the full date range first, then fill unused slots from other pages.
+function selectExcerpts(candidates) {
+  const byYear = new Map(), selected = new Set();
+  for (const item of candidates) if (!byYear.has(item.year)) byYear.set(item.year, item);
+  const years = [...byYear.keys()].sort((a, b) => a - b);
+  const count = Math.min(12, years.length);
+  for (let i = 0; i < count; i++) {
+    const index = Math.round(i * (years.length - 1) / Math.max(1, count - 1));
+    selected.add(byYear.get(years[index]));
+  }
+  const pages = new Set([...selected].map(item => item.page));
+  for (const item of candidates) {
+    if (selected.size >= 12) break;
+    if (!pages.has(item.page)) {
+      selected.add(item);
+      pages.add(item.page);
+    }
+  }
+  for (const item of candidates) {
+    if (selected.size >= 12) break;
+    selected.add(item);
+  }
+  return candidates.filter(item => selected.has(item)).map(({ text, page }, i) => ({ id: 'E' + (i + 1), text, page }));
+}
+
+export function surveySource(paper, descriptor, indexed = null, scope = {}) {
   const libraryId = descriptor.libraryId || descriptor.linkedLibraryId;
   const bibliographic = bibliographyRecord(paper, descriptor.online ? 'openAlex' : libraryId ? 'library' : paper.source || 'manual');
   const pdfRevision = libraryId && indexed?.source === 'stored' ? readerSourceRevision(paper, 'pdf') : '';
-  const passages = [];
-  const capture = (value, page, limit) => {
+  const candidates = [], seen = new Set();
+  const first = scope.fromYear ?? 1800, last = Math.min(scope.toYear ?? 2100, new Date().getUTCFullYear());
+  const capture = (value, page) => {
     const text = normalized(value);
     let lastEnd = -1;
     for (const match of text.matchAll(publicationYear)) {
-      if (match.index < lastEnd) continue;
+      const year = Number(match[0]);
+      if (year < first || year > last || match.index < lastEnd) continue;
       const start = Math.max(0, match.index - 175), end = Math.min(text.length, match.index + 225);
-      passages.push({ id: `E${passages.length + 1}`, text: text.slice(start, end), page });
+      const excerpt = text.slice(start, end);
       lastEnd = end;
-      if (passages.length >= limit) break;
+      if (seen.has(excerpt) || isBibliography(excerpt)) continue;
+      seen.add(excerpt);
+      candidates.push({ text: excerpt, page, year });
+      if (page === null && candidates.length === 3) break;
     }
   };
-  capture(paper.abstract, null, 3);
-  if (pdfRevision) for (const { page, body } of indexed.pages) {
-    if (passages.length >= 12) break;
-    capture(body, page, 12);
-  }
+  capture(paper.abstract, null);
+  if (pdfRevision) for (const { page, body } of indexed.pages) capture(body, page);
+  const passages = selectExcerpts(candidates);
   return {
     title: paper.title, year: paper.year, doi: bibliographic.doi, arxiv: bibliographic.arxiv,
     url: libraryId ? `/paper/${libraryId}` : bibliographic.url || (bibliographic.openAlexId ? `https://openalex.org/${bibliographic.openAlexId}` : ''),
