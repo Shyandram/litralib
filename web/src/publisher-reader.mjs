@@ -22,6 +22,15 @@ export function publisherUrl(raw) {
     if (u.hostname === 'linkinghub.elsevier.com' && /^\/retrieve\/pii\/[a-z0-9]+$/i.test(u.pathname)) {
       return 'https://www.sciencedirect.com/science/article/pii/' + u.pathname.split('/').pop();
     }
+    if (u.hostname === 'www.sciencedirect.com') {
+      u.pathname = u.pathname.replace(/^\/science\/article\/abs\/pii\//, '/science/article/pii/');
+    }
+    if (u.hostname === 'www.nature.com') {
+      u.pathname = u.pathname.replace(/\.pdf$/i, '');
+    }
+    if (u.hostname === 'link.springer.com') {
+      u.pathname = u.pathname.replace(/^\/content\/pdf\/(10\.\d+\/[\w.()-]+)\.pdf$/i, '/$1');
+    }
     if (u.hostname === 'link.springer.com' && /^\/10\.\d+\//.test(u.pathname)) {
       u.pathname = (u.pathname.includes('_') ? '/chapter' : '/article') + u.pathname;
     }
@@ -48,8 +57,19 @@ export async function publisherTarget(paper, signal, request = requestPublicHttp
 // The publisher may deliver a sign-in page, paywall or challenge instead of text.
 function article() {
   const text = document.body?.innerText || '';
+  const banner = document.title + '\n' + text.slice(0, 600);
+  if (/are you a robot\?|complet(?:e|ing) the captcha challenge|confirm you are a human/i.test(banner)) {
+    return { url: location.href, verification: true };
+  }
+  if (performance.getEntriesByType('navigation')[0]?.responseStatus === 503 ||
+      /^(?:error[: ]+)?(?:503[: -]+)?service unavailable/im.test(banner)) {
+    return { url: location.href, unavailable: true };
+  }
+  if (location.hostname === 'www.sciencedirect.com' && location.pathname.startsWith('/science/article/abs/')) {
+    return { url: location.href, abstractOnly: true };
+  }
   const pdf = document.querySelector('meta[name="citation_pdf_url"]')?.content ||
-    document.querySelector('a[href*="/stamp/stamp.jsp"],a[href*="/doi/pdf/"],a[href*="/content/pdf/"]')?.href;
+    document.querySelector('a[data-track-action="download pdf"],a[href*="/stamp/stamp.jsp"],a[href*="/doi/pdf/"],a[href*="/content/pdf/"]')?.href;
   const selector = '.full-text-view, .c-article-body, .article__body, .article-body, .article-section__content, .document-text, article section, .article-text, .Body, .c-article-section__content';
   const blocks = [...document.querySelectorAll(selector)];
   const body = blocks.filter(n => n.getClientRects().length && !n.parentElement?.closest(selector))
@@ -57,8 +77,7 @@ function article() {
   return {
     url: location.href, pdf: pdf ? new URL(pdf, location.href).href : '',
     body: body.length >= 2500 && /\b(introduction|methods|results|conclusion)\b/i.test(body) ? body.slice(0, 1_000_000) : '',
-    unavailable: /service unavailable/i.test(text.slice(0, 600)),
-    challenge: /just a moment|verify you are human|unusual traffic detected|access denied/i.test(document.title + text.slice(0, 600)),
+    challenge: /just a moment|verify you are human|unusual traffic detected|access denied/i.test(banner),
   };
 }
 
@@ -132,10 +151,11 @@ export class PublisherBrowser {
     for (let i = 0; i < 36; i++) {
       await delay(500);
       page = await this.js('return (' + article + ')()');
-      if (page.unavailable) break;
+      if (page.abstractOnly) return null;
+      if (page.verification) return { error: 428 };
+      if (page.unavailable) return { error: new URL(page.url).origin === origin ? 503 : 502 };
       if (publisherUrl(page.url) === target && (page.pdf || page.body)) break;
     }
-    if (page.unavailable) return { error: 503 };
     if (page.challenge) return { error: 403 };
     if (publisherUrl(page.url) !== target) return null;
     if (page.body && origin === 'https://dl.acm.org') return { bytes: Buffer.from(page.body), type: 'text/plain' };

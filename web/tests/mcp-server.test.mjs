@@ -138,4 +138,13 @@ test('publisher page tool and browser route require explicit access and return t
   assert.match((await read({ page: 2 })).result.content[0].text, /Fictional forest study/);
   assert.equal((await read({ url: 'https://example.org' })).error.code, -32602);
   assert.equal((await read({ page: 0 })).error.code, -32602);
+  publisherAccess.get = publisherAccess.read = async () => {
+    throw Object.assign(new Error('Verification required'), { status: 422, code: 'PUBLISHER_VERIFICATION_REQUIRED', details: { url } });
+  };
+  const blocked = await post(pathName, {}, cookie);
+  assert.equal(blocked.status, 422);
+  assert.equal((await blocked.json()).error.details.url, url);
+  const verification = (await read({ page: 1 })).result;
+  assert.equal(verification.isError, true);
+  assert.deepEqual(JSON.parse(verification.content[0].text), { code: 'PUBLISHER_VERIFICATION_REQUIRED', message: 'Verification required', url });
 });

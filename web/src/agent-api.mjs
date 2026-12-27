@@ -133,7 +133,7 @@ export function createAgentApi({ agentTokens, resolveAgentIdentity, deps }) {
     } catch (error) {
       status = error instanceof HttpError ? error.status : error.status || 500;
       // Domain modules signal client errors with {status, code}; present them as API errors, not 500s.
-      if (!(error instanceof HttpError) && error.status) throw new HttpError(error.status, error.message, error.code || 'AGENT_REQUEST_INVALID');
+      if (!(error instanceof HttpError) && error.status) throw new HttpError(error.status, error.message, error.code || 'AGENT_REQUEST_INVALID', route?.name === 'papers.publisher' ? error.details : null);
       throw error;
     } finally {
       await agentTokens.record({ tokenId: token.id, accountId: identity.accountId, route: route?.name || 'unknown', status }).catch(() => {});

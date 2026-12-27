@@ -21,6 +21,7 @@ export function loadConfig(overrides = {}) {
 
   return {
     webRoot,
+    elsevierApiKey: overrides.elsevierApiKey ?? process.env.LITRALIB_ELSEVIER_API_KEY,
     publisherSocket: overrides.publisherSocket ?? process.env.LITRALIB_PUBLISHER_SOCKET,
     projectRoot: path.resolve(webRoot, ".."),
     publicDir: path.join(webRoot, "public"),

@@ -50,7 +50,7 @@ const tools = [
   },
   {
     name: 'read_publisher_page',
-    description: 'Read a page directly from the official publisher using the library host. Requires admin library:read and publisher:read. PDF pages or numbered HTML text blocks start at 1. Use only for individual articles you may read.',
+    description: 'Read a page directly from the official publisher using the library host. Requires admin library:read and publisher:read. PDF pages or numbered HTML or XML text blocks start at 1. Use only for individual articles you may read.',
     inputSchema: { type: 'object', properties: { paper_id: id, page: { type: 'integer', minimum: 1, maximum: 10000 } }, required: ['paper_id'], additionalProperties: false },
     request: (a) => ['POST', '/api/agent/v1/papers/' + a.paper_id + '/publisher', { page: a.page ?? 1 }],
   },
@@ -127,6 +127,10 @@ async function callTool(name, rawArgs) {
     return toolError(`Could not reach LitraLib at ${baseUrl}: ${error.cause?.code || error.name}.`);
   }
   const payload = await response.json().catch(() => null);
+  if (!response.ok && name === 'read_publisher_page' && payload?.error?.details?.url) {
+    const { code, message, details } = payload.error;
+    return toolError(JSON.stringify({ code, message, url: details.url, retryAfterSeconds: details.retryAfterSeconds }));
+  }
   if (!response.ok) return toolError(`LitraLib returned ${response.status}: ${payload?.error?.message || 'request failed'}`);
   if (tool.note) return { content: [{ type: 'text', text: `${tool.note}\n${JSON.stringify(payload.data, null, 2)}` }] };
   return { content: [{ type: 'text', text: `${PREFIX}\n${JSON.stringify(payload.data, null, 2)}` }] };

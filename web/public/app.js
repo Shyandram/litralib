@@ -3517,7 +3517,23 @@ function renderDetails() {
       open.disabled = true;
       try {
         const result = await fetch(`/api/papers/${paper.id}/publisher`, { method: "POST", credentials: "same-origin" });
-        if (!result.ok) throw new Error((await result.json()).error?.message || "Publisher unavailable.");
+        if (!result.ok) {
+          const { error } = await result.json();
+          const link = error?.details?.url;
+          if (!link?.startsWith("https://")) throw new Error(error?.message || "Publisher unavailable.");
+          if (tab.closed) return;
+          const doc = tab.document;
+          doc.title = "Publisher access";
+          doc.body.textContent = error.message;
+          const wait = error.details.retryAfterSeconds;
+          if (wait) doc.body.append(" Try Read publisher again in " + wait + " seconds.");
+          const article = doc.createElement("a");
+          article.href = link;
+          article.rel = "noopener noreferrer";
+          article.textContent = "Open article on " + new URL(link).hostname;
+          doc.body.append(doc.createElement("p"), article);
+          return;
+        }
         const file = await result.blob();
         if (!["application/pdf", "text/plain"].includes(file.type.split(";")[0])) throw new Error("Unexpected document type.");
         const src = URL.createObjectURL(file);

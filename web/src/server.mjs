@@ -3600,7 +3600,7 @@ export async function createPaperlibServer(overrides = {}) {
         if (!publisher) throw new HttpError(409, "Publisher reading is off.", "PUBLISHER_OFF");
         const paper = store.get(publisherMatch[1]);
         if (!paper) throw new HttpError(404, "Paper not found.", "PAPER_NOT_FOUND");
-        const doc = await publisher.get(paper).catch(error => { throw new HttpError(error.status || 500, error.message, error.code); });
+        const doc = await publisher.get(paper).catch(error => { throw new HttpError(error.status || 500, error.message, error.code, error.details); });
         if (resolveIdentity(request)?.role !== "admin") throw new HttpError(403, "Access changed.", "FORBIDDEN");
         response.writeHead(200, responseHeaders({ "Content-Type": doc.type === "text/plain" ? "text/plain; charset=utf-8" : "application/pdf",
           "Content-Length": doc.bytes.length, "Content-Disposition": "inline", "X-Publisher-URL": doc.url }));
