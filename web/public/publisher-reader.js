@@ -1,4 +1,3 @@
-import { offerPdf } from "./publisher-selection.js";
 import { applyTheme } from "./theme.js?v=2026-11-readray-1";
 
 applyTheme();
@@ -33,12 +32,11 @@ async function load() {
     const result = await fetch("/api/papers/" + paper.id + "/publisher", { method: "POST", credentials: "same-origin" });
     if (!result.ok) {
       const { error } = await result.json();
-      const { url, libraryUrl, libKeyUrl, retryAfterSeconds, selectionDoi } = error?.details || {};
+      const { url, libraryUrl, libKeyUrl, retryAfterSeconds } = error?.details || {};
       status.textContent = error?.message || "Publisher unavailable.";
       link(url);
       link(libKeyUrl, "Find PDF via LibKey");
       link(libraryUrl, "View library holdings");
-      if (selectionDoi) offerPdf(paper.id, selectionDoi);
       if (retryAfterSeconds) {
         const retry = document.createElement("button");
         retry.disabled = true;

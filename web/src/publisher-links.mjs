@@ -41,6 +41,16 @@ export function publisherUrl(raw) {
   } catch { return ''; }
 }
 
+// Send only a recognized DOI or a normalized public article URL to a device.
+// A saved DOI takes precedence over an unrelated or unverifiable link.
+export function publisherReference(paper) {
+  const url = publisherUrl(paper.url);
+  const fromUrl = url && paperDoi({ url });
+  const doi = paperDoi(paper) || fromUrl;
+  if (!url && !/^10\.(1109|1145|1007|1016|1038|1002|1111|1371|1186)\//.test(doi)) return null;
+  return { doi, url: !doi || fromUrl === doi ? url : '' };
+}
+
 // These are links for the reader to follow. No library request runs on the server.
 export function publisherLinks(paper, config) {
   const doi = paperDoi(paper);

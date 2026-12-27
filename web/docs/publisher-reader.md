@@ -1,6 +1,14 @@
 # Read the publisher edition
 
-Open a saved paper in the library as admin and choose **Read publisher**. The document opens in a new tab. For supported sites that permit browser retrieval, an isolated Firefox session visits the official article page and requests the PDF it links to, or returns visible article text when supported. The [MCP server](agent-access.md) can read individual pages. Both use the same recent document for five minutes. A different article replaces it. Text extraction uses the PDF sandbox and temporary files are removed after extraction.
+Choose the connection that has access to the publisher.
+
+| Connection | How to read |
+|---|---|
+| Your browser is on the institution’s network | Choose **Open publisher on this device** on the paper. This goes directly to the official page or DOI from your browser. It works even when the library has no browser helper. Your sign-in stays in the browser. |
+| The library server has access | As admin, choose **Read publisher** to open the document in a new tab. The [MCP server](agent-access.md) uses this connection by default. |
+| Your local MCP client has access | Configure the [client reader](#read-on-the-mcp-client) on that computer. It fetches the article locally and sends no article text back to the library. |
+
+Where the publisher permits it, an isolated Firefox session visits the official article page and requests the linked PDF or reads the visible article text. Each reader keeps its most recent document for five minutes. A different article replaces it. PDF text extraction runs in a sandbox and removes temporary files afterward.
 
 The reader supports individual articles on IEEE Xplore, ACM Digital Library, Springer Link, Nature, ScienceDirect, Wiley and PLOS. It accepts a saved DOI or a supported article URL. Availability depends on the site, subscription and browser session. A login prompt, challenge, missing full text or outage can still prevent access. Use the official link for interactive sign-in. This helper has a separate session and never imports cookies from a personal browser. It does not send subscription content to the shared search index or substitute a preprint in this view.
 
@@ -17,6 +25,16 @@ xvfb-run -a node scripts/publisher-browser.mjs
 ```
 
 Set the same `LITRALIB_PUBLISHER_SOCKET` in the web process and restart it. The helper starts a temporary browser profile on demand and closes it after five idle minutes. Set `GECKODRIVER` to its executable if it is outside PATH. The helper handles one article at a time. Only enable it where your institution and the publisher permit this use. Leave the socket variable unset to disable access.
+
+## Read on the MCP client
+
+Use this option when the computer running the stdio MCP process has institutional network access. The library can be elsewhere. The browser helper and the MCP process must run as the same user on the client. Use a Linux client with the [local browser](#optional-local-browser) prerequisites, a C compiler, Poppler’s `pdftotext` and `prlimit`.
+
+1. In the client’s copy of the web directory, run `npm ci --omit=dev` and `npm run build:sandbox`. Start the local browser helper above in a separate terminal. Keep the library token out of its environment.
+2. In the MCP configuration, set `LITRALIB_MCP_PUBLISHER_SOCKET` to the absolute path of that client socket. Its parent directory and socket must be private to your user. Use an HTTPS `LITRALIB_URL` for a remote library. The admin token needs both `library:read` and `publisher:read`.
+3. Restart the MCP client and call `read_publisher_page` with the saved paper ID and optional page. A successful client read includes `"via": "client"`. Remove the socket setting and restart to return to server reading.
+
+The library supplies only the normalized public article reference and any configured institutional links. The MCP process checks permission and the reference before reading and again before returning the page. There is no file upload or automatic fallback to another connection. The connected AI tool receives the requested text, so only use an approved client. ScienceDirect remains interactive on a campus-only client.
 
 ## Institutional links and outages
 
@@ -40,14 +58,6 @@ With Crossref enabled, **Index link** can identify a pasted ScienceDirect, Sprin
 With the local reader enabled, administrators with approved [Elsevier Article Retrieval API access](https://dev.elsevier.com/documentation/FullTextRetrievalAPI.wadl) can set `LITRALIB_ELSEVIER_API_KEY` in the web service environment and restart it. Keep the key out of browser, helper and MCP settings. Confirm that your entitlement covers full-text XML and your intended use.
 
 The reader requests the FULL view by PII, sends the key only to the API host and follows no redirects. It accepts a matching article body, displays plain text and returns numbered blocks with format `xml`. When the API is unconfigured or cannot return matching full text, the reader offers interactive links.
-
-## Optional five-minute access to a downloaded PDF
-
-If you have permission to share the text of an individual PDF with a connected MCP client, save the DOI on the paper and open **Read publisher**. When direct retrieval fails, expand **Use a downloaded PDF with one MCP client**. Choose the PDF and an active token of yours with both `library:read` and `publisher:read`. Select **Share text for 5 minutes**.
-
-The browser reads the PDF locally and checks the first page for the saved DOI. The original file and file name stay local. The server receives extracted text, checks the DOI again and holds one selection per account in memory. The limits are 50 MiB per PDF, 1,000 pages and two million characters. This check catches file mixups. It cannot verify the source of a file.
-
-Use `read_publisher_page` with `source` set to `selected_pdf`. The default call still requests the publisher directly. The selection is never attached to the paper or indexed. Choose **Stop sharing** to revoke access early. Sharing another document replaces the previous selection. Closing the tab leaves the five-minute expiry in effect. A connected client can retain text already received.
 
 ## Public copies and background indexing
 

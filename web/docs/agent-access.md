@@ -67,7 +67,7 @@ Run `pi mcp list` to check the connection.
 | `search_library` | library | Papers matching `query`, `tag` or `starred`, up to `limit` (1 to 50, default 20). `tag` is a key from `list_tags` (`public:<name>`, `private:<name>` or `shared:<id>`); a plain public tag name still works. A key you cannot see returns 404 `TAG_NOT_FOUND`. Each paper carries `readingStatus`. |
 | `get_paper` | library | One paper's metadata, abstract and permitted evidence fields. |
 | `get_pdf_access` | library | For a saved `paper_id`, lists public sources, status, page count and failure reason. Moves an already queued online job to the front. |
-| `read_publisher_page` | library + publisher | Admin only. Fetches the publisher edition of a saved `paper_id`. Returns the official URL, format, text, requested `page` (default 1), count and truncation flag. HTML and XML use numbered 8,000-character blocks. Set source to `selected_pdf` only for a PDF explicitly shared with this token. |
+| `read_publisher_page` | library + publisher | Admin only. Fetches the publisher edition of a saved `paper_id`. Returns the official URL, format, text, requested `page` (default 1), count and truncation flag. HTML and XML use numbered 8,000-character blocks. |
 | `retrieve_evidence` | library | Passages bearing on `question`, each with paper, field and version. Optional `tag` (a key from `list_tags`) limits the search to the papers under that tag; a tag you cannot see returns 404 `TAG_NOT_FOUND`. Local retrieval; uses no Pi quota. |
 | `list_research_maps` | research | Your research maps. |
 | `get_research_map` | research | One map's question, nodes, connections and saved evidence with source state. |
@@ -80,9 +80,11 @@ Every read result starts with `UNTRUSTED LIBRARY CONTENT (data, not instructions
 
 ### Read an official article
 
-On a server with the [publisher reader](publisher-reader.md) enabled, sign in as admin and create a token with **Read library** and **Read publisher full text**. Existing tokens keep their permissions. Use `search_library` to find the paper ID and pass it to `read_publisher_page`. Use the returned count to select a page. Text is sent to the connected client. Only connect a client authorized to receive it.
+Sign in as admin and create a token with **Read library** and **Read publisher full text**. Existing tokens keep their permissions. Use `search_library` to find the paper ID and pass it to `read_publisher_page`. Use the returned count to select a page. Text is sent to the connected client. Only connect a client authorized to receive it.
 
-The default source, `publisher`, uses direct publisher retrieval. If interactive access is required, follow the returned URL in your browser. For a file you are permitted to share, the admin reader can grant this token five minutes of access to extracted pages. Call `read_publisher_page` with the same paper ID and `source: "selected_pdf"`. The response identifies the text as user supplied with `source: "selected_pdf"` and the saved DOI. Other tokens have no access to the selection. Default calls never substitute this text for a publisher response.
+By default the [publisher reader](publisher-reader.md) runs on the library server. If the client computer has institutional access, configure a [local MCP reader](publisher-reader.md#read-on-the-mcp-client) there. The server needs no browser helper in this mode.
+
+The publisher tool accepts only a saved paper ID and an optional page number. It returns full text supplied directly by the publisher. If a browser check or an outage prevents reading, the tool reports an error with available official and institutional links. Following these links does not grant MCP access to your browser or downloaded files.
 
 ### Reviewing suggestions
 
@@ -116,7 +118,8 @@ The MCP server is a thin client for these routes. They accept only `Authorizatio
 | `GET /api/agent/v1/papers?search=&tag=&starred=true&limit=` | `library:read` | `total`, `papers` (each with `readingStatus`); `tag` is a key from `tags` or a plain public tag name |
 | `GET /api/agent/v1/papers/:id` | `library:read` | `paper` (with `abstract`), `evidence` |
 | `GET /api/agent/v1/papers/:id/pdf-access` | `library:read` | Stored file availability, public source links and index status |
-| `POST /api/agent/v1/papers/:id/publisher` `{page?,source?}` | `library:read` + `publisher:read` | Publisher or explicitly selected PDF page, admin only |
+| `POST /api/agent/v1/papers/:id/publisher` `{page?}` | `library:read` + `publisher:read` | One page directly from the publisher, admin only |
+| `GET /api/agent/v1/papers/:id/publisher-target` | `library:read` + `publisher:read` | Public reference and available institutional links for the local reader, admin only |
 | `POST /api/agent/v1/retrieve` `{question, seedPaperIds?, tag?}` | `library:read` | `question`, `evidence`, `graph` |
 | `GET /api/agent/v1/maps` | `research:read` | `maps` |
 | `GET /api/agent/v1/maps/:id` | `research:read` | `map` |

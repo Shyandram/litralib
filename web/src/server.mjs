@@ -65,9 +65,8 @@ import { FullTextIndex } from "./fulltext-index.mjs";
 import { describePdf, hasAuthor, identifyPdf, isPaperTitle } from "./pdf-identify.mjs";
 import { extractPdfText } from "./pi-sources.mjs";
 import { PagePassages } from "./page-passages.mjs";
-import { PublisherSelections } from "./publisher-selections.mjs";
 import { PublisherAccess } from "./publisher-access.mjs";
-import { publisherUrl } from "./publisher-reader.mjs";
+import { publisherLinks, publisherReference, publisherUrl } from "./publisher-links.mjs";
 import { doiPdfs, paperDoi } from "./doi-pdf.mjs";
 import { FullTextIndexer } from "./fulltext-indexer.mjs";
 import { AgentTokens, AGENT_SCOPES, RESERVED_SCOPES } from "./agent-tokens.mjs";
@@ -555,7 +554,6 @@ export async function createPaperlibServer(overrides = {}) {
   }) : null;
   if (fulltext) await fulltext.start();
   const findPublisherRecord = raw => publisherMetadata(settingsStore.data.plugins.crossref, raw).catch(() => null);
-  const publisherSelections = new PublisherSelections();
   const publisher = overrides.publisherAccess ?? (config.publisherSocket ? new PublisherAccess(config, { metadata: findPublisherRecord }) : null);
   function readerPaper(paper) {
     const resolvedPdfUrl = paper && fulltext?.resolvedUrl(paper);
@@ -806,9 +804,11 @@ export async function createPaperlibServer(overrides = {}) {
   };
   const presentPaper = (paper, identity) => {
     const { privateTagsByOwner, starredBy, priorityByOwner, readingStatusByOwner, readerAnnotationsByOwner, communityComments, slides, ...publicPaper } = identity.role === "visitor" ? paper : readerPaper(paper);
+    const ref = identity.role !== "visitor" && publisherReference(paper);
     return {
       ...publicPaper,
-      ...(publisher && identity.role === "admin" && (/^10\.(1109|1145|1007|1016|1038|1002|1111|1371|1186)\//.test(paperDoi(paper)) || publisherUrl(paper.url)) ? { publisherReader: true } : {}),
+      ...(ref ? { publisherBrowserUrl: ref.url || "https://doi.org/" + ref.doi } : {}),
+      ...(ref && publisher && identity.role === "admin" ? { publisherReader: true } : {}),
       ...(identity.role !== "visitor" && slides ? { slides } : {}),
       flagged: identity.role === "visitor" ? false : (starredBy ?? []).includes(identity.accountId),
       priority: identity.role === "visitor" ? 0 : Number(priorityByOwner?.[identity.accountId]) || 0,
@@ -1099,7 +1099,13 @@ export async function createPaperlibServer(overrides = {}) {
   }
   const findGithubRepositories = overrides.searchGithubRepositories ?? searchGithubRepositories;
 
-  const handleAgentApi = createAgentApi({ agentTokens, resolveAgentIdentity, deps: { HttpError, apiSuccess, readJson, store, pdfAccess, publisher, publisherSelections, research, researchGraph, settingsStore, paperAssistant, presentPaper, searchTagsFor, visibleTagList, visibleTagPapers, canReadPi, paperFingerprint, proposals, researchAnalysisSnapshot, parseResearchAnalysis } });
+  // A client with its own institutional connection needs only the saved reference.
+  // Computing this response makes no network request from the library.
+  function clientPublisherTarget(paper) {
+    const ref = publisherReference(paper);
+    return ref && { ...ref, ...publisherLinks(ref, config) };
+  }
+  const handleAgentApi = createAgentApi({ agentTokens, resolveAgentIdentity, deps: { HttpError, apiSuccess, readJson, store, pdfAccess, publisher, clientPublisherTarget, research, researchGraph, settingsStore, paperAssistant, presentPaper, searchTagsFor, visibleTagList, visibleTagPapers, canReadPi, paperFingerprint, proposals, researchAnalysisSnapshot, parseResearchAnalysis } });
   let maintenance = false;
   let restoring = false;
   let restoreRecoveryRequired = false;
@@ -2378,7 +2384,6 @@ export async function createPaperlibServer(overrides = {}) {
           if (pathname === "/api/settings/agent-tokens" && method === "POST") { apiSuccess(response, await agentTokens.create(identity, await readJson(request, 4096), credential), 201); return; }
           if (tokenMatch && method === "DELETE") {
             if (!(await agentTokens.revoke(identity.accountId, tokenMatch[1]))) throw new HttpError(404, "Agent token not found.", "AGENT_TOKEN_NOT_FOUND");
-            publisherSelections.revokeToken(identity.accountId, tokenMatch[1]);
             apiSuccess(response, { revoked: true }); return;
           }
           if (pathname === "/api/settings/agent-activity" && method === "GET") {
@@ -3605,43 +3610,13 @@ export async function createPaperlibServer(overrides = {}) {
         return;
       }
 
-      const selected = pathname.match(/^\/api\/papers\/([a-f0-9-]+)\/publisher\/selection$/i);
-      if (selected && (method === "POST" || method === "DELETE")) {
-        assertRole(identity, ["admin"]);
-        if (!publisher) throw new HttpError(409, "Publisher reading is off.", "PUBLISHER_OFF");
-        const input = await readJson(request, method === "DELETE" ? 1024 : 8 * 1024 * 1024);
-        const current = resolveIdentity(request);
-        if (current?.role !== "admin" || current.accountId !== identity.accountId) throw new HttpError(403, "Access changed.", "FORBIDDEN");
-        if (method === "DELETE") {
-          publisherSelections.remove(identity.accountId, input?.id, selected[1]);
-          apiSuccess(response, { removed: true });
-          return;
-        }
-        const paper = store.get(selected[1]);
-        if (!paper) throw new HttpError(404, "Paper not found.", "PAPER_NOT_FOUND");
-        const token = agentTokens.list(identity.accountId, { role: identity.role, credential: credentialFor(identity) })
-          .find(item => item.id === input?.tokenId && item.state === "active" && item.scopes.includes("library:read") && item.scopes.includes("publisher:read"));
-        if (!token) throw new HttpError(403, "Choose your own active publisher reading token.", "FORBIDDEN");
-        try {
-          apiSuccess(response, publisherSelections.share(paper, identity.accountId, token.id, input.pages), 201);
-        } catch (error) {
-          if (error.status) throw new HttpError(error.status, error.message, error.code);
-          throw error;
-        }
-        return;
-      }
-
       const publisherMatch = pathname.match(/^\/api\/papers\/([a-f0-9-]+)\/publisher$/i);
       if (publisherMatch && method === "POST") {
         assertRole(identity, ["admin"]);
         if (!publisher) throw new HttpError(409, "Publisher reading is off.", "PUBLISHER_OFF");
         const paper = store.get(publisherMatch[1]);
         if (!paper) throw new HttpError(404, "Paper not found.", "PAPER_NOT_FOUND");
-        const doc = await publisher.get(paper).catch(error => {
-          const doi = paperDoi(paper);
-          const details = error.status === 422 && doi && error.details?.url ? { ...error.details, selectionDoi: doi } : error.details;
-          throw new HttpError(error.status || 500, error.message, error.code, details);
-        });
+        const doc = await publisher.get(paper).catch(error => { throw new HttpError(error.status || 500, error.message, error.code, error.details); });
         if (resolveIdentity(request)?.role !== "admin") throw new HttpError(403, "Access changed.", "FORBIDDEN");
         response.writeHead(200, responseHeaders({ "Content-Type": doc.type === "text/plain" ? "text/plain; charset=utf-8" : "application/pdf",
           "Content-Length": doc.bytes.length, "Content-Disposition": "inline", "X-Publisher-URL": doc.url }));

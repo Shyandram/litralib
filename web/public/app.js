@@ -3517,8 +3517,12 @@ function renderDetails() {
       tab.sessionStorage.setItem("publisher-request", JSON.stringify({ id: paper.id, title: paper.title }));
       tab.location.replace("/publisher.html");
     });
-    open.title = "Open the official PDF or article text in a new tab";
+    open.title = "Use the library server’s network to read the publisher edition";
     viewActions.append(open);
+  }
+  if (paper.publisherBrowserUrl) {
+    appendPaperLink("Open publisher on this device", paper.publisherBrowserUrl);
+    sourceLinks.lastElementChild.title = "Use this browser’s network and institutional sign-in";
   }
   appendPaperLink("Open DOI", primaryDoiUrl);
   appendPaperLink("Open official", officialUrl);

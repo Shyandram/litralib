@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import http from 'node:http';
 import { createPaperlibServer } from '../src/server.mjs';
 
 const script = new URL('../mcp/litralib-mcp.mjs', import.meta.url).pathname;
@@ -131,7 +132,7 @@ test('publisher page tool and browser route require explicit access and return t
   const download = await post(pathName, {}, cookie);
   assert.equal(download.headers.get('cache-control'), 'no-store');
   assert.equal(await download.text(), '%PDF-example');
-  const { token, record } = (await (await post('/api/settings/agent-tokens', { name: 'Reader', scopes: ['library:read', 'publisher:read'] }, cookie)).json()).data;
+  const { token } = (await (await post('/api/settings/agent-tokens', { name: 'Reader', scopes: ['library:read', 'publisher:read'] }, cookie)).json()).data;
   const mcp = startMcp({ LITRALIB_URL: origin, LITRALIB_TOKEN: token });
   t.after(() => mcp.close());
   const read = args => mcp.request('tools/call', { name: 'read_publisher_page', arguments: { paper_id: paper.id, ...args } });
@@ -145,42 +146,103 @@ test('publisher page tool and browser route require explicit access and return t
   };
   const blocked = await post(pathName, {}, cookie);
   assert.equal(blocked.status, 422);
-  assert.deepEqual((await blocked.json()).error.details, { ...links, selectionDoi: '10.1145/1234567' });
+  assert.deepEqual((await blocked.json()).error.details, links);
   const verification = (await read({ page: 1 })).result;
   assert.equal(verification.isError, true);
   assert.deepEqual(JSON.parse(verification.content[0].text), { code: 'PUBLISHER_VERIFICATION_REQUIRED', message: 'Verification required', ...links });
 
-  const selection = pathName + '/selection';
-  const pages = ['Fictional forest study\n10.1145/1234567\n' + 'A field test. '.repeat(15), 'Private demonstration page two'];
-  const agent = (await (await post('/api/settings/agent-tokens', { name: 'Another agent', scopes: ['library:read', 'publisher:read'] }, cookie)).json()).data;
-  const limited = (await (await post('/api/settings/agent-tokens', { name: 'Metadata', scopes: ['library:read'] }, cookie)).json()).data;
-  const payload = { tokenId: record.id, pages };
-  assert.equal((await post(selection, payload)).status, 401);
-  assert.equal((await post(selection, payload, await login('forest-reader'))).status, 403);
-  assert.equal((await fetch(origin + selection, { method: 'POST', headers: { Origin: 'https://example.com', Cookie: cookie }, body: JSON.stringify(payload) })).status, 403);
-  assert.equal((await post(selection, { ...payload, tokenId: limited.record.id }, cookie)).status, 403);
-  assert.equal((await post(selection, { ...payload, pages: ['10.5555/wrong ' + pages[0]] }, cookie)).status, 422);
+  // Stale clients cannot supply pages, select a file or change the source.
   const before = JSON.stringify(app.store.get(paper.id));
-  const posted = await post(selection, payload, cookie);
-  assert.equal(posted.status, 201);
-  assert.equal(posted.headers.get('cache-control'), 'no-store');
-  const { id: grantId } = (await posted.json()).data;
-  const selected = { source: 'selected_pdf', page: 2 };
-  assert.equal((await read({ source: 'unexpected' })).error.code, -32602);
-  const answer = (await read(selected)).result;
-  assert.match(answer.content[0].text, /"source": "selected_pdf"/);
-  assert.match(answer.content[0].text, /Private demonstration page two/);
-  assert.equal((await read({ page: 2 })).result.isError, true, 'direct requests stay direct');
-  const different = await fetch(origin + '/api/agent/v1/papers/' + paper.id + '/publisher', {
-    method: 'POST', headers: { Authorization: 'Bearer ' + agent.token }, body: JSON.stringify(selected),
-  });
-  assert.equal(different.status, 404);
+  for (const input of [{ source: 'selected_pdf' }, { pages: ['Fictional page'] }, { url }]) {
+    assert.equal((await read(input)).error.code, -32602);
+    const response = await fetch(origin + '/api/agent/v1/papers/' + paper.id + '/publisher', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify(input),
+    });
+    assert.equal(response.status, 400);
+  }
+  assert.equal((await post(pathName + '/selection', { pages: ['Fictional page'] }, cookie)).status, 404);
   assert.equal(JSON.stringify(app.store.get(paper.id)), before);
-  const deleted = await fetch(origin + selection, { method: 'DELETE', headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: grantId }) });
-  assert.equal(deleted.status, 200);
-  assert.equal((await read(selected)).result.isError, true);
-  await post(selection, payload, cookie);
-  assert.equal((await fetch(origin + '/api/settings/agent-tokens/' + record.id, { method: 'DELETE', headers: { Cookie: cookie, Origin: origin } })).status, 200);
-  assert.match((await read(selected)).result.content[0].text, /401/);
   assert.ok(!mcp.stdout().includes(token));
+});
+
+test('a client on an authorized network reads only saved publisher articles locally and checks access again', async t => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'mcp-network-'));
+  const socket = path.join(dir, 'reader.sock');
+  const official = 'https://dl.acm.org/doi/10.1145/1234567';
+  const text = 'Forest article on the authorized client. '.repeat(220);
+  const localReads = [];
+  let release;
+  const helper = http.createServer((req, res) => {
+    localReads.push({ url: req.url, headers: req.headers });
+    const finish = () => { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end(text); };
+    if (localReads.length === 2) release(finish);
+    else finish();
+  });
+  await new Promise(r => helper.listen(socket, r));
+  await fs.chmod(socket, 0o600);
+  const app = await createPaperlibServer({ dataDir: dir, pdfDir: path.join(dir, 'pdfs'), password: 'test-only-river',
+    libKeyId: '123456', openUrlResolver: 'https://library.example.org/openurl',
+    publisherAccess: { read: () => assert.fail('Unexpected publisher request from the library') },
+  });
+  await new Promise(r => app.server.listen(0, '127.0.0.1', r));
+  t.after(async () => {
+    await app.close();
+    await new Promise(r => helper.close(r));
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+  const origin = 'http://127.0.0.1:' + app.server.address().port;
+  const post = (route, data, cookie) => fetch(origin + route, { method: 'POST',
+    headers: { Origin: origin, 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) }, body: JSON.stringify(data) });
+  const cookie = (await post('/api/session', { username: 'admin', password: 'test-only-river' })).headers.get('set-cookie').split(';')[0];
+  const issue = async scopes => (await (await post('/api/settings/agent-tokens', { name: 'Client', scopes }, cookie)).json()).data;
+  const { token, record } = await issue(['library:read', 'publisher:read']);
+  const limited = await issue(['library:read']);
+  const paper = await app.store.create({ title: 'Forest study', url: official + '?session=private', note: 'Private note' });
+  const second = await app.store.create({ title: 'River study', url: official + '8' });
+  const other = await app.store.create({ title: 'Another article', url: 'https://example.org/untrusted' });
+  const interactive = await app.store.create({ title: 'Birds', url: 'https://www.sciencedirect.com/science/article/pii/S012345678900001X' });
+  const endpoint = '/api/agent/v1/papers/' + paper.id + '/publisher-target';
+  const target = await fetch(origin + endpoint, { headers: { Authorization: 'Bearer ' + token } });
+  const { data } = await target.json();
+  assert.equal(data.url, official);
+  assert.equal(data.doi, '10.1145/1234567');
+  assert.equal(new URL(data.libraryUrl).searchParams.get('rft_id'), 'info:doi/' + data.doi);
+  assert.doesNotMatch(JSON.stringify(data), /private|session|forest/i);
+  assert.equal((await fetch(origin + endpoint, { headers: { Cookie: cookie } })).status, 401);
+  const calls = [];
+  app.server.on('request', req => { if (req.url.startsWith('/api/agent/')) calls.push([req.method, req.url, req.headers['content-length']]); });
+  const start = (key, location = socket) => {
+    const mcp = startMcp({ LITRALIB_URL: origin, LITRALIB_TOKEN: key, LITRALIB_MCP_PUBLISHER_SOCKET: location });
+    t.after(() => mcp.close());
+    return async (entry = paper, page = 1) => (await mcp.request('tools/call', {
+      name: 'read_publisher_page', arguments: { paper_id: entry.id, page },
+    })).result;
+  };
+  assert.match((await start(limited.token)()).content[0].text, /403/);
+  assert.match((await start(token, socket + '.absent')()).content[0].text, /private publisher socket/);
+  const read = start(token);
+  assert.match((await read(other)).content[0].text, /422/);
+  assert.match((await read(interactive)).content[0].text, /PUBLISHER_BROWSER_REQUIRED/);
+  assert.equal(localReads.length, 0);
+  const answer = await read();
+  assert.match(answer.content[0].text, /Forest article on the authorized client/);
+  assert.match(answer.content[0].text, /"via": "client"/);
+  assert.match((await read(paper, 2)).content[0].text, /"page": 2/);
+  assert.equal(localReads.length, 1);
+  assert.equal(localReads[0].url, '/read');
+  assert.equal(localReads[0].headers['x-article-url'], official);
+  assert.ok(!localReads[0].headers.authorization && !localReads[0].headers.cookie);
+  assert.ok(!JSON.stringify(localReads).includes(token));
+  const started = new Promise(r => { release = r; });
+  const pending = read(second);
+  const finish = await started;
+  const revoked = await fetch(origin + '/api/settings/agent-tokens/' + record.id, { method: 'DELETE', headers: { Cookie: cookie, Origin: origin } });
+  finish();
+  assert.equal(revoked.status, 200);
+  const denied = await pending;
+  assert.equal(denied.isError, true);
+  assert.match(denied.content[0].text, /401/);
+  assert.doesNotMatch(denied.content[0].text, /Forest article/);
+  assert.match((await read()).content[0].text, /401/);
+  assert.ok(calls.every(([method, route, length]) => method === 'GET' && route.endsWith('/publisher-target') && !length));
 });

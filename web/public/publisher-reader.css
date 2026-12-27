@@ -43,33 +43,3 @@ body.publisher-reader {
 @media (max-width: 35rem) {
   .publisher-reader nav { flex-direction: column; }
 }
-.publisher-reader details {
-  border-top: 1px solid var(--border);
-  padding-top: 1.25rem;
-  font-size: .95rem;
-}
-.publisher-reader summary { cursor: pointer; font-weight: 600; }
-.publisher-reader details p { font-size: .92rem; }
-.publisher-reader form:not([hidden]) { display: grid; gap: 1rem; justify-items: start; }
-.publisher-reader label { display: block; width: 100%; font-weight: 500; }
-.publisher-reader label :is(select, input) {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  margin-top: .4rem;
-  padding: .7rem;
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-}
-.publisher-reader details button {
-  padding: .8rem 1rem;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-contrast);
-  font: 550 .89rem var(--ui-font);
-  cursor: pointer;
-}
-.publisher-reader details button:disabled { opacity: .65; }
