@@ -104,7 +104,7 @@ test('Bearer tokens open only the agent API and follow their account', async () 
 
     const listed = (await (await call('/api/settings/agent-tokens', { cookie })).json()).data;
     assert.deepEqual(listed.tokens.map((t) => t.id), [record.id]);
-    assert.deepEqual(listed.scopes, ['library:read', 'research:read', 'propose']);
+    assert.deepEqual(listed.scopes, ['library:read', 'research:read', 'propose', 'publisher:read']);
     assert.deepEqual(listed.reserved, ['pi:run']);
     assert.equal(JSON.stringify(listed).includes(token), false);
 

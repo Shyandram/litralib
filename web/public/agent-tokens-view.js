@@ -1,7 +1,7 @@
 // Settings → Agent access: personal read-only tokens for the person's own AI tools.
 const el = (tag, text = '', cls = '') => { const node = document.createElement(tag); node.textContent = text; node.className = cls; return node; };
 const button = (text, action, cls = 'button ghost') => { const node = el('button', text, cls); node.type = 'button'; node.onclick = action; return node; };
-const scopeLabels = { 'library:read': 'Read library (search, papers, evidence)', 'research:read': 'Read my research maps', propose: 'Suggest changes to my research maps (you review each one)' };
+const scopeLabels = { 'publisher:read': 'Read publisher full text (requires Read library)', 'library:read': 'Read library (search, papers, evidence)', 'research:read': 'Read my research maps', propose: 'Suggest changes to my research maps (you review each one)' };
 const when = (value) => (value ? new Date(value).toLocaleString() : 'Never');
 
 export function createAgentTokensView({ host, api, isAdmin }) {
@@ -56,7 +56,7 @@ export function createAgentTokensView({ host, api, isAdmin }) {
     nameLabel.append(name);
     const fieldset = el('fieldset', '', 'agent-token-scopes');
     fieldset.append(el('legend', 'Can read'));
-    const boxes = scopes.map((scope) => {
+    const boxes = scopes.filter(scope => scope !== 'publisher:read' || isAdmin()).map((scope) => {
       const box = el('input');
       box.type = 'checkbox';
       box.value = scope;

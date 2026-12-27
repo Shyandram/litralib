@@ -44,6 +44,7 @@ const DEFAULTS = {
   writerAgent: WRITER_AGENT_DEFAULTS,
   writerTemplates: [],
   fulltextOnline: true,
+  fulltextDoi: false,
   weekly: normalizeWeeklySettings(undefined),
   guestCatalog: normalizeGuestCatalog(),
   sessionVersion: 1,
@@ -171,6 +172,7 @@ function normalize(input = {}) {
     writerTemplates: normalizeWriterTemplates(input.writerTemplates),
     // Indexing public online PDFs is on unless an admin turned it off.
     fulltextOnline: input.fulltextOnline !== false,
+    fulltextDoi: input.fulltextDoi === true,
     // Weekly papers: the topics Editor Pro and Admin search arXiv for.
     weekly: normalizeWeeklySettings(input.weekly),
     guestCatalog: normalizeGuestCatalog(input.guestCatalog),
@@ -361,10 +363,10 @@ export class SettingsStore {
     return this.data.weekly;
   }
 
-  async setFulltextOnline(enabled) {
-    const previous = this.data.fulltextOnline;
+  async setFulltextOnline(enabled, doi = this.data.fulltextDoi) {
+    this.data.fulltextDoi = doi === true;
     this.data.fulltextOnline = enabled === true;
-    try { await this.persist(); } catch (error) { this.data.fulltextOnline = previous; throw error; }
+    await this.persist();
     return this.data.fulltextOnline;
   }
 

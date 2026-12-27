@@ -100,7 +100,7 @@ export function communityCommentsPage(paper, target, identity, { before = '', li
   const people = thread.canComment ? threadPeople(paper, thread.comments, identity).map(id => ({ ref:mentionRef(paper.id, id), name:authorLabel(id) })) : [];
   return { target, version:thread.version, canComment:thread.canComment, total:thread.comments.length, people, comments:items.map(item => presentComment(item,thread.comments,identity,authorLabel,paper)), nextBefore:index>count ? items[0].id : '' };
 }
-export function writeCommunityComment(store, paperId, target, identity, operation, input = {}, commentId = '') {
+export function writeCommunityComment(store, paperId, target, identity, operation, input = {}, commentId = '', readerPaper = paper => paper) {
   if (!memberRoles.includes(identity.role)) throw fail('Visitor access is read-only.',403,'COMMENTS_READ_ONLY');
   return store.changeCommunityComments(paperId,(paper,items)=>{
     const thread = communityThread({...paper,communityComments:items},target,identity);
@@ -117,7 +117,7 @@ export function writeCommunityComment(store, paperId, target, identity, operatio
       if (input.anchor !== undefined && input.anchor !== null) {
         if (target !== 'paper' || parent) throw fail('Only a new paper comment can quote a passage.');
         anchor = normalizeCommentAnchor(input.anchor);
-        if (!canSeeAnchor(paper, anchor, identity)) throw fail('That document is not available to quote.',403,'COMMENT_ANCHOR_FORBIDDEN');
+        if (!canSeeAnchor(readerPaper(paper), anchor, identity)) throw fail('That document is not available to quote.',403,'COMMENT_ANCHOR_FORBIDDEN');
       }
       const mentions = resolveMentions(paper, thread.comments, identity, input.mentions);
       const item = {id:crypto.randomUUID(),target,version:thread.version,accountId:identity.accountId,body,parentId:parent?.parentId || parent?.id || '',createdAt:now,updatedAt:now,deleted:false,...(anchor ? { anchor } : {}),...(mentions.length ? { mentions } : {})};

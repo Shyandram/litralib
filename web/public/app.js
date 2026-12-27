@@ -3508,6 +3508,29 @@ function renderDetails() {
     sourceLinks.append(anchor);
     shownPaperUrls.add(url);
   };
+  if (paper.publisherReader && role() === "admin") {
+    const open = detailButton("Read publisher", async () => {
+      const tab = window.open("about:blank", "_blank");
+      if (!tab) { toast("Allow the publisher tab to open.", true); return; }
+      tab.opener = null;
+      tab.document.body.textContent = "Opening the publisher’s article…";
+      open.disabled = true;
+      try {
+        const result = await fetch(`/api/papers/${paper.id}/publisher`, { method: "POST", credentials: "same-origin" });
+        if (!result.ok) throw new Error((await result.json()).error?.message || "Publisher unavailable.");
+        const file = await result.blob();
+        if (!["application/pdf", "text/plain"].includes(file.type.split(";")[0])) throw new Error("Unexpected document type.");
+        const src = URL.createObjectURL(file);
+        tab.location.replace(src);
+        setTimeout(() => URL.revokeObjectURL(src), 300000);
+      } catch (error) {
+        if (!tab.closed) tab.document.body.textContent = error.message;
+        toast(error.message, true);
+      } finally { open.disabled = false; }
+    });
+    open.title = "Open the official PDF or article text in a new tab";
+    viewActions.append(open);
+  }
   appendPaperLink("Open DOI", primaryDoiUrl);
   appendPaperLink("Open official", officialUrl);
   appendPaperLink("Open arXiv", preprintUrl);
@@ -5070,20 +5093,24 @@ function renderFulltextSettings(fulltext) {
   else if (fulltext.status === "unavailable") counts.textContent = fulltext.reason;
   else counts.textContent = `${fulltext.indexed} indexed · ${fulltext.noText} without text · ${fulltext.failed} failed · ${fulltext.pending} waiting${fulltext.tooLarge ? ` · ${fulltext.tooLarge} too large` : ""}`;
   document.querySelector("#fulltext-online").checked = fulltext.online !== false;
+  document.querySelector("#fulltext-doi").checked = fulltext.doi === true;
+  document.querySelector("#fulltext-doi").disabled = fulltext.online === false;
   document.querySelector("#rebuild-fulltext").disabled = fulltext.status === "off";
   clearTimeout(fulltextSettingsTimer);
   // Counts refresh while indexing runs and the panel stays open.
   if (fulltext.status === "indexing") fulltextSettingsTimer = setTimeout(() => { if (elements.settingsDialog.open && state.settingsCategory === "library") loadFulltextSettings(); }, 5000);
 }
-document.querySelector("#fulltext-online").addEventListener("change", async (event) => {
-  const input = event.target;
-  input.disabled = true;
+const onlineSwitch = document.querySelector("#fulltext-online");
+const doiSwitch = document.querySelector("#fulltext-doi");
+for (const input of [onlineSwitch, doiSwitch]) input.addEventListener("change", async () => {
+  onlineSwitch.disabled = doiSwitch.disabled = true;
   try {
-    const result = await api("/api/settings/fulltext-online", { method: "PUT", body: { enabled: input.checked } });
-    renderFulltextSettings({ ...result.fulltext, online: result.enabled });
-    toast(result.enabled ? "Online PDFs will be indexed" : "Online PDF text removed from search");
+    const result = await api("/api/settings/fulltext-online", { method: "PUT", body: { enabled: onlineSwitch.checked, doi: doiSwitch.checked } });
+    renderFulltextSettings({ ...result.fulltext, online: result.enabled, doi: result.doi });
+    toast(input === doiSwitch ? (result.doi ? "DOI lookup enabled" : "DOI lookup disabled")
+      : result.enabled ? "Online PDFs will be indexed" : "Online PDF text removed from search");
   } catch (error) { input.checked = !input.checked; toast(error.message, true); }
-  finally { input.disabled = false; }
+  finally { onlineSwitch.disabled = false; doiSwitch.disabled = !onlineSwitch.checked; }
 });
 document.querySelector("#rebuild-fulltext").addEventListener("click", async (event) => {
   if (!window.confirm("Rebuild the PDF text index? Search inside PDFs is incomplete until it finishes.")) return;
@@ -5091,7 +5118,7 @@ document.querySelector("#rebuild-fulltext").addEventListener("click", async (eve
   button.disabled = true;
   try {
     const result = await api("/api/index/fulltext/rebuild", { method: "POST" });
-    renderFulltextSettings({ ...result.fulltext, online: document.querySelector("#fulltext-online").checked });
+    renderFulltextSettings({ ...result.fulltext, online: onlineSwitch.checked, doi: doiSwitch.checked });
     toast("Rebuilding the PDF text index");
   } catch (error) { toast(error.message, true); button.disabled = false; }
 });

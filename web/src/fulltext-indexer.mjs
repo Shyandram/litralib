@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { onlinePdfByteLimit, onlinePdfSources, onlinePdfTimeoutMs } from '../public/online-sources.js';
+import { paperDoi } from './doi-pdf.mjs';
+import { allowedOnlinePdfUrl, onlinePdfByteLimit, onlinePdfSources, onlinePdfTimeoutMs } from '../public/online-sources.js';
 import { downloadAnalysisPdf } from './analysis-pdf.mjs';
 import { assertPiSandbox } from './pi-sandbox.mjs';
 import { extractPdfText } from './pi-sources.mjs';
@@ -18,10 +19,10 @@ const RECONCILE_EVERY = 60 * 60 * 1000;
 export class FullTextIndexer {
   constructor({
     index, papers, pdfDir, config, extract = extractPdfText, checkSandbox = () => assertPiSandbox(config),
-    online = () => false, download = downloadAnalysisPdf, minGapMs = 3000, retryMs = 86_400_000, maxAttempts = 3,
+    online = () => false, doiEnabled = () => false, resolveDoi, download = downloadAnalysisPdf, minGapMs = 3000, retryMs = 86_400_000, maxAttempts = 3,
     now = Date.now, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   }) {
-    Object.assign(this, { index, papers, pdfDir, config, extract, checkSandbox, online, download, minGapMs, retryMs, maxAttempts, now, sleep });
+    Object.assign(this, { index, papers, pdfDir, config, extract, checkSandbox, online, doiEnabled, resolveDoi, download, minGapMs, retryMs, maxAttempts, now, sleep });
     this.state = 'off';
     this.reason = '';
     this.pending = new Set();
@@ -85,7 +86,28 @@ export class FullTextIndexer {
 
   onlineSource(paper) {
     if (!paper || paper.pdf?.storedName || !this.online()) return null;
-    return onlinePdfSources(paper)[0] ?? null;
+    const url = onlinePdfSources(paper)[0]?.url || '';
+    const doi = this.doiEnabled() ? paperDoi(paper) : '';
+    return url || doi ? { url, doi } : null;
+  }
+
+  // A fallback edition is bound to the DOI and original source. Keep it only in
+  // the derived index so neither library metadata nor backups change.
+  resolvedUrl(paper, row) {
+    if (paper?.pdf?.storedName || !this.online() || !this.doiEnabled() || !paperDoi(paper)) return '';
+    row ??= this.index.db && this.index.doc(paper.id);
+    if (row?.source !== 'online' || !row.key.startsWith('[')) return '';
+    try {
+      const [doi, direct, url] = JSON.parse(row.key);
+      const source = this.onlineSource(paper);
+      return doi === source?.doi && direct === source.url && allowedOnlinePdfUrl(url) ? url : '';
+    } catch { return ''; }
+  }
+
+  matchesSource(paper, row) {
+    const source = this.onlineSource(paper);
+    return Boolean(source && row?.source === 'online' && (row.key === source.url || this.resolvedUrl(paper, row)
+      || row.key === JSON.stringify([source.doi, source.url, ''])));
   }
 
   // What one paper needs: its stored PDF read, its online source fetched, its old row dropped, or nothing.
@@ -94,8 +116,10 @@ export class FullTextIndexer {
     if (file) return !row || row.source !== 'stored' || row.key !== file.key ? 'stored' : null;
     const source = this.onlineSource(paper);
     if (!source) return row ? 'stale' : null;
+    // Older failed direct downloads have not tried DOI discovery yet.
+    if (source.doi && row?.key === source.url && row.status === 'failed' && row.error === 'download') return 'online';
     const due = row?.status === 'failed' && row.attempts < this.maxAttempts && row.nextAttemptAt <= this.now();
-    return !row || row.source !== 'online' || row.key !== source.url || due ? 'online' : null;
+    return !this.matchesSource(paper, row) || due ? 'online' : null;
   }
 
   async reconcile() {
@@ -103,16 +127,19 @@ export class FullTextIndexer {
     const generation = this.generation;
     const docs = new Map(this.index.docs().map((row) => [row.paperId, row]));
     const papers = new Map(this.papers().map((paper) => [paper.id, paper]));
-    const work = { stored: [], online: [], stale: [] };
+    const work = { stored: [], priority: [], online: [], stale: [] };
     for (const paper of papers.values()) {
       const need = await this.needs(paper, docs.get(paper.id));
-      if (need) work[need].push(paper.id);
+      if (need === 'online' && this.doiEnabled() && paperDoi(paper) &&
+          (!onlinePdfSources(paper).length || docs.get(paper.id)?.status === 'failed')) work.priority.push(paper.id);
+      else if (need) work[need].push(paper.id);
     }
     if (generation !== this.generation || !this.active()) return;
     for (const row of docs.values()) if (!papers.has(row.paperId)) work.stale.push(row.paperId);
     for (const id of work.stale) this.index.remove(id);
     for (const id of work.stored) this.enqueue(id);
-    for (const id of work.online) this.enqueue(id, { online: true });
+    // Resolve previously unreachable DOI records ahead of a large preprint import.
+    for (const id of [...work.priority, ...work.online]) this.enqueue(id, { online: true });
   }
 
   // After a paper is added or edited: queue it only if its PDF or online source changed.
@@ -187,23 +214,48 @@ export class FullTextIndexer {
   async indexOnline(paper, paperId, generation) {
     const source = this.onlineSource(paper);
     if (!source) { if (this.index.doc(paperId)) this.index.remove(paperId); return; }
+    const current = () => {
+      const latest = this.onlineSource(this.papers().find(item => item.id === paperId));
+      return generation === this.generation && this.active() && latest?.url === source.url && latest.doi === source.doi;
+    };
     const wait = this.lastDownloadAt + this.minGapMs - this.now();
     if (wait > 0) await this.sleep(wait);
-    if (generation !== this.generation || !this.active() || this.onlineSource(this.papers().find((item) => item.id === paperId))?.url !== source.url) return;
+    if (!current()) return;
     this.lastDownloadAt = this.now();
     const previous = this.index.doc(paperId);
-    const attempts = previous?.source === 'online' && previous.key === source.url ? previous.attempts : 0;
+    const attempts = this.matchesSource(paper, previous) && !(source.doi && previous.key === source.url) ? previous.attempts : 0;
     let download, result, failure;
+    let key = source.doi ? JSON.stringify([source.doi, source.url, '']) : source.url;
+    const signal = AbortSignal.any([this.controller.signal, AbortSignal.timeout(onlinePdfTimeoutMs(source.url))]);
+    const fetchPdf = url => this.download(url, { signal, maxBytes: onlinePdfByteLimit(url) });
     try {
-      const signal = AbortSignal.any([this.controller.signal, AbortSignal.timeout(onlinePdfTimeoutMs(source.url))]);
-      download = await this.download(source.url, { signal, maxBytes: onlinePdfByteLimit(source.url) });
+      if (source.url) {
+        try { download = await fetchPdf(source.url); key = source.url; }
+        catch (error) { if (!source.doi || signal.aborted) throw error; }
+      }
+      if (!download && source.doi && current()) {
+        let failed = Boolean(source.url);
+        for await (const url of this.resolveDoi(source.doi, signal)) {
+          if (!current()) return;
+          if (!allowedOnlinePdfUrl(url) || url === source.url) continue;
+          try {
+            download = await fetchPdf(url);
+            key = JSON.stringify([source.doi, source.url, url]);
+            break;
+          } catch (error) {
+            if (signal.aborted) throw error;
+            failed = true;
+          }
+        }
+        if (!download) throw Object.assign(new Error('No usable PDF'), { reason: failed ? 'download' : 'no-open-pdf' });
+      }
+      if (!current()) return;
       result = await this.extract(download.filename, { signal: this.controller.signal, config: this.config });
-    } catch (error) { failure = error.reason ? error : Object.assign(error, { reason: 'download' }); }
+    } catch (error) { failure = error.reason ? error : { reason: 'download' }; }
     finally { await download?.release?.().catch(() => {}); }
     if (failure?.reason === 'sandbox') return this.sandboxFailed();
-    if (generation !== this.generation || !this.active()) return;
-    if (this.onlineSource(this.papers().find((item) => item.id === paperId))?.url !== source.url) return;
-    this.save(paperId, { source: 'online', key: source.url }, result, failure, { attempts: attempts + 1, nextAttemptAt: this.now() + this.retryMs });
+    if (!current()) return;
+    this.save(paperId, { source: 'online', key }, result, failure, { attempts: attempts + 1, nextAttemptAt: this.now() + this.retryMs });
   }
 
   save(paperId, base, result, failure, retry = {}) {

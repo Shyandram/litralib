@@ -650,6 +650,8 @@
             <p id="fulltext-settings-counts" class="fulltext-settings-counts" aria-live="polite"></p>
             <label class="switch-label"><input id="fulltext-online" type="checkbox" /><span>Index online PDFs</span></label>
             <small>Downloads public PDFs (arXiv, CVF, OpenReview, NeurIPS) one at a time to index their text. PDFs are not kept.</small>
+            <label class="switch-label"><input id="fulltext-doi" type="checkbox" /><span>Find open PDFs by DOI</span></label>
+            <small>For missing or failed online sources, send the DOI to enabled OpenAlex and Semantic Scholar plugins. A public version may be a preprint. Reload the library after indexing to open it.</small>
             <button id="rebuild-fulltext" class="button" type="button">Rebuild PDF text index</button>
           </div>
         </section>

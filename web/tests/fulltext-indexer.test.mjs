@@ -341,3 +341,20 @@ test('refresh and status do not load unrelated document records', async t => {
   s.indexer.pending.add('b');
   assert.equal(s.indexer.status().total, 2);
 });
+
+test('DOI discovery gives exhausted direct downloads one new bounded retry cycle', async t => {
+  const s = await onlineSetup(t, { failUrls: new Set(['https://arxiv.org/pdf/2501.12345']) });
+  s.arxivPaper('a', '2501.12345', 'missing');
+  s.papers[0].doi = '10.1234/forest';
+  await s.indexer.start();
+  await s.indexer.idle();
+  s.indexer.doiEnabled = () => true;
+  const candidate = 'https://aclanthology.org/2025.example.123.pdf';
+  s.texts.set(candidate, 'working copy');
+  s.indexer.resolveDoi = async function* () { yield candidate; };
+  await s.indexer.reconcile(); await s.indexer.idle();
+  assert.deepEqual(s.found('working'), ['a']);
+  assert.equal(s.indexer.resolvedUrl(s.papers[0]), candidate);
+  s.papers[0].doi = '10.1234/another';
+  assert.equal(s.indexer.resolvedUrl(s.papers[0]), '');
+});

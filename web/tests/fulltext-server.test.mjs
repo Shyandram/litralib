@@ -315,3 +315,40 @@ test('visitors still get stored-PDF hits when online hits fill the limit', async
   const response = await s.call('/api/papers/fulltext?limit=2&q=crowdword', { cookie: visitor });
   assert.deepEqual((await response.json()).data.results.map((item) => item.paperId), [stored.id]);
 });
+
+test('opt-in DOI lookup indexes a working alternate edition, checks reader access and removes stale text', async t => {
+  let lookups = 0;
+  const url = 'https://arxiv.org/pdf/2501.12345';
+  const doi = '10.1234/forest.42';
+  const s = await boot(t, { fulltext: { ...withOnline, metadataFetch: async () => {
+    lookups++;
+    return Response.json({ doi, locations: [
+      { is_oa: true, pdf_url: 'https://openaccess.thecvf.com/papers/forest.pdf' },
+      { is_oa: true, pdf_url: url },
+    ] });
+  }, download: async candidate => {
+    if (candidate !== url) throw new Error('Unavailable');
+    onlineTexts.set(url, 'first|forestcanopy');
+    return fakeDownload(url);
+  } } });
+  const paper = await s.app.store.create({ title: 'Forest example', doi });
+  await s.app.fulltext.reconcile();
+  await s.app.fulltext.idle();
+  assert.equal(lookups, 0);
+  const setDoi = doi => s.call('/api/settings/fulltext-online', { cookie: s.admin, method: 'PUT', body: { enabled: true, doi } });
+  assert.equal((await setDoi('yes')).status, 400);
+  assert.equal((await setDoi(true)).status, 200);
+  await s.app.fulltext.idle();
+  await s.app.fulltext.reconcile();
+  await s.app.fulltext.idle();
+  assert.equal(lookups, 1);
+  assert.equal((await search(s, s.admin, 'forestcanopy')).results[0].page, 2);
+  const list = async cookie => (await (await s.call('/api/papers', { cookie })).json()).data[0];
+  assert.equal((await list(s.admin)).resolvedPdfUrl, url);
+  assert.equal(s.app.store.get(paper.id).resolvedPdfUrl, undefined);
+  await s.app.settingsStore.createAccount({ username: 'visitor-c', role: 'visitor', password: 'visitor-c-password' });
+  assert.equal((await list(await s.login('visitor-c', 'visitor-c-password'))).resolvedPdfUrl, undefined);
+  await setDoi(false);
+  assert.deepEqual((await search(s, s.admin, 'forestcanopy')).results, []);
+  assert.equal((await list(s.admin)).resolvedPdfUrl, undefined);
+});

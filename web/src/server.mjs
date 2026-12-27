@@ -65,6 +65,9 @@ import { FullTextIndex } from "./fulltext-index.mjs";
 import { describePdf, hasAuthor, identifyPdf, isPaperTitle } from "./pdf-identify.mjs";
 import { extractPdfText } from "./pi-sources.mjs";
 import { PagePassages } from "./page-passages.mjs";
+import { PublisherAccess } from "./publisher-access.mjs";
+import { publisherUrl } from "./publisher-reader.mjs";
+import { doiPdfs, paperDoi } from "./doi-pdf.mjs";
 import { FullTextIndexer } from "./fulltext-indexer.mjs";
 import { AgentTokens, AGENT_SCOPES, RESERVED_SCOPES } from "./agent-tokens.mjs";
 import { Invites } from "./invites.mjs";
@@ -546,8 +549,31 @@ export async function createPaperlibServer(overrides = {}) {
     ...(fulltextOptions.checkSandbox ? { checkSandbox: fulltextOptions.checkSandbox } : {}),
     ...(fulltextOptions.download ? { download: fulltextOptions.download } : {}),
     online: () => settingsStore.data.fulltextOnline !== false,
+    doiEnabled: () => settingsStore.data.fulltextDoi && (settingsStore.data.plugins.openAlex.enabled || settingsStore.data.plugins.semanticScholar.enabled),
+    resolveDoi: (doi, signal) => doiPdfs(doi, { signal, plugins: () => settingsStore.data.plugins, fetcher: fulltextOptions.metadataFetch }),
   }) : null;
   if (fulltext) await fulltext.start();
+  const publisher = overrides.publisherAccess ?? (config.publisherSocket ? new PublisherAccess(config) : null);
+  function readerPaper(paper) {
+    const resolvedPdfUrl = paper && fulltext?.resolvedUrl(paper);
+    return resolvedPdfUrl ? { ...paper, resolvedPdfUrl } : paper;
+  }
+  function pdfAccess(paper) {
+    const stored = Boolean(paper.pdf?.storedName);
+    const doi = paperDoi(paper);
+    const row = fulltext?.index.db ? fulltext.index.doc(paper.id) : null;
+    if (fulltext?.pendingOnline.has(paper.id)) fulltext.pendingOnline = new Set([paper.id, ...fulltext.pendingOnline]);
+    const pending = fulltext && (fulltext.current === paper.id || fulltext.pending.has(paper.id) || fulltext.pendingOnline.has(paper.id));
+    const valid = stored ? row?.source === "stored" && row.key.startsWith(paper.pdf.storedName + ":")
+      : fulltext?.matchesSource(paper, row);
+    const sources = stored ? [] : onlinePdfSources(readerPaper(paper));
+    const status = !fulltext?.active() ? fulltext?.state ?? "off"
+      : !stored && !fulltext.online() ? "online-disabled"
+      : pending ? "pending" : valid ? row.status
+      : !stored && doi && !sources.length && !fulltext.doiEnabled() ? "lookup-disabled" : "not-indexed";
+    return { paperId: paper.id, doi, stored, sources, status, pages: valid ? row.pages : 0,
+      reason: valid && row.status === "failed" ? row.error : null };
+  }
   await watches.initialize();
   await discussionSeen.initialize();
   // Weekly papers run on Terra through the server's Pi login. Tests pass fakes in `overrides.weekly`;
@@ -646,7 +672,7 @@ export async function createPaperlibServer(overrides = {}) {
   };
   const slidesService = new GeneratedSlidesService(config, paperAssistant, {
     ...overrides.slidesOptions,
-    getPaper: id => store.get(id), onlinePdfReader, mathRenderer,
+    getPaper: id => readerPaper(store.get(id)), onlinePdfReader, mathRenderer,
     authorize: accountId => piService.authorize(accountId, "summarize"),
     runner: overrides.slidesOptions?.runner ?? piService.runner,
     usage: piService.usage,
@@ -776,9 +802,10 @@ export async function createPaperlibServer(overrides = {}) {
     return { identity, token };
   };
   const presentPaper = (paper, identity) => {
-    const { privateTagsByOwner, starredBy, priorityByOwner, readingStatusByOwner, readerAnnotationsByOwner, communityComments, slides, ...publicPaper } = paper;
+    const { privateTagsByOwner, starredBy, priorityByOwner, readingStatusByOwner, readerAnnotationsByOwner, communityComments, slides, ...publicPaper } = identity.role === "visitor" ? paper : readerPaper(paper);
     return {
       ...publicPaper,
+      ...(publisher && identity.role === "admin" && (/^10\.(1109|1145|1007|1016|1038|1002|1111|1371|1186)\//.test(paperDoi(paper)) || publisherUrl(paper.url)) ? { publisherReader: true } : {}),
       ...(identity.role !== "visitor" && slides ? { slides } : {}),
       flagged: identity.role === "visitor" ? false : (starredBy ?? []).includes(identity.accountId),
       priority: identity.role === "visitor" ? 0 : Number(priorityByOwner?.[identity.accountId]) || 0,
@@ -801,7 +828,7 @@ export async function createPaperlibServer(overrides = {}) {
   // public online PDF for members only (Visitors never cause an online fetch).
   const figurePdfSource = (paper, identity) => {
     if (paper.pdf?.storedName) return { stored: true, fingerprint: `pdf:${paper.pdf.storedName}:${paper.pdf.size ?? ""}`, load: () => fsp.readFile(path.join(config.pdfDir, paper.pdf.storedName)) };
-    const online = identity.role !== "visitor" ? onlinePdfSources(paper)[0] : null;
+    const online = identity.role !== "visitor" ? onlinePdfSources(readerPaper(paper))[0] : null;
     return online ? { stored: false, fingerprint: `online:${online.url}`, load: () => onlinePdfReader.get(online, "thumbnails") } : null;
   };
   const readableSummary = (paper, identity) => identity.role !== "visitor" && canReadPi(identity.role, settingsStore.data.piInsightsShared)
@@ -811,7 +838,7 @@ export async function createPaperlibServer(overrides = {}) {
   // Whether indexed text ({ source, key }) is of the PDF the reader opens for this paper.
   const isReaderDocument = (paper, doc) => paper.pdf?.storedName
     ? doc.source === "stored" && doc.key.startsWith(`${paper.pdf.storedName}:`)
-    : doc.source === "online" && doc.key === onlinePdfSources(paper)[0]?.url;
+    : doc.source === "online" && (doc.key === onlinePdfSources(paper)[0]?.url || Boolean(fulltext?.resolvedUrl(paper, doc)));
   // Indexed page text of the PDF the reader opens (the stored PDF, else the first online PDF), so a
   // marker's p.N is that PDF's page; null when the index holds text from any other document.
   const readerPageTexts = (paper) => {
@@ -1062,7 +1089,7 @@ export async function createPaperlibServer(overrides = {}) {
   }
   const findGithubRepositories = overrides.searchGithubRepositories ?? searchGithubRepositories;
 
-  const handleAgentApi = createAgentApi({ agentTokens, resolveAgentIdentity, deps: { HttpError, apiSuccess, readJson, store, research, researchGraph, settingsStore, paperAssistant, presentPaper, searchTagsFor, visibleTagList, visibleTagPapers, canReadPi, paperFingerprint, proposals, researchAnalysisSnapshot, parseResearchAnalysis } });
+  const handleAgentApi = createAgentApi({ agentTokens, resolveAgentIdentity, deps: { HttpError, apiSuccess, readJson, store, pdfAccess, publisher, research, researchGraph, settingsStore, paperAssistant, presentPaper, searchTagsFor, visibleTagList, visibleTagPapers, canReadPi, paperFingerprint, proposals, researchAnalysisSnapshot, parseResearchAnalysis } });
   let maintenance = false;
   let restoring = false;
   let restoreRecoveryRequired = false;
@@ -1267,7 +1294,7 @@ export async function createPaperlibServer(overrides = {}) {
           highlights: (paper) => research.highlights(paper, identity),
           // Reading notes: the account's own annotations on documents it may open, and the insight under the page rule.
           readingNotes: (paper) => ({
-            annotations: (paper.readerAnnotationsByOwner?.[identity.accountId] ?? []).filter((item) => canAnnotateDocument(paper, item.source, identity, settingsStore.data.piInsightsShared, Boolean(normalizeGeneratedSlides(paperAssistant.data.sessions[paper.id]?.pi?.generatedSlides)))),
+            annotations: (paper.readerAnnotationsByOwner?.[identity.accountId] ?? []).filter((item) => canAnnotateDocument(readerPaper(paper), item.source, identity, settingsStore.data.piInsightsShared, Boolean(normalizeGeneratedSlides(paperAssistant.data.sessions[paper.id]?.pi?.generatedSlides)))),
             insight: insightFor(paper, identity),
           }),
           maps: () => research.list(identity),
@@ -1799,8 +1826,7 @@ export async function createPaperlibServer(overrides = {}) {
                   limit, matchDocument: (id, document) => {
                     if (!eligible.has(id) || !document) return false;
                     const paper = lookupLibrary(id);
-                    return paper?.pdf?.storedName ? document.source === "stored" && document.key.startsWith(`${paper.pdf.storedName}:`)
-                      : document.source === "online" && document.key === (paper && onlinePdfSources(paper)[0]?.url);
+                    return paper && isReaderDocument(paper, document);
                   },
                 }).results : [];
                 return { status, results, limit };
@@ -1849,7 +1875,7 @@ export async function createPaperlibServer(overrides = {}) {
           const paper = store.get(annotationsMatch[1]);
           if (!paper) throw new HttpError(404, "Paper not found.", "PAPER_NOT_FOUND");
           const document = annotationDocument(url.searchParams.get("document"), url.searchParams.get("fingerprint"));
-          if (!canAnnotateDocument(paper, document.source, identity, settingsStore.data.piInsightsShared, Boolean(normalizeGeneratedSlides(paperAssistant.data.sessions[paper.id]?.pi?.generatedSlides)))) throw new HttpError(403, "This document is not available for annotations.", "ANNOTATION_ACCESS_DENIED");
+          if (!canAnnotateDocument(readerPaper(paper), document.source, identity, settingsStore.data.piInsightsShared, Boolean(normalizeGeneratedSlides(paperAssistant.data.sessions[paper.id]?.pi?.generatedSlides)))) throw new HttpError(403, "This document is not available for annotations.", "ANNOTATION_ACCESS_DENIED");
           const sameDocument = item => item.source === document.source && item.fingerprint === document.fingerprint;
           if (method === "GET" && !annotationsMatch[2]) {
             apiSuccess(response, { annotations: (paper.readerAnnotationsByOwner?.[identity.accountId] || []).filter(sameDocument), limit: ANNOTATION_LIMIT }); return;
@@ -1868,7 +1894,7 @@ export async function createPaperlibServer(overrides = {}) {
               const reported = url.searchParams.get("sourceRevision");
               if (reported) {
                 const current = store.get(paper.id);
-                const revision = readerSourceRevision(current, document.source);
+                const revision = readerSourceRevision(readerPaper(current), document.source);
                 if (!revision || reported !== revision) throw new HttpError(409, "The PDF changed. Reopen the current document before annotating.", "ANNOTATION_SOURCE_CHANGED");
                 const { abstract, ...edition } = bibliographyRecord(current);
                 Object.assign(created, { sourceRevision: revision, edition });
@@ -2321,7 +2347,7 @@ export async function createPaperlibServer(overrides = {}) {
 
       if (method === "GET" && pathname === "/api/index/status") {
         assertRole(identity, ["admin"]);
-        apiSuccess(response, { metadata: store.indexStatus(), fulltext: { ...(fulltext?.status() ?? { status: "off" }), online: settingsStore.data.fulltextOnline !== false } });
+        apiSuccess(response, { metadata: store.indexStatus(), fulltext: { ...(fulltext?.status() ?? { status: "off" }), online: settingsStore.data.fulltextOnline !== false, doi: settingsStore.data.fulltextDoi } });
         return;
       }
       if (method === "POST" && pathname === "/api/index/fulltext/rebuild") {
@@ -2377,9 +2403,10 @@ export async function createPaperlibServer(overrides = {}) {
         assertRole(identity, ["admin"]);
         const input = await readJson(request, 8 * 1024);
         if (typeof input.enabled !== "boolean") throw new HttpError(400, "Choose whether online PDFs are indexed.", "INVALID_FULLTEXT_ONLINE");
-        const enabled = await settingsStore.setFulltextOnline(input.enabled);
+        if (input.doi !== undefined && typeof input.doi !== "boolean") throw new HttpError(400, "Choose whether DOI lookup is enabled.", "INVALID_FULLTEXT_DOI");
+        const enabled = await settingsStore.setFulltextOnline(input.enabled, input.doi);
         await fulltext?.onlineChanged();
-        apiSuccess(response, { enabled, fulltext: fulltext?.status() ?? { status: "off" } });
+        apiSuccess(response, { enabled, doi: settingsStore.data.fulltextDoi, fulltext: fulltext?.status() ?? { status: "off" } });
         return;
       }
       // Writer project templates (Admin): upload a zip (raw body, ?name= the file's name), edit, hide or delete one.
@@ -2671,6 +2698,7 @@ export async function createPaperlibServer(overrides = {}) {
         }
         if (input.clearApiKey === true) input.apiKey = "";
         await settingsStore.updatePlugin(id, input);
+        if (settingsStore.data.fulltextDoi && ["openAlex", "semanticScholar"].includes(id)) await fulltext?.reconcile();
         const publicSettings = settingsStore.publicPluginSettings();
         apiSuccess(response, { ...PLUGIN_DEFINITIONS[id], ...publicSettings[id] });
         return;
@@ -3545,7 +3573,7 @@ export async function createPaperlibServer(overrides = {}) {
         let document;
         try { document = annotationDocument(url.searchParams.get("document"), url.searchParams.get("fingerprint")); }
         catch (error) { throw new HttpError(400, error.message, "INVALID_DOCUMENT"); }
-        try { apiSuccess(response, { anchors: communityAnchors(store.get(anchorsMatch[1]), identity, document.source, document.fingerprint) }); }
+        try { apiSuccess(response, { anchors: communityAnchors(readerPaper(store.get(anchorsMatch[1])), identity, document.source, document.fingerprint) }); }
         catch (error) { throw error instanceof HttpError ? error : new HttpError(error.status ?? 500, error.message, error.code || "COMMENTS_ERROR"); }
         return;
       }
@@ -3556,13 +3584,27 @@ export async function createPaperlibServer(overrides = {}) {
         const target = slidePath ? "slides" : "paper";
         communityThread(store.get(paperId), target, identity);
         if (method === "GET" && !commentId) {
-          apiSuccess(response, communityCommentsPage(store.get(paperId),target,identity,{before:url.searchParams.get("before") || "",limit:url.searchParams.get("limit") ?? 30,authorLabel:id=>settingsStore.accountLabel(id)}));
+          apiSuccess(response, communityCommentsPage(readerPaper(store.get(paperId)),target,identity,{before:url.searchParams.get("before") || "",limit:url.searchParams.get("limit") ?? 30,authorLabel:id=>settingsStore.accountLabel(id)}));
         } else if ((method === "POST" && !commentId) || (["PATCH","DELETE"].includes(method) && commentId)) {
           const input = await readJson(request, 16_000);
-          const result = await writeCommunityComment(store,paperId,target,identity,method === "POST" ? "create" : method === "PATCH" ? "edit" : "delete",input,commentId);
+          const result = await writeCommunityComment(store,paperId,target,identity,method === "POST" ? "create" : method === "PATCH" ? "edit" : "delete",input,commentId,readerPaper);
           apiSuccess(response,result,method === "POST" ? 201 : 200);
         } else throw new HttpError(405,"Choose GET, POST, PATCH or DELETE for this discussion.","METHOD_NOT_ALLOWED");
         } catch (error) { throw error instanceof HttpError ? error : new HttpError(error.status ?? 500,error.message,error.code || "COMMENTS_ERROR"); }
+        return;
+      }
+
+      const publisherMatch = pathname.match(/^\/api\/papers\/([a-f0-9-]+)\/publisher$/i);
+      if (publisherMatch && method === "POST") {
+        assertRole(identity, ["admin"]);
+        if (!publisher) throw new HttpError(409, "Publisher reading is off.", "PUBLISHER_OFF");
+        const paper = store.get(publisherMatch[1]);
+        if (!paper) throw new HttpError(404, "Paper not found.", "PAPER_NOT_FOUND");
+        const doc = await publisher.get(paper).catch(error => { throw new HttpError(error.status || 500, error.message, error.code); });
+        if (resolveIdentity(request)?.role !== "admin") throw new HttpError(403, "Access changed.", "FORBIDDEN");
+        response.writeHead(200, responseHeaders({ "Content-Type": doc.type === "text/plain" ? "text/plain; charset=utf-8" : "application/pdf",
+          "Content-Length": doc.bytes.length, "Content-Disposition": "inline", "X-Publisher-URL": doc.url }));
+        response.end(doc.bytes);
         return;
       }
 
@@ -3572,7 +3614,7 @@ export async function createPaperlibServer(overrides = {}) {
         const paper = store.get(onlineMatch[1]);
         if (!paper) throw new HttpError(404, "Paper not found.", "PAPER_NOT_FOUND");
         if ([...url.searchParams.keys()].some(key => key !== "source")) throw new HttpError(400, "Choose a saved paper source; arbitrary URLs are not accepted.", "INVALID_PDF_SOURCE");
-        const sources = onlinePdfSources(paper);
+        const sources = onlinePdfSources(readerPaper(paper));
         const source = sources.find(item => item.id === (url.searchParams.get("source") || sources[0]?.id));
         if (!source) throw new HttpError(404, "No supported public PDF source is available for this paper.", "ONLINE_PDF_SOURCE_NOT_FOUND");
         try {

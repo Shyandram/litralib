@@ -43,6 +43,18 @@ const tools = [
     request: (a) => ['GET', '/api/agent/v1/papers/' + a.paper_id],
   },
   {
+    name: 'get_pdf_access',
+    description: 'Check a library paper for a stored PDF, public PDF links and indexing status. Prioritizes this paper if its online download is pending. Returns page count and failure reason when available. No PDF text or file paths.',
+    inputSchema: { type: 'object', properties: { paper_id: id }, required: ['paper_id'], additionalProperties: false },
+    request: (a) => ['GET', '/api/agent/v1/papers/' + a.paper_id + '/pdf-access'],
+  },
+  {
+    name: 'read_publisher_page',
+    description: 'Read a page directly from the official publisher using the library host. Requires admin library:read and publisher:read. PDF pages or numbered HTML text blocks start at 1. Use only for individual articles you may read.',
+    inputSchema: { type: 'object', properties: { paper_id: id, page: { type: 'integer', minimum: 1, maximum: 10000 } }, required: ['paper_id'], additionalProperties: false },
+    request: (a) => ['POST', '/api/agent/v1/papers/' + a.paper_id + '/publisher', { page: a.page ?? 1 }],
+  },
+  {
     name: 'retrieve_evidence',
     description: 'Find passages in the library that bear on a research question, with paper, field and version provenance. Local retrieval; uses no AI quota.',
     inputSchema: { type: 'object', properties: { question: { type: 'string', minLength: 1, maxLength: 800 }, seed_paper_ids: { type: 'array', items: id, maxItems: 12 }, tag: { type: 'string', maxLength: 200, description: 'Search only the papers under one tag: a key from list_tags (public:<name>, private:<name> or shared:<id>).' } }, required: ['question'], additionalProperties: false },
@@ -110,7 +122,7 @@ async function callTool(name, rawArgs) {
   const [method, path, body] = tool.request(args);
   let response;
   try {
-    response = await fetch(baseUrl + path, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(30_000) });
+    response = await fetch(baseUrl + path, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(name === 'read_publisher_page' ? 100_000 : 30_000) });
   } catch (error) {
     return toolError(`Could not reach LitraLib at ${baseUrl}: ${error.cause?.code || error.name}.`);
   }

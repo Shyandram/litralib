@@ -62,6 +62,22 @@ const routes = [
     if (!paper) throw new deps.HttpError(404, 'Paper not found.', 'PAPER_NOT_FOUND');
     return { paper: { ...compactPaper(paper, identity, deps), abstract: paper.abstract || '' }, evidence: deps.research.context(paper.id, identity) };
   } },
+  { name: 'papers.pdf-access', method: 'GET', scope: 'library:read', pattern: new RegExp(`^/api/agent/v1/papers/${ID}/pdf-access$`, 'i'), run: ({ match, deps }) => {
+    const paper = deps.store.get(match[1]);
+    if (!paper) throw new deps.HttpError(404, 'Paper not found.', 'PAPER_NOT_FOUND');
+    return deps.pdfAccess(paper);
+  } },
+  { name: 'papers.publisher', method: 'POST', scopes: ['library:read', 'publisher:read'], pattern: new RegExp(`^/api/agent/v1/papers/${ID}/publisher$`, 'i'), run: async ({ identity, request, match, deps }) => {
+    if (identity.role !== 'admin') throw new deps.HttpError(403, 'Publisher reading requires admin access.', 'FORBIDDEN');
+    if (!deps.publisher) throw new deps.HttpError(409, 'Publisher reading is off.', 'PUBLISHER_OFF');
+    const paper = deps.store.get(match[1]);
+    if (!paper) throw new deps.HttpError(404, 'Paper not found.', 'PAPER_NOT_FOUND');
+    const input = await deps.readJson(request, 1024);
+    const page = input?.page ?? 1;
+    if (!Number.isInteger(page) || page < 1 || page > 10000 || Object.keys(input ?? {}).some(key => key !== 'page'))
+      throw new deps.HttpError(400, 'Choose one page from 1 to 10000.', 'INVALID_PAGE');
+    return deps.publisher.read(paper, page);
+  } },
   { name: 'retrieve', method: 'POST', scope: 'library:read', pattern: /^\/api\/agent\/v1\/retrieve$/, run: async ({ identity, request, deps }) => {
     const input = await deps.readJson(request, 16 * 1024);
     if (input.tag !== undefined && typeof input.tag !== 'string') throw new deps.HttpError(400, 'tag must be a key from the tags route.', 'AGENT_REQUEST_INVALID');
@@ -111,6 +127,7 @@ export function createAgentApi({ agentTokens, resolveAgentIdentity, deps }) {
       const missing = [...(route.scope ? [route.scope] : []), ...(route.scopes || [])].find((scope) => !token.scopes.includes(scope));
       if (missing) throw new HttpError(403, `This token lacks the ${missing} scope.`, 'AGENT_SCOPE_REQUIRED');
       const data = await route.run({ identity, token, request, url, match: pathname.match(route.pattern), deps });
+      if (route.name === 'papers.publisher') resolveAgentIdentity(request);
       status = route.status || 200;
       apiSuccess(response, { ...data, notice: AGENT_NOTICE }, status);
     } catch (error) {

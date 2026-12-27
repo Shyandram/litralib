@@ -13,6 +13,8 @@ export function allowedOnlinePdfUrl(raw) {
     if (url.protocol !== 'https:' || url.username || url.password || url.port || url.hash || url.href.length > 1800) return false;
     if (['arxiv.org','www.arxiv.org','export.arxiv.org'].includes(url.hostname)) return !url.search && /^\/pdf\/(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[a-z-]+)?\/\d{7})(?:v\d+)?(?:\.pdf)?$/i.test(url.pathname);
     if (['openreview.net','api.openreview.net','api2.openreview.net'].includes(url.hostname)) return url.pathname === '/pdf' && /^[A-Za-z0-9_-]{1,128}$/.test(url.searchParams.get('id') || '') && [...url.searchParams.keys()].length === 1;
+    if (url.hostname === 'europepmc.org') return /^\/articles\/PMC[0-9]{1,12}$/.test(url.pathname) && url.search === '?pdf=render';
+    if (url.hostname === 'journals.plos.org') return /^\/plos[a-z]+\/article\/file$/.test(url.pathname) && /^\?id=10\.1371\/journal\.[a-z]+\.\d+&type=printable$/.test(url.search);
     return pdfHosts.has(url.hostname) && !url.search && /\.pdf$/i.test(url.pathname);
   } catch { return false; }
 }
@@ -41,6 +43,15 @@ export function onlinePdfSources(paper = {}) {
   } catch {}
   const arxiv = piArxivId(paper);
   if (arxiv) sources.push({ id: 'arxiv', label: 'arXiv', url: `https://arxiv.org/pdf/${arxiv}` });
+  // The server only supplies this URL after a verified download. Prefer the indexed edition.
+  const resolved = paper.resolvedPdfUrl;
+  if (resolved && allowedOnlinePdfUrl(resolved)) {
+    const host = new URL(resolved).hostname;
+    const arxiv = host === 'arxiv.org' || host.endsWith('.arxiv.org');
+    const id = arxiv ? 'arxiv' : 'official';
+    const label = arxiv ? 'arXiv' : pdfHosts.get(host) || host;
+    return [{ id, label, url: resolved }, ...sources.filter(source => source.id !== id)];
+  }
   return sources;
 }
 // Image-heavy papers often pass 20-50 MB; reading allows the same 100 MB bound as paper analysis, with time to fetch it.

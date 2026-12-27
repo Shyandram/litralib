@@ -4,7 +4,7 @@ import { transactional } from './store-transactions.mjs';
 
 // Personal agent tokens: read-only bearer credentials for a person's own AI tools.
 // Only a SHA-256 hash is stored; the token itself is returned once, at creation.
-export const AGENT_SCOPES = ['library:read', 'research:read', 'propose'];
+export const AGENT_SCOPES = ['library:read', 'research:read', 'propose', 'publisher:read'];
 export const RESERVED_SCOPES = ['pi:run'];
 const EXPIRY_DAYS = [7, 30, 90, 365];
 const MAX_ACTIVE = 10;
@@ -48,6 +48,8 @@ export class AgentTokens {
     const unique = [...new Set(scopes)];
     if (unique.some((scope) => RESERVED_SCOPES.includes(scope))) throw fail('This scope is not available yet.');
     if (unique.some((scope) => !AGENT_SCOPES.includes(scope))) throw fail('Choose valid scopes.');
+    if (unique.includes('publisher:read') && (identity.role !== 'admin' || !unique.includes('library:read')))
+      throw fail('Publisher reading needs an administrator and Read library.', 403);
     if (!EXPIRY_DAYS.includes(expiresInDays)) throw fail('Choose an expiry of 7, 30, 90 or 365 days.');
     const working = (r) => r.accountId === identity.accountId && this.active(r) && r.role === identity.role && r.credential === credential;
     if (this.data.tokens.filter(working).length >= MAX_ACTIVE)

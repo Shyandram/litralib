@@ -21,6 +21,7 @@ export function loadConfig(overrides = {}) {
 
   return {
     webRoot,
+    publisherSocket: overrides.publisherSocket ?? process.env.LITRALIB_PUBLISHER_SOCKET,
     projectRoot: path.resolve(webRoot, ".."),
     publicDir: path.join(webRoot, "public"),
     dataDir,
