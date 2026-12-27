@@ -26,6 +26,7 @@ export function loadConfig(overrides = {}) {
     dataDir,
     pdfDir: path.resolve(overrides.pdfDir ?? process.env.PAPERLIB_PAPERS_DIR ?? path.join(dataDir, "pdfs")),
     databaseFile: path.join(dataDir, "library.json"),
+    autoTagImports: overrides.autoTagImports ?? process.env.PAPERLIB_AUTO_TAG_IMPORTS === "1",
     settingsFile: path.join(dataDir, "settings.json"),
     assistantFile: path.join(dataDir, "codex-sessions.json"),
     piSandboxCommand: overrides.piSandboxCommand ?? process.env.PAPERLIB_PI_SANDBOX_COMMAND ?? path.join(webRoot, "bin/pi-sandbox"),

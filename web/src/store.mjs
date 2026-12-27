@@ -6,6 +6,7 @@ import { normalizeAuthorNames } from "../public/author-search.js";
 import { githubUrlsFrom } from "./github-links.mjs";
 import { searchLibrary } from "../public/library-search.js";
 import { normalizeTagVocabulary } from "./tag-vocabulary.mjs";
+import { importTopics } from "./import-topics.mjs";
 import { normalizeTagUndo } from "./tag-curator.mjs";
 import { sourceEnrichment, sourceIdentifiers } from "./source-enrichment.mjs";
 import { normalizeAnnotationOwners } from "./reader-annotations.mjs";
@@ -342,11 +343,12 @@ export class LibraryStore {
     this.data.folderAbbreviations = cleanFolderAbbreviations(this.data.folderAbbreviations, this.data.folders);
   }
 
-  async create(input, { ownerId = "admin", id = crypto.randomUUID() } = {}) {
+  async create(input, { ownerId = "admin", id = crypto.randomUUID(), autoTag = false } = {}) {
     return this.transaction(async draft => {
       draft.assertCapacity();
       const now = new Date().toISOString();
       const paper = normalizePaper(input, { id, createdAt: now, updatedAt: now, ownerId, starredBy: input.flagged ? [ownerId] : [] });
+      if (autoTag) paper.folders = importTopics(paper, draft.data.tagVocabulary);
       draft.data.papers.push(paper);
       draft.syncPublicTags();
       await draft.persist();
@@ -411,7 +413,7 @@ export class LibraryStore {
     });
   }
 
-  async importPapers(papers, _folders = [], { ownerId = "admin", canEnrich = paper => ownerId === "admin" || paper.ownerId === ownerId } = {}) {
+  async importPapers(papers, _folders = [], { ownerId = "admin", autoTag = false, canEnrich = paper => ownerId === "admin" || paper.ownerId === ownerId } = {}) {
     return this.transaction(async draft => {
       if (!Array.isArray(papers)) throw new Error("Import must contain a papers array.");
       if (papers.length > MAX_LIBRARY_PAPERS) throw new LibraryStoreError('Import at most 20,000 papers at a time.');
@@ -441,6 +443,7 @@ export class LibraryStore {
         draft.assertCapacity();
         const now = new Date().toISOString();
         const paper = normalizePaper(input, { id: crypto.randomUUID(), createdAt: now, updatedAt: now, ownerId, starredBy: input.flagged ? [ownerId] : [] });
+        if (autoTag) paper.folders = importTopics(paper, draft.data.tagVocabulary);
         draft.data.papers.push(paper);
         imported += 1;
       }

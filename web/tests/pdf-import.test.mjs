@@ -150,3 +150,47 @@ test('A failed save leaves neither a file nor a paper', async (t) => {
   app.store.persist = persist;
   assert.deepEqual(await files().catch(() => []), []); assert.equal(app.store.data.papers.length, 0);
 });
+
+test('automatic topics need bibliographic evidence, never a PDF filename alone', async t => {
+  const title = 'Fern Paths for Underwater Image Enhancement';
+  const { send } = await boot(t, { autoTagImports: true, texts: { alpha: page(title, 'arXiv:2501.01234v2 [cs.CV]') },
+    answers: provider => provider === 'arxiv' ? [record(title, { arxiv: '2501.01234' })] : [] });
+  const recognized = await send('alpha');
+  assert.deepEqual(recognized.paper.folders, ['Underwater Image Enhancement', 'Image Enhancement']);
+  const pending = await send('blank', { name: 'image-generation.pdf' });
+  assert.deepEqual(pending.paper.folders, []);
+});
+
+test('server controls automatic topics on single and batch imports, retaining corrections and permissions', async t => {
+  const { app, login } = await boot(t, { autoTagImports: true });
+  const origin = 'http://127.0.0.1:' + app.server.address().port;
+  async function post(cookie, route, data) {
+    const res = await fetch(origin + '/api/' + route, { method: 'POST', headers: { Cookie: cookie, Origin: origin,
+      'Content-Type': typeof data === 'string' ? 'text/plain' : 'application/json' }, body: typeof data === 'string' ? data : JSON.stringify(data) });
+    assert.ok(res.ok, await res.text());
+  }
+  for (const role of ['editor', 'user']) {
+    const username = 'fern-' + role;
+    await app.settingsStore.createAccount({ username, role, password: 'fern-script-password' });
+    const cookie = await login(username, 'fern-script-password');
+    const row = record(role + ' Image Deblurring for Ferns', { folders: ['Hand picked'], autoTag: true });
+    await post(cookie, 'import/json', [row]);
+    const paper = app.store.data.papers.at(-1);
+    assert.deepEqual(paper.folders, role === 'editor' ? ['Hand picked', 'Deblurring'] : []);
+    await app.store.update(paper.id, { folders: [] });
+    await post(cookie, 'import/json', [row]);
+    assert.deepEqual(app.store.get(paper.id).folders, []);
+    await post(cookie, 'papers', record(role + ' Video Generation for Ferns', { autoTag: true }));
+    assert.deepEqual(app.store.data.papers.at(-1).folders, role === 'editor' ? ['Video Generation'] : []);
+    await post(cookie, 'import/bibtex', '@article{fern, title={' + role + ' Image Editing for Ferns}, author={Tavi Sprig}, year={2025}}');
+    assert.deepEqual(app.store.data.papers.at(-1).folders, role === 'editor' ? ['Image Editing'] : []);
+  }
+  const disabled = await boot(t, { autoTagImports: false });
+  const disabledOrigin = 'http://127.0.0.1:' + disabled.app.server.address().port;
+  const response = await fetch(disabledOrigin + '/api/papers', {
+    method: 'POST', headers: { Origin: disabledOrigin, Cookie: await disabled.login('admin', 'pdf-import-password'), 'Content-Type': 'application/json' },
+    body: JSON.stringify(record('Toy Image Editing', { autoTag: true })),
+  });
+  assert.equal(response.status, 201);
+  assert.deepEqual(disabled.app.store.data.papers[0].folders, []);
+});

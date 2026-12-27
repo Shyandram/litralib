@@ -29,6 +29,11 @@ try {
       await page.locator("#login-form button[type=submit]").click();
       await page.locator("#app").waitFor({ state: "visible" });
       if (width < 760) await page.locator("#mobile-library-toggle").click();
+      const pending = page.locator('[data-filter="recent-untagged"]');
+      assert.equal(await pending.locator("b").innerText(), "1");
+      await pending.click();
+      await page.getByText("Papers without public tags", { exact: true }).waitFor();
+      if (width < 760) await page.locator("#mobile-library-toggle").click();
       await page.locator("#settings-button").click();
       await page.locator('[data-settings-category="library"]').click();
       await page.locator(".tag-review-apply").waitFor();

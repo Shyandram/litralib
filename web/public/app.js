@@ -1673,6 +1673,10 @@ function selectedPaper() {
   return state.papers.find((paper) => paper.id === state.selectedId) ?? null;
 }
 
+function recentlyAdded(paper, now) {
+  return now - Date.parse(paper.createdAt) <= 30 * 86400000;
+}
+
 function filteredPapers({ ignoreText = false } = {}) {
   const needle = ignoreText ? "" : state.search.trim().toLocaleLowerCase();
   const compiled = compileLibraryQuery(needle);
@@ -1680,7 +1684,8 @@ function filteredPapers({ ignoreText = false } = {}) {
   const filtered = state.papers.filter((paper) => {
     if (state.filter.kind === "flagged" && !paper.flagged) return false;
     if (state.filter.kind === "slides" && !paper.slides) return false;
-    if (state.filter.kind === "recent" && now - new Date(paper.createdAt).getTime() > 30 * 86400000) return false;
+    if (state.filter.kind === "recent" && !recentlyAdded(paper, now)) return false;
+    if (state.filter.kind === "recent-untagged" && (paper.folders.length || !recentlyAdded(paper, now))) return false;
     if (state.filter.kind === "reading-list" && !onReadingList(paper)) return false;
     if (!paperMatchesTagFilters(paper, state.tagFilters, state.sharedTags)) return false;
     if (!matchesLibraryFilters(paper, state.libraryFilters)) return false;
@@ -2105,6 +2110,10 @@ async function newTag(papers = selectedPapersForTags()) {
 
 function renderNavigation() {
   elements.allCount.textContent = String(state.papers.length);
+  if (canManagePublicTags()) {
+    const now = Date.now();
+    document.querySelector("#recent-untagged-count").textContent = String(state.papers.filter(paper => !paper.folders.length && recentlyAdded(paper, now)).length);
+  }
   elements.flaggedCount.textContent = String(state.papers.filter((paper) => paper.flagged).length);
   elements.slidesCount.textContent = String(state.papers.filter((paper) => paper.slides).length);
   elements.readingListCount.textContent = String(state.papers.filter(onReadingList).length);
@@ -2815,6 +2824,7 @@ function renderHeader(papers) {
     flagged: ["Saved for attention", "Starred papers"],
     slides: ["Slide library", "Presentation slides"],
     recent: ["Last 30 days", "Recently added"],
+    "recent-untagged": ["Last 30 days", "Papers without public tags"],
     "reading-list": ["Only you see this list", "Reading list"],
     folder: ["Tag", state.filter.value],
     "private-tag": ["My private tag", state.filter.value],

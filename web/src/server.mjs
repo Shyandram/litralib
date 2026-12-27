@@ -443,6 +443,7 @@ export async function createPaperlibServer(overrides = {}) {
   if (config.password && config.password.length < ADMIN_PASSWORD_MIN_LENGTH) throw new Error(`PAPERLIB_PASSWORD must contain at least ${ADMIN_PASSWORD_MIN_LENGTH} characters.`);
 
   const store = new LibraryStore(config);
+  const autoTag = identity => config.autoTagImports && ["admin", "editor", "editor-pro"].includes(identity.role);
   await store.initialize();
   const settingsStore = new SettingsStore(config.settingsFile);
   await settingsStore.initialize();
@@ -1512,7 +1513,7 @@ export async function createPaperlibServer(overrides = {}) {
                 if (doi) record.url = "https://doi.org/" + doi.split("/").map(encodeURIComponent).join("/");
                 else if (arxiv) record.url = "https://arxiv.org/abs/" + arxiv;
                 if (draft.findDuplicate(record)) continue;
-                const paper = await draft.create(record, { ownerId: owner });
+                const paper = await draft.create(record, { ownerId: owner, autoTag: autoTag(identity) });
                 added.push(paper.id);
               }
               return { added, skipped: ids.length - added.length };
@@ -3261,7 +3262,7 @@ export async function createPaperlibServer(overrides = {}) {
             const filename = path.join(config.pdfDir, metadata.storedName);
             await fsp.writeFile(filename, body, { mode: 0o600, flag: "wx" });
             written = filename;
-            if (!existing) await draft.create(input, { ownerId: identity.accountId, id });
+            if (!existing) await draft.create(input, { ownerId: identity.accountId, id, autoTag: autoTag(identity) && Boolean(match || embedded.title) });
             return { outcome: existing ? "attached" : match ? "imported" : "review", paper: await draft.setAttachment(id, "pdf", metadata) };
           });
         } catch (error) {
@@ -3307,7 +3308,7 @@ export async function createPaperlibServer(overrides = {}) {
             if (replacing) assertCanModifyPaper(identity, currentDuplicate.paper);
             const saved = replacing
               ? await draft.update(currentDuplicate.paper.id, replacementPaperInput(currentDuplicate.paper, input))
-              : await draft.create(input, { ownerId: identity.accountId, id: metadata.storedName.split('--')[0] });
+              : await draft.create(input, { ownerId: identity.accountId, autoTag: autoTag(identity) && Boolean(scanned.title), id: metadata.storedName.split('--')[0] });
             return draft.setAttachment(saved.id, 'pdf', metadata);
           });
         } catch (error) {
@@ -3339,7 +3340,7 @@ export async function createPaperlibServer(overrides = {}) {
           const keepExistingStar = replacing && (duplicate.paper.starredBy ?? []).includes(identity.accountId);
           const paper = replacing
             ? await draft.update(duplicate.paper.id, replacementPaperInput(duplicate.paper, input))
-            : await draft.create(input, { ownerId: identity.accountId });
+            : await draft.create(input, { ownerId: identity.accountId, autoTag: autoTag(identity) });
           if (Object.hasOwn(input, "flagged")) {
             await draft.setStarred(paper.id, identity.accountId, keepExistingStar || Boolean(input.flagged));
           }
@@ -3954,7 +3955,7 @@ export async function createPaperlibServer(overrides = {}) {
         const importedPapers = ["user", "user-pro"].includes(identity.role) && Array.isArray(papers) ? papers.map(withoutPublicTags) : papers;
         const importedFolders = ["user", "user-pro"].includes(identity.role) ? [] : folders;
         const existingIds = new Set(store.data.papers.map((paper) => paper.id));
-        apiSuccess(response, await store.importPapers(importedPapers, importedFolders, { ownerId: identity.accountId, canEnrich: paper => canModifyPaper(identity, paper) }));
+        apiSuccess(response, await store.importPapers(importedPapers, importedFolders, { ownerId: identity.accountId, autoTag: autoTag(identity), canEnrich: paper => canModifyPaper(identity, paper) }));
         notifyWatches(store.data.papers.filter((paper) => !existingIds.has(paper.id)).map((paper) => paper.id));
         void fulltext?.reconcile();
         return;
@@ -3966,7 +3967,7 @@ export async function createPaperlibServer(overrides = {}) {
         const papers = ["user", "user-pro"].includes(identity.role) ? parsedPapers.map(withoutPublicTags) : parsedPapers;
         if (!papers.length) throw new HttpError(400, "No BibTeX entries were found.", "INVALID_BIBTEX");
         const existingIds = new Set(store.data.papers.map((paper) => paper.id));
-        apiSuccess(response, await store.importPapers(papers, [], { ownerId: identity.accountId, canEnrich: paper => canModifyPaper(identity, paper) }));
+        apiSuccess(response, await store.importPapers(papers, [], { ownerId: identity.accountId, autoTag: autoTag(identity), canEnrich: paper => canModifyPaper(identity, paper) }));
         notifyWatches(store.data.papers.filter((paper) => !existingIds.has(paper.id)).map((paper) => paper.id));
         void fulltext?.reconcile();
         return;
