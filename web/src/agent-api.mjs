@@ -67,15 +67,20 @@ const routes = [
     if (!paper) throw new deps.HttpError(404, 'Paper not found.', 'PAPER_NOT_FOUND');
     return deps.pdfAccess(paper);
   } },
-  { name: 'papers.publisher', method: 'POST', scopes: ['library:read', 'publisher:read'], pattern: new RegExp(`^/api/agent/v1/papers/${ID}/publisher$`, 'i'), run: async ({ identity, request, match, deps }) => {
+  { name: 'papers.publisher', method: 'POST', scopes: ['library:read', 'publisher:read'], pattern: new RegExp(`^/api/agent/v1/papers/${ID}/publisher$`, 'i'), run: async ({ identity, token, request, match, deps }) => {
     if (identity.role !== 'admin') throw new deps.HttpError(403, 'Publisher reading requires admin access.', 'FORBIDDEN');
     if (!deps.publisher) throw new deps.HttpError(409, 'Publisher reading is off.', 'PUBLISHER_OFF');
     const paper = deps.store.get(match[1]);
     if (!paper) throw new deps.HttpError(404, 'Paper not found.', 'PAPER_NOT_FOUND');
     const input = await deps.readJson(request, 1024);
     const page = input?.page ?? 1;
-    if (!Number.isInteger(page) || page < 1 || page > 10000 || Object.keys(input ?? {}).some(key => key !== 'page'))
+    const source = input?.source === undefined ? 'publisher' : input.source;
+    if (!input || typeof input !== 'object' || Array.isArray(input) || !['publisher', 'selected_pdf'].includes(source)
+        || Object.keys(input).some(key => !['page', 'source'].includes(key)))
+      throw new deps.HttpError(400, 'Choose the publisher or a selected PDF.', 'INVALID_SOURCE');
+    if (!Number.isInteger(page) || page < 1 || page > 10000)
       throw new deps.HttpError(400, 'Choose one page from 1 to 10000.', 'INVALID_PAGE');
+    if (source === 'selected_pdf') return deps.publisherSelections.read(paper, token, page);
     return deps.publisher.read(paper, page);
   } },
   { name: 'retrieve', method: 'POST', scope: 'library:read', pattern: /^\/api\/agent\/v1\/retrieve$/, run: async ({ identity, request, deps }) => {

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { publisherLinks } from '../src/publisher-links.mjs';
 import { publisherUrl, publisherTarget } from '../src/publisher-reader.mjs';
 import { PublisherAccess } from '../src/publisher-access.mjs';
 import { AgentTokens } from '../src/agent-tokens.mjs';
@@ -69,8 +70,7 @@ test('an explicit human verification screen terminates browser polling immediate
   const { PublisherBrowser } = await import('../src/publisher-reader.mjs');
   const { runInNewContext } = await import('node:vm');
   const browser = new PublisherBrowser({});
-  const target = publisherUrl('https://www.sciencedirect.com/science/article/abs/pii/S012345678900001X?session=private');
-  assert.equal(target, 'https://www.sciencedirect.com/science/article/pii/S012345678900001X');
+  const target = 'https://www.nature.com/articles/forest';
   browser.start = browser.command = async () => {};
   let polls = 0;
   browser.js = async script => {
@@ -116,7 +116,132 @@ test('ScienceDirect requests only the matching official body with API access', a
   assert.equal(page.text, 'Forest study. '.repeat(250).trim());
   const fallback = new PublisherAccess({ elsevierApiKey: key }, {
     api: (...args) => elsevierArticle(...args, mock(xml, 403)),
-    download: async () => ({ type: 'text/plain', bytes: Buffer.from('Verified browser article') }),
+    download: () => assert.fail('A missing entitlement must not start a website request'),
   });
-  assert.equal((await fallback.read({ id: 'forest', url: target }, 1)).text, 'Verified browser article');
+  await assert.rejects(fallback.read({ id: 'forest', url: target }, 1),
+    { code: 'PUBLISHER_BROWSER_REQUIRED', details: { url: target } });
+});
+
+test('institution links use only a validated DOI and the configured public resolver', () => {
+  const config = { openUrlResolver: 'https://library.example.com/find?', libKeyId: '123456' };
+  const paper = { doi: '10.5555/forest:a+b/part', url: 'https://example.com/?session=private', note: 'private' };
+  const links = publisherLinks(paper, config);
+  const library = new URL(links.libraryUrl);
+  assert.equal(library.origin + library.pathname, 'https://library.example.com/find');
+  assert.deepEqual(Object.fromEntries(library.searchParams), {
+    url_ver: 'Z39.88-2004', rft_id: 'info:doi/' + paper.doi, 'rft.genre': 'article', rfr_id: 'info:sid/LitraLib',
+  });
+  assert.equal(links.libKeyUrl, 'https://libkey.io/libraries/123456/10.5555/forest%3Aa%2Bb/part');
+  for (const openUrlResolver of ['bad', 'http://example.com', 'https://test@example.com', 'https://example.com/?ticket=private', 'https://example.com/#fragment']) {
+    assert.deepEqual(publisherLinks(paper, { openUrlResolver, libKeyId: '12/../3' }), {});
+  }
+  assert.deepEqual(publisherLinks(paper, {}), {});
+  assert.deepEqual(publisherLinks({ doi: '10.5555/forest?private=1' }, config), {});
+});
+
+test('ScienceDirect without API entitlement gives a human link without starting Firefox', async () => {
+  const { PublisherBrowser } = await import('../src/publisher-reader.mjs');
+  const target = publisherUrl('https://www.sciencedirect.com/science/article/abs/pii/S012345678900001X?session=private');
+  assert.equal(target, 'https://www.sciencedirect.com/science/article/pii/S012345678900001X');
+  const browser = new PublisherBrowser({});
+  browser.start = () => assert.fail('No browser');
+  assert.deepEqual(await browser.read(target), { error: 428 });
+  let resolutions = 0, now = 0;
+  const config = { openUrlResolver: 'https://library.example.com/find', libKeyId: '123456' };
+  const access = new PublisherAccess(config, {
+    now: () => now, resolve: () => { resolutions++; return target; },
+    api: () => assert.fail('No API key'), download: () => assert.fail('No website request'),
+  });
+  const paper = { id: 'forest', doi: '10.1016/forest' };
+  for (now of [0, 59000, 60000]) {
+    await assert.rejects(access.read(paper, 1), {
+      code: 'PUBLISHER_BROWSER_REQUIRED', status: 422, details: { url: target, ...publisherLinks(paper, config) },
+    });
+  }
+  assert.equal(resolutions, 2);
+  await assert.rejects(access.get({ ...paper, doi: '10.1016/river' }), { code: 'PUBLISHER_BROWSER_REQUIRED' });
+  assert.equal(resolutions, 3);
+});
+
+test('the campus link remains available when DOI resolution fails', async () => {
+  const paper = { id: 'one', doi: '10.5555/forest' };
+  const config = { openUrlResolver: 'https://library.example.org/openurl' };
+  for (const resolve of [async () => '', async () => { throw new Error('upstream details'); }]) {
+    const access = new PublisherAccess(config, { resolve, download: () => assert.fail('No target') });
+    await assert.rejects(access.get(paper), {
+      code: 'PUBLISHER_UNAVAILABLE', details: { url: 'https://doi.org/10.5555/forest', ...publisherLinks(paper, config) },
+    });
+  }
+});
+
+test('coalesced failures share the same safe message and links', async () => {
+  const access = new PublisherAccess({}, {
+    resolve: () => url, download: async () => { throw new Error('local socket details'); },
+  });
+  const paper = { id: 'forest' };
+  const failures = await Promise.allSettled([access.get(paper), access.get(paper)]);
+  for (const { reason } of failures) {
+    assert.equal(reason.code, 'PUBLISHER_UNAVAILABLE');
+    assert.doesNotMatch(reason.message, /socket details/);
+    assert.deepEqual(reason.details, { url });
+  }
+});
+
+test('Springer and Nature exclude previews, unrelated PDFs and long abstracts', async () => {
+  const { PublisherBrowser } = await import('../src/publisher-reader.mjs');
+  const { runInNewContext } = await import('node:vm');
+  const browser = new PublisherBrowser({});
+  browser.start = browser.command = async () => {};
+  const target = 'https://link.springer.com/article/10.1007/forest';
+  const pdf = 'https://link.springer.com/content/pdf/10.1007%2Fforest.pdf';
+  assert.equal(publisherUrl(pdf), target);
+  assert.equal(publisherUrl(pdf.replace('%2F', '%2F..%2F')), '');
+  let document, downloads = 0;
+  browser.js = async (script, link) => {
+    if (link) {
+      downloads++;
+      assert.equal(link, pdf);
+      return Buffer.from('%PDF-sample').toString('base64');
+    }
+    return runInNewContext('(function(){' + script + '})()', {
+      document, location: new URL(target), URL, performance: { getEntriesByType: () => [{ responseStatus: 200 }] },
+    });
+  };
+  const section = title => ({
+    dataset: { title }, innerText: title + '\n' + 'Methods and results. '.repeat(180),
+    getClientRects: () => [1], querySelector: () => ({}),
+  });
+  const blocks = [section('Abstract'), section('References')];
+  const meta = { content: pdf.replace('forest', 'river') };
+  document = { title: 'Forest', body: { innerText: 'This is a preview of subscription content' },
+    querySelector: () => meta, querySelectorAll: () => blocks };
+  assert.equal(await browser.read(target), null);
+  document.body.innerText = 'Forest';
+  assert.equal(await browser.read(target), null);
+  blocks.push(section('Introduction'));
+  const body = await browser.read(target);
+  assert.equal(body.bytes.toString(), blocks[2].innerText.trim());
+  assert.equal(downloads, 0);
+  meta.content = pdf;
+  assert.equal((await browser.read(target)).type, 'application/pdf');
+  assert.equal(downloads, 1);
+});
+
+test('URL-only records get institutional links on demand without changing the paper', async () => {
+  const target = 'https://www.sciencedirect.com/science/article/pii/S012345678900001X';
+  const paper = Object.freeze({ id: 'one', url: target + '?session=private', note: 'private' });
+  const config = { libKeyId: '123456' };
+  const calls = [];
+  const metadata = async link => { calls.push(link); return { doi: '10.1016/forest' }; };
+  const enabled = new PublisherAccess(config, { metadata });
+  await assert.rejects(enabled.get(paper), {
+    code: 'PUBLISHER_BROWSER_REQUIRED',
+    details: { url: target, libKeyUrl: 'https://libkey.io/libraries/123456/10.1016/forest' },
+  });
+  const disabled = new PublisherAccess({}, { metadata });
+  await assert.rejects(disabled.get(paper), { details: { url: target } });
+  const down = new PublisherAccess(config, { metadata() { throw new Error('Registry unavailable'); } });
+  await assert.rejects(down.get(paper), { code: 'PUBLISHER_BROWSER_REQUIRED', details: { url: target } });
+  assert.deepEqual(calls, [target]);
+  assert.equal(paper.doi, undefined);
 });

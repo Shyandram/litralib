@@ -246,6 +246,11 @@ export async function scrapePaperUrl(rawUrl, options = {}) {
     let url = await assertPublicUrl(openreview || neuripsPaperLinks(rawUrl)?.abstractUrl || rawUrl, resolver, signal);
     if (openreview) return await scrapeOpenReview(url, {...options, resolver, fetcher, maximum, signal});
     for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects += 1) {
+      if (/(^|\.)sciencedirect\.com\.?$/i.test(url.hostname) || url.hostname === 'linkinghub.elsevier.com') {
+        const candidate = await options.publisherMetadata?.(url.href);
+        if (candidate) return candidate;
+        throw new LinkMetadataError('Use the paper DOI or enable Crossref to identify a ScienceDirect article.', 'PAPER_ACCESS_BLOCKED');
+      }
       const response = await beforeDeadline(fetcher(url, {
         redirect: 'manual', signal,
         headers: {Accept:'text/html,application/xhtml+xml', 'User-Agent':'LitraLib (public paper metadata)'},

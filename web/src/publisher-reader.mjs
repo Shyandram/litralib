@@ -2,46 +2,10 @@ import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { requestPublicHttps } from './public-https.mjs';
 import { paperDoi } from './doi-pdf.mjs';
+import { publisherUrl } from './publisher-links.mjs';
+export { publisherUrl };
 
 export const maxPublisherBytes = 50 * 1024 * 1024;
-const sites = new Map([
-  ['ieeexplore.ieee.org', /^\/document\/\d+\/?$/],
-  ['dl.acm.org', /^\/doi\/10\.1145\/[\w.-]+$/],
-  ['link.springer.com', /^\/(?:chapter|article)\/10\.\d+\/[\w.()-]+$/],
-  ['www.nature.com', /^\/articles\/[\w.-]+$/],
-  ['www.sciencedirect.com', /^\/science\/article\/pii\/[a-z0-9]+$/i],
-  ['journals.plos.org', /^\/plos[a-z]+\/article$/],
-  ['onlinelibrary.wiley.com', /^\/doi\/10\.\d+\/[\w.-]+$/],
-]);
-
-export function publisherUrl(raw) {
-  try {
-    if (typeof raw !== 'string' || raw.length > 1500) return '';
-    const u = new URL(raw);
-    if (!['http:', 'https:'].includes(u.protocol) || u.port || u.username || u.password) return '';
-    if (u.hostname === 'linkinghub.elsevier.com' && /^\/retrieve\/pii\/[a-z0-9]+$/i.test(u.pathname)) {
-      return 'https://www.sciencedirect.com/science/article/pii/' + u.pathname.split('/').pop();
-    }
-    if (u.hostname === 'www.sciencedirect.com') {
-      u.pathname = u.pathname.replace(/^\/science\/article\/abs\/pii\//, '/science/article/pii/');
-    }
-    if (u.hostname === 'www.nature.com') {
-      u.pathname = u.pathname.replace(/\.pdf$/i, '');
-    }
-    if (u.hostname === 'link.springer.com') {
-      u.pathname = u.pathname.replace(/^\/content\/pdf\/(10\.\d+\/[\w.()-]+)\.pdf$/i, '/$1');
-    }
-    if (u.hostname === 'link.springer.com' && /^\/10\.\d+\//.test(u.pathname)) {
-      u.pathname = (u.pathname.includes('_') ? '/chapter' : '/article') + u.pathname;
-    }
-    if (!sites.get(u.hostname)?.test(u.pathname)) return '';
-    const url = 'https://' + u.hostname + u.pathname.replace(/\/$/, '');
-    if (u.hostname !== 'journals.plos.org') return url;
-    const id = u.searchParams.get('id');
-    return /^10\.1371\/journal\.[a-z]+\.\d+$/.test(id) ? url + '?id=' + id : '';
-  } catch { return ''; }
-}
-
 export async function publisherTarget(paper, signal, request = requestPublicHttps) {
   const doi = paperDoi(paper);
   const saved = publisherUrl(paper.url);
@@ -65,18 +29,32 @@ function article() {
       /^(?:error[: ]+)?(?:503[: -]+)?service unavailable/im.test(banner)) {
     return { url: location.href, unavailable: true };
   }
-  if (location.hostname === 'www.sciencedirect.com' && location.pathname.startsWith('/science/article/abs/')) {
-    return { url: location.href, abstractOnly: true };
+  const springer = ['www.nature.com', 'link.springer.com'].includes(location.hostname);
+  if (springer && /this is a preview of subscription content|purchase this article to access|you do not have access to this article/i.test(text)) {
+    return { url: location.href, preview: true };
   }
   const pdf = document.querySelector('meta[name="citation_pdf_url"]')?.content ||
     document.querySelector('a[data-track-action="download pdf"],a[href*="/stamp/stamp.jsp"],a[href*="/doi/pdf/"],a[href*="/content/pdf/"]')?.href;
-  const selector = '.full-text-view, .c-article-body, .article__body, .article-body, .article-section__content, .document-text, article section, .article-text, .Body, .c-article-section__content';
-  const blocks = [...document.querySelectorAll(selector)];
-  const body = blocks.filter(n => n.getClientRects().length && !n.parentElement?.closest(selector))
-    .map(n => n.innerText).filter(Boolean).join('\n').trim();
+  // Springer previews can include a long structured abstract and a full bibliography.
+  // Require substantial visible paragraphs in actual article sections for HTML.
+  const selector = springer ? '.c-article-body section, article section[data-title], .c-article-section'
+    : '.full-text-view, .article__body, .article-body, .article-section__content, .document-text, article section, .article-text, .Body';
+  const blocks = [...document.querySelectorAll(selector)].filter(n => n.getClientRects().length && !n.parentElement?.closest(selector));
+  let body;
+  if (springer) {
+    const sections = blocks.filter(n => {
+      const title = n.dataset.title || n.querySelector('h2')?.innerText || '';
+      return title && !/^(?:abstract|summary|references|bibliography|related|similar|access|recommended|author information|about this article|acknowledg|rights|supplementary|additional information)/i.test(title.trim());
+    });
+    body = sections.map(n => n.innerText).join('\n').trim();
+    if (!sections.some(n => n.querySelector('p') && n.innerText.length >= 500)) body = '';
+  } else {
+    body = blocks.map(n => n.innerText).filter(Boolean).join('\n').trim();
+    if (!/\b(introduction|methods|results|conclusion)\b/i.test(body)) body = '';
+  }
   return {
     url: location.href, pdf: pdf ? new URL(pdf, location.href).href : '',
-    body: body.length >= 2500 && /\b(introduction|methods|results|conclusion)\b/i.test(body) ? body.slice(0, 1_000_000) : '',
+    body: body.length >= 2500 ? body.slice(0, 1_000_000) : '',
     challenge: /just a moment|verify you are human|unusual traffic detected|access denied/i.test(banner),
   };
 }
@@ -143,6 +121,7 @@ export class PublisherBrowser {
 
   async read(target) {
     if (!target || publisherUrl(target) !== target) throw new Error('Unsupported publisher');
+    if (new URL(target).hostname === 'www.sciencedirect.com') return { error: 428 };
     const entry = this.domain && !target.startsWith('https://journals.plos.org/') ? 'https://go.openathens.net/redirector/' + this.domain + '?url=' + encodeURIComponent(target) : target;
     await this.start();
     await this.command(this.session + '/url', { url: entry });
@@ -151,7 +130,7 @@ export class PublisherBrowser {
     for (let i = 0; i < 36; i++) {
       await delay(500);
       page = await this.js('return (' + article + ')()');
-      if (page.abstractOnly) return null;
+      if (page.preview) return null;
       if (page.verification) return { error: 428 };
       if (page.unavailable) return { error: new URL(page.url).origin === origin ? 503 : 502 };
       if (publisherUrl(page.url) === target && (page.pdf || page.body)) break;
@@ -159,7 +138,8 @@ export class PublisherBrowser {
     if (page.challenge) return { error: 403 };
     if (publisherUrl(page.url) !== target) return null;
     if (page.body && origin === 'https://dl.acm.org') return { bytes: Buffer.from(page.body), type: 'text/plain' };
-    if (page.pdf && new URL(page.pdf).origin === origin) {
+    const springer = ['https://www.nature.com', 'https://link.springer.com'].includes(origin);
+    if (page.pdf && new URL(page.pdf).origin === origin && (!springer || publisherUrl(page.pdf) === target)) {
       let link = page.pdf;
       if (new URL(link).pathname === '/stamp/stamp.jsp') {
         await this.command(this.session + '/url', { url: link });

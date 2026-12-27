@@ -3509,40 +3509,13 @@ function renderDetails() {
     shownPaperUrls.add(url);
   };
   if (paper.publisherReader && role() === "admin") {
-    const open = detailButton("Read publisher", async () => {
+    const open = detailButton("Read publisher", () => {
       const tab = window.open("about:blank", "_blank");
-      if (!tab) { toast("Allow the publisher tab to open.", true); return; }
+      if (!tab) return toast("Allow the publisher tab to open.", true);
       tab.opener = null;
-      tab.document.body.textContent = "Opening the publisher’s article…";
-      open.disabled = true;
-      try {
-        const result = await fetch(`/api/papers/${paper.id}/publisher`, { method: "POST", credentials: "same-origin" });
-        if (!result.ok) {
-          const { error } = await result.json();
-          const link = error?.details?.url;
-          if (!link?.startsWith("https://")) throw new Error(error?.message || "Publisher unavailable.");
-          if (tab.closed) return;
-          const doc = tab.document;
-          doc.title = "Publisher access";
-          doc.body.textContent = error.message;
-          const wait = error.details.retryAfterSeconds;
-          if (wait) doc.body.append(" Try Read publisher again in " + wait + " seconds.");
-          const article = doc.createElement("a");
-          article.href = link;
-          article.rel = "noopener noreferrer";
-          article.textContent = "Open article on " + new URL(link).hostname;
-          doc.body.append(doc.createElement("p"), article);
-          return;
-        }
-        const file = await result.blob();
-        if (!["application/pdf", "text/plain"].includes(file.type.split(";")[0])) throw new Error("Unexpected document type.");
-        const src = URL.createObjectURL(file);
-        tab.location.replace(src);
-        setTimeout(() => URL.revokeObjectURL(src), 300000);
-      } catch (error) {
-        if (!tab.closed) tab.document.body.textContent = error.message;
-        toast(error.message, true);
-      } finally { open.disabled = false; }
+      // Hand off just this request, without putting library identifiers in the URL.
+      tab.sessionStorage.setItem("publisher-request", JSON.stringify({ id: paper.id, title: paper.title }));
+      tab.location.replace("/publisher.html");
     });
     open.title = "Open the official PDF or article text in a new tab";
     viewActions.append(open);

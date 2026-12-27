@@ -1,3 +1,5 @@
+import { paperDoi } from './doi-pdf.mjs';
+import { publisherUrl } from './publisher-links.mjs';
 import { githubUrlsFrom } from "./github-links.mjs";
 import { createArxivGate } from "./arxiv-gate.mjs";
 
@@ -367,6 +369,39 @@ async function arxivLookup(_settings, query) {
     headers: { "User-Agent": "PaperlibPrivateWeb/0.4 (personal research library)" },
   }, signal));
   return parseArxivFeed(xml);
+}
+
+// Resolve a pasted publisher URL using its registry identifier. Never send the
+// original URL (which may contain session parameters) or a paper's private fields.
+export async function publisherMetadata(settings, raw, request = fetchJson) {
+  if (!settings?.enabled) return null;
+  const page = publisherUrl(raw);
+  if (!page) return null;
+  const key = 'publisher:' + page;
+  const entry = cache.get(key);
+  if (entry && Date.now() - entry.time < CACHE_MS) return structuredClone(entry.results);
+  const { hostname, pathname } = new URL(page);
+  const articleId = pathname.split('/').pop();
+  const pii = hostname === 'www.sciencedirect.com' && /^[SB][0-9X]{16}$/i.test(articleId) ? articleId : '';
+  let doi = hostname === 'link.springer.com' ? paperDoi({ url: page }) : '';
+  if (hostname === 'www.nature.com' && /^[\w.-]+$/.test(articleId)) doi = paperDoi({ doi: '10.1038/' + articleId });
+  if (!pii && !doi) return null;
+  const url = 'https://api.crossref.org/works' + (pii
+    ? '?' + new URLSearchParams({ filter: 'alternative-id:' + pii, rows: '2' })
+    : '/' + encodeURIComponent(doi));
+  const result = await request(url, { redirect: 'error', headers: { 'User-Agent': 'LitraLib (publisher metadata)' } });
+  const record = result?.message;
+  if (pii && (record?.['total-results'] !== 1 || record.items?.length !== 1)) return null;
+  const item = pii ? record.items[0] : record;
+  if (!item || publisherUrl(item.resource?.primary?.URL) !== page) return null;
+  if (pii && !(Array.isArray(item['alternative-id']) && item['alternative-id'].includes(pii))) return null;
+  const id = paperDoi({ doi: item.DOI });
+  if (!id || (doi && id !== doi)) return null;
+  const candidate = { ...mapCrossref(item), url: page };
+  if (!candidate.title) return null;
+  if (cache.size >= 1000) cache.delete(cache.keys().next().value);
+  cache.set(key, { time: Date.now(), results: candidate });
+  return structuredClone(candidate);
 }
 
 async function crossrefLookup(settings, query) {

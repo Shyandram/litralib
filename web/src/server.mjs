@@ -50,7 +50,7 @@ import { extractKeyFigure, extractPaperFigures } from "./slides-figures.mjs";
 import { canGeneratePi, canAskPi, canReadPi } from "../public/pi-permissions.js";
 import { loadConfig } from "./config.mjs";
 import { LinkMetadataError, scrapePaperUrl } from "./link-metadata.mjs";
-import { arxivIdFrom, arxivSearchPage, googleScholarSearchUrl, lookupMetadata, PLUGIN_DEFINITIONS } from "./metadata-plugins.mjs";
+import { arxivIdFrom, arxivSearchPage, googleScholarSearchUrl, lookupMetadata, publisherMetadata, PLUGIN_DEFINITIONS } from "./metadata-plugins.mjs";
 import { extractPdfMetadata } from "./pdf-metadata.mjs";
 import { searchGithubRepositories } from "./github-search.mjs";
 import { SettingsStore, writerAgentProblem } from "./settings-store.mjs";
@@ -65,6 +65,7 @@ import { FullTextIndex } from "./fulltext-index.mjs";
 import { describePdf, hasAuthor, identifyPdf, isPaperTitle } from "./pdf-identify.mjs";
 import { extractPdfText } from "./pi-sources.mjs";
 import { PagePassages } from "./page-passages.mjs";
+import { PublisherSelections } from "./publisher-selections.mjs";
 import { PublisherAccess } from "./publisher-access.mjs";
 import { publisherUrl } from "./publisher-reader.mjs";
 import { doiPdfs, paperDoi } from "./doi-pdf.mjs";
@@ -553,7 +554,9 @@ export async function createPaperlibServer(overrides = {}) {
     resolveDoi: (doi, signal) => doiPdfs(doi, { signal, plugins: () => settingsStore.data.plugins, fetcher: fulltextOptions.metadataFetch }),
   }) : null;
   if (fulltext) await fulltext.start();
-  const publisher = overrides.publisherAccess ?? (config.publisherSocket ? new PublisherAccess(config) : null);
+  const findPublisherRecord = raw => publisherMetadata(settingsStore.data.plugins.crossref, raw).catch(() => null);
+  const publisherSelections = new PublisherSelections();
+  const publisher = overrides.publisherAccess ?? (config.publisherSocket ? new PublisherAccess(config, { metadata: findPublisherRecord }) : null);
   function readerPaper(paper) {
     const resolvedPdfUrl = paper && fulltext?.resolvedUrl(paper);
     return resolvedPdfUrl ? { ...paper, resolvedPdfUrl } : paper;
@@ -1035,7 +1038,14 @@ export async function createPaperlibServer(overrides = {}) {
   const passwordHintAttempts = new Map();
   const signupAttempts = new Map();
   const annotationAttempts = new Map();
-  const scrapePaper = overrides.scrapePaper ?? scrapePaperUrl;
+  const scrapePaper = overrides.scrapePaper ?? (async raw => {
+    const canonical = publisherUrl(raw);
+    if (canonical && ['link.springer.com', 'www.nature.com'].includes(new URL(canonical).hostname)) {
+      const candidate = await findPublisherRecord(canonical);
+      if (candidate) return candidate;
+    }
+    return scrapePaperUrl(raw, { publisherMetadata: findPublisherRecord });
+  });
   const lookupPaperMetadata = overrides.lookupMetadata ?? lookupMetadata;
   // The page that names a PDF's paper: page 1, or page 2 as well after a nearly empty cover. "" when unreadable.
   const readPdfText = overrides.extractPdfText ?? extractPdfText;
@@ -1089,7 +1099,7 @@ export async function createPaperlibServer(overrides = {}) {
   }
   const findGithubRepositories = overrides.searchGithubRepositories ?? searchGithubRepositories;
 
-  const handleAgentApi = createAgentApi({ agentTokens, resolveAgentIdentity, deps: { HttpError, apiSuccess, readJson, store, pdfAccess, publisher, research, researchGraph, settingsStore, paperAssistant, presentPaper, searchTagsFor, visibleTagList, visibleTagPapers, canReadPi, paperFingerprint, proposals, researchAnalysisSnapshot, parseResearchAnalysis } });
+  const handleAgentApi = createAgentApi({ agentTokens, resolveAgentIdentity, deps: { HttpError, apiSuccess, readJson, store, pdfAccess, publisher, publisherSelections, research, researchGraph, settingsStore, paperAssistant, presentPaper, searchTagsFor, visibleTagList, visibleTagPapers, canReadPi, paperFingerprint, proposals, researchAnalysisSnapshot, parseResearchAnalysis } });
   let maintenance = false;
   let restoring = false;
   let restoreRecoveryRequired = false;
@@ -2368,6 +2378,7 @@ export async function createPaperlibServer(overrides = {}) {
           if (pathname === "/api/settings/agent-tokens" && method === "POST") { apiSuccess(response, await agentTokens.create(identity, await readJson(request, 4096), credential), 201); return; }
           if (tokenMatch && method === "DELETE") {
             if (!(await agentTokens.revoke(identity.accountId, tokenMatch[1]))) throw new HttpError(404, "Agent token not found.", "AGENT_TOKEN_NOT_FOUND");
+            publisherSelections.revokeToken(identity.accountId, tokenMatch[1]);
             apiSuccess(response, { revoked: true }); return;
           }
           if (pathname === "/api/settings/agent-activity" && method === "GET") {
@@ -3594,13 +3605,43 @@ export async function createPaperlibServer(overrides = {}) {
         return;
       }
 
+      const selected = pathname.match(/^\/api\/papers\/([a-f0-9-]+)\/publisher\/selection$/i);
+      if (selected && (method === "POST" || method === "DELETE")) {
+        assertRole(identity, ["admin"]);
+        if (!publisher) throw new HttpError(409, "Publisher reading is off.", "PUBLISHER_OFF");
+        const input = await readJson(request, method === "DELETE" ? 1024 : 8 * 1024 * 1024);
+        const current = resolveIdentity(request);
+        if (current?.role !== "admin" || current.accountId !== identity.accountId) throw new HttpError(403, "Access changed.", "FORBIDDEN");
+        if (method === "DELETE") {
+          publisherSelections.remove(identity.accountId, input?.id, selected[1]);
+          apiSuccess(response, { removed: true });
+          return;
+        }
+        const paper = store.get(selected[1]);
+        if (!paper) throw new HttpError(404, "Paper not found.", "PAPER_NOT_FOUND");
+        const token = agentTokens.list(identity.accountId, { role: identity.role, credential: credentialFor(identity) })
+          .find(item => item.id === input?.tokenId && item.state === "active" && item.scopes.includes("library:read") && item.scopes.includes("publisher:read"));
+        if (!token) throw new HttpError(403, "Choose your own active publisher reading token.", "FORBIDDEN");
+        try {
+          apiSuccess(response, publisherSelections.share(paper, identity.accountId, token.id, input.pages), 201);
+        } catch (error) {
+          if (error.status) throw new HttpError(error.status, error.message, error.code);
+          throw error;
+        }
+        return;
+      }
+
       const publisherMatch = pathname.match(/^\/api\/papers\/([a-f0-9-]+)\/publisher$/i);
       if (publisherMatch && method === "POST") {
         assertRole(identity, ["admin"]);
         if (!publisher) throw new HttpError(409, "Publisher reading is off.", "PUBLISHER_OFF");
         const paper = store.get(publisherMatch[1]);
         if (!paper) throw new HttpError(404, "Paper not found.", "PAPER_NOT_FOUND");
-        const doc = await publisher.get(paper).catch(error => { throw new HttpError(error.status || 500, error.message, error.code, error.details); });
+        const doc = await publisher.get(paper).catch(error => {
+          const doi = paperDoi(paper);
+          const details = error.status === 422 && doi && error.details?.url ? { ...error.details, selectionDoi: doi } : error.details;
+          throw new HttpError(error.status || 500, error.message, error.code, details);
+        });
         if (resolveIdentity(request)?.role !== "admin") throw new HttpError(403, "Access changed.", "FORBIDDEN");
         response.writeHead(200, responseHeaders({ "Content-Type": doc.type === "text/plain" ? "text/plain; charset=utf-8" : "application/pdf",
           "Content-Length": doc.bytes.length, "Content-Disposition": "inline", "X-Publisher-URL": doc.url }));

@@ -1,0 +1,75 @@
+body.publisher-reader {
+  display: flow-root;
+  margin: 0;
+  padding: 0;
+  height: auto;
+  overflow: auto;
+  color: var(--text);
+  background: var(--surface-raised);
+}
+.publisher-reader main {
+  max-width: 42rem;
+  margin: clamp(2rem, 10vh, 6rem) auto;
+  padding: 0 1.5rem;
+  overflow-wrap: anywhere;
+}
+.publisher-reader header { display: flex; align-items: center; gap: .5rem; font-size: .875rem; font-weight: 600; color: var(--text-secondary); }
+.publisher-reader h1 {
+  margin: 1.25rem 0;
+  font: 600 clamp(1.6rem, 4vw, 2.25rem)/1.2 var(--reading-font);
+}
+.publisher-reader p { font-size: 1rem; line-height: 1.55; color: var(--text-secondary); }
+.publisher-reader nav { display: flex; gap: .65rem; flex-wrap: wrap; margin: 1.75rem 0; }
+.publisher-reader nav :is(a, button) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  padding: .75rem 1rem;
+  color: var(--text);
+  background: var(--surface);
+  font: 550 .89rem/1.35 var(--ui-font);
+  text-decoration: none;
+}
+.publisher-reader nav a:first-child {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+}
+.publisher-reader nav :is(a, button:enabled):hover { text-decoration: underline; cursor: pointer; }
+.publisher-reader :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.publisher-reader nav button:disabled { color: var(--text-muted); }
+@media (max-width: 35rem) {
+  .publisher-reader nav { flex-direction: column; }
+}
+.publisher-reader details {
+  border-top: 1px solid var(--border);
+  padding-top: 1.25rem;
+  font-size: .95rem;
+}
+.publisher-reader summary { cursor: pointer; font-weight: 600; }
+.publisher-reader details p { font-size: .92rem; }
+.publisher-reader form:not([hidden]) { display: grid; gap: 1rem; justify-items: start; }
+.publisher-reader label { display: block; width: 100%; font-weight: 500; }
+.publisher-reader label :is(select, input) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: .4rem;
+  padding: .7rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.publisher-reader details button {
+  padding: .8rem 1rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: 550 .89rem var(--ui-font);
+  cursor: pointer;
+}
+.publisher-reader details button:disabled { opacity: .65; }

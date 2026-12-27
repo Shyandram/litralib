@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Read publisher · LitraLib</title>
+    <link rel="icon" href="/brand/litralib-bookmark-v1-32.png" />
+    <link rel="stylesheet" href="/design.css" />
+    <link rel="stylesheet" href="/publisher-reader.css" />
+    <script type="module" src="/publisher-reader.js"></script>
+  </head>
+  <body class="publisher-reader">
+    <main>
+      <header><img src="/brand/litralib-bookmark-v1-32.png" alt="" width="22" height="22" />LitraLib · Publisher access</header>
+      <h1>Read publisher</h1>
+      <p role="status">Opening the publisher’s article…</p>
+      <nav aria-label="Article access"></nav>
+      <details hidden>
+        <summary>Use a downloaded PDF with one MCP client</summary>
+        <p>Choose a PDF you are allowed to share. Only its extracted text goes to this library and the selected client. The PDF stays in this browser. The library keeps the text in memory for five minutes, outside shared search. Your client may retain a copy.</p>
+        <form hidden>
+          <label>PDF for <strong id="doi"></strong>
+            <input type="file" accept="application/pdf,.pdf" required />
+          </label>
+          <label>Agent token
+            <select required><option value="">Choose one</option></select>
+          </label>
+          <button type="submit">Share text for 5 minutes</button>
+        </form>
+        <p id="notice" aria-live="polite"></p>
+        <button type="button" id="stop" hidden>Stop sharing</button>
+      </details>
+    </main>
+  </body>
+</html>

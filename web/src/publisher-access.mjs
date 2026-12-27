@@ -4,6 +4,7 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import { publisherTarget, maxPublisherBytes } from './publisher-reader.mjs';
 import { extractPdfText } from './pi-sources.mjs';
+import { publisherLinks, publisherUrl } from './publisher-links.mjs';
 import { elsevierArticle } from './elsevier-article.mjs';
 import { paperDoi } from './doi-pdf.mjs';
 
@@ -38,49 +39,81 @@ async function fetchArticle(socketPath, url, signal) {
 // Only one recent document in memory. Licensed articles never enter the shared search index.
 export class PublisherAccess {
   outages = new Map();
-  constructor(config, { resolve = publisherTarget, download = fetchArticle, extract = extractPdfText, api = elsevierArticle, now = Date.now } = {}) {
-    Object.assign(this, { config, resolve, download, extract, api, now });
+  constructor(config, { resolve = publisherTarget, download = fetchArticle, extract = extractPdfText, api = elsevierArticle, metadata, now = Date.now } = {}) {
+    Object.assign(this, { config, resolve, download, extract, api, metadata, now });
+  }
+  async target(paper, key, signal) {
+    if (this.lastTarget?.key === key && this.lastTarget.until > this.now()) return this.lastTarget.url;
+    let url;
+    try { url = await this.resolve(paper, signal); }
+    catch { throw failure('Could not resolve the DOI. Open the DOI or check your library.'); }
+    if (!url) throw failure('This publisher link is unsupported. Check the DOI or official article URL.');
+    this.lastTarget = { key, url, until: this.now() + 60000 };
+    return url;
+  }
+  async retrieve(url, signal) {
+    const host = new URL(url).hostname;
+    if (host === 'www.sciencedirect.com') {
+      // Interactive website access stays in the reader's own browser.
+      const apiKey = this.config.elsevierApiKey;
+      const doc = apiKey && await this.api(url, apiKey, signal);
+      if (doc) return doc;
+      const message = apiKey
+        ? 'The Elsevier API did not return matching full text. Open ScienceDirect in your browser.'
+        : 'Open ScienceDirect in your browser. Automatic reading requires authorized Elsevier API access.';
+      throw failure(message, 422, 'PUBLISHER_BROWSER_REQUIRED');
+    }
+    const remaining = (this.outages.get(host) || 0) - this.now();
+    if (remaining > 0) throw Object.assign(outage(), { retryAfterSeconds: Math.ceil(remaining / 1000) });
+    try {
+      return await this.download(this.config.publisherSocket, url, signal);
+    } catch (error) {
+      if (error.code === 'PUBLISHER_OUTAGE') {
+        error.retryAfterSeconds = 60;
+        this.outages.set(host, this.now() + error.retryAfterSeconds * 1000);
+      }
+      throw error;
+    }
   }
   async get(paper) {
-    const key = JSON.stringify([paper.id, paperDoi(paper), paper.url]);
+    const key = JSON.stringify([paper.id, paperDoi(paper), publisherUrl(paper.url)]);
     if (this.cached?.key === key) return this.cached;
     if (this.pending) {
       if (this.pending.key === key) return this.pending.promise;
       throw failure('Publisher reader busy. Try again shortly.', 429);
     }
+    const promise = this.load(paper, key);
+    this.pending = { key, promise };
+    try { return await promise; }
+    finally { this.pending = null; }
+  }
+  async load(paper, key) {
     const signal = AbortSignal.timeout(65000);
-    const promise = (async () => {
-      const url = await this.resolve(paper, signal);
-      if (!url) throw failure('This publisher link is unsupported. Check the DOI or official article URL.');
-      const host = new URL(url).hostname;
-      const remaining = (this.outages.get(host) || 0) - this.now();
-      if (remaining > 0) {
-        throw Object.assign(outage(), { details: { url, retryAfterSeconds: Math.ceil(remaining / 1000) } });
-      }
-      let doc;
-      try {
-        if (host === 'www.sciencedirect.com' && this.config.elsevierApiKey) {
-          doc = await this.api(url, this.config.elsevierApiKey, signal);
-        }
-        doc ??= await this.download(this.config.publisherSocket, url, signal);
-      } catch (error) {
-        if (!error.status) throw error;
-        error.details = { url };
-        if (error.code === 'PUBLISHER_OUTAGE') {
-          error.details.retryAfterSeconds = 60;
-          this.outages.set(host, this.now() + error.details.retryAfterSeconds * 1000);
-        }
-        throw error;
-      }
+    let url;
+    try {
+      url = await this.target(paper, key, signal);
+      const doc = await this.retrieve(url, signal);
       clearTimeout(this.timer);
       this.timer = setTimeout(() => { this.cached = null; }, 300000);
       this.timer.unref();
       return this.cached = { ...doc, key, url };
-    })();
-    this.pending = { key, promise };
-    try { return await promise; }
-    catch (error) { throw error.status ? error : failure('Could not reach the publisher reader. Check the local Firefox service.'); }
-    finally { this.pending = null; }
+    } catch (error) {
+      const result = error.status ? error : failure('Could not reach the publisher reader. Check the local Firefox service.');
+      const doi = paperDoi(paper);
+      if (url || doi) {
+        // Older records may have only a publisher URL. Resolve the identifier
+        // on demand for institutional links, leaving the stored record alone.
+        const find = !doi && this.metadata && (this.config.libKeyId || this.config.openUrlResolver);
+        let record = paper;
+        if (find) {
+          try { record = await this.metadata(url); }
+          catch { /* A registry outage must not hide the official article link. */ }
+        }
+        result.details = { url: url || 'https://doi.org/' + doi, ...publisherLinks(record, this.config) };
+        if (result.retryAfterSeconds) result.details.retryAfterSeconds = result.retryAfterSeconds;
+      }
+      throw result;
+    }
   }
   async pages(doc) {
     if (doc.type === 'text/plain') return doc.bytes.toString().match(/[\s\S]{1,8000}/gu) || [];

@@ -21,6 +21,8 @@ export function loadConfig(overrides = {}) {
 
   return {
     webRoot,
+    openUrlResolver: overrides.openUrlResolver ?? process.env.LITRALIB_OPENURL_RESOLVER,
+    libKeyId: overrides.libKeyId ?? process.env.LITRALIB_LIBKEY_ID,
     elsevierApiKey: overrides.elsevierApiKey ?? process.env.LITRALIB_ELSEVIER_API_KEY,
     publisherSocket: overrides.publisherSocket ?? process.env.LITRALIB_PUBLISHER_SOCKET,
     projectRoot: path.resolve(webRoot, ".."),

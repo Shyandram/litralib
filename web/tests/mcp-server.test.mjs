@@ -131,20 +131,56 @@ test('publisher page tool and browser route require explicit access and return t
   const download = await post(pathName, {}, cookie);
   assert.equal(download.headers.get('cache-control'), 'no-store');
   assert.equal(await download.text(), '%PDF-example');
-  const { token } = (await (await post('/api/settings/agent-tokens', { name: 'Reader', scopes: ['library:read', 'publisher:read'] }, cookie)).json()).data;
+  const { token, record } = (await (await post('/api/settings/agent-tokens', { name: 'Reader', scopes: ['library:read', 'publisher:read'] }, cookie)).json()).data;
   const mcp = startMcp({ LITRALIB_URL: origin, LITRALIB_TOKEN: token });
   t.after(() => mcp.close());
   const read = args => mcp.request('tools/call', { name: 'read_publisher_page', arguments: { paper_id: paper.id, ...args } });
   assert.match((await read({ page: 2 })).result.content[0].text, /Fictional forest study/);
   assert.equal((await read({ url: 'https://example.org' })).error.code, -32602);
   assert.equal((await read({ page: 0 })).error.code, -32602);
+  const links = { url, libraryUrl: 'https://library.example.com/find?rft_id=info%3Adoi%2F10.1145%2F1234567',
+    libKeyUrl: 'https://libkey.io/libraries/123456/10.1145/1234567' };
   publisherAccess.get = publisherAccess.read = async () => {
-    throw Object.assign(new Error('Verification required'), { status: 422, code: 'PUBLISHER_VERIFICATION_REQUIRED', details: { url } });
+    throw Object.assign(new Error('Verification required'), { status: 422, code: 'PUBLISHER_VERIFICATION_REQUIRED', details: links });
   };
   const blocked = await post(pathName, {}, cookie);
   assert.equal(blocked.status, 422);
-  assert.equal((await blocked.json()).error.details.url, url);
+  assert.deepEqual((await blocked.json()).error.details, { ...links, selectionDoi: '10.1145/1234567' });
   const verification = (await read({ page: 1 })).result;
   assert.equal(verification.isError, true);
-  assert.deepEqual(JSON.parse(verification.content[0].text), { code: 'PUBLISHER_VERIFICATION_REQUIRED', message: 'Verification required', url });
+  assert.deepEqual(JSON.parse(verification.content[0].text), { code: 'PUBLISHER_VERIFICATION_REQUIRED', message: 'Verification required', ...links });
+
+  const selection = pathName + '/selection';
+  const pages = ['Fictional forest study\n10.1145/1234567\n' + 'A field test. '.repeat(15), 'Private demonstration page two'];
+  const agent = (await (await post('/api/settings/agent-tokens', { name: 'Another agent', scopes: ['library:read', 'publisher:read'] }, cookie)).json()).data;
+  const limited = (await (await post('/api/settings/agent-tokens', { name: 'Metadata', scopes: ['library:read'] }, cookie)).json()).data;
+  const payload = { tokenId: record.id, pages };
+  assert.equal((await post(selection, payload)).status, 401);
+  assert.equal((await post(selection, payload, await login('forest-reader'))).status, 403);
+  assert.equal((await fetch(origin + selection, { method: 'POST', headers: { Origin: 'https://example.com', Cookie: cookie }, body: JSON.stringify(payload) })).status, 403);
+  assert.equal((await post(selection, { ...payload, tokenId: limited.record.id }, cookie)).status, 403);
+  assert.equal((await post(selection, { ...payload, pages: ['10.5555/wrong ' + pages[0]] }, cookie)).status, 422);
+  const before = JSON.stringify(app.store.get(paper.id));
+  const posted = await post(selection, payload, cookie);
+  assert.equal(posted.status, 201);
+  assert.equal(posted.headers.get('cache-control'), 'no-store');
+  const { id: grantId } = (await posted.json()).data;
+  const selected = { source: 'selected_pdf', page: 2 };
+  assert.equal((await read({ source: 'unexpected' })).error.code, -32602);
+  const answer = (await read(selected)).result;
+  assert.match(answer.content[0].text, /"source": "selected_pdf"/);
+  assert.match(answer.content[0].text, /Private demonstration page two/);
+  assert.equal((await read({ page: 2 })).result.isError, true, 'direct requests stay direct');
+  const different = await fetch(origin + '/api/agent/v1/papers/' + paper.id + '/publisher', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + agent.token }, body: JSON.stringify(selected),
+  });
+  assert.equal(different.status, 404);
+  assert.equal(JSON.stringify(app.store.get(paper.id)), before);
+  const deleted = await fetch(origin + selection, { method: 'DELETE', headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: grantId }) });
+  assert.equal(deleted.status, 200);
+  assert.equal((await read(selected)).result.isError, true);
+  await post(selection, payload, cookie);
+  assert.equal((await fetch(origin + '/api/settings/agent-tokens/' + record.id, { method: 'DELETE', headers: { Cookie: cookie, Origin: origin } })).status, 200);
+  assert.match((await read(selected)).result.content[0].text, /401/);
+  assert.ok(!mcp.stdout().includes(token));
 });

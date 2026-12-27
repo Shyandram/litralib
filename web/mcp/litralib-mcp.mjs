@@ -50,9 +50,9 @@ const tools = [
   },
   {
     name: 'read_publisher_page',
-    description: 'Read a page directly from the official publisher using the library host. Requires admin library:read and publisher:read. PDF pages or numbered HTML or XML text blocks start at 1. Use only for individual articles you may read.',
-    inputSchema: { type: 'object', properties: { paper_id: id, page: { type: 'integer', minimum: 1, maximum: 10000 } }, required: ['paper_id'], additionalProperties: false },
-    request: (a) => ['POST', '/api/agent/v1/papers/' + a.paper_id + '/publisher', { page: a.page ?? 1 }],
+    description: 'Read a page from the publisher using the library host. The default source is publisher. Only use selected_pdf when the owner explicitly shares a downloaded file with this agent for five minutes. That text is user supplied. Requires admin library:read and publisher:read. PDF pages or numbered HTML or XML text blocks start at 1. Use only for individual articles you may read.',
+    inputSchema: { type: 'object', properties: { paper_id: id, source: { type: 'string', enum: ['publisher', 'selected_pdf'] }, page: { type: 'integer', minimum: 1, maximum: 10000 } }, required: ['paper_id'], additionalProperties: false },
+    request: (a) => ['POST', '/api/agent/v1/papers/' + a.paper_id + '/publisher', { page: a.page ?? 1, source: a.source }],
   },
   {
     name: 'retrieve_evidence',
@@ -129,7 +129,8 @@ async function callTool(name, rawArgs) {
   const payload = await response.json().catch(() => null);
   if (!response.ok && name === 'read_publisher_page' && payload?.error?.details?.url) {
     const { code, message, details } = payload.error;
-    return toolError(JSON.stringify({ code, message, url: details.url, retryAfterSeconds: details.retryAfterSeconds }));
+    const { url, libKeyUrl, libraryUrl, retryAfterSeconds } = details;
+    return toolError(JSON.stringify({ code, message, url, libKeyUrl, libraryUrl, retryAfterSeconds }));
   }
   if (!response.ok) return toolError(`LitraLib returned ${response.status}: ${payload?.error?.message || 'request failed'}`);
   if (tool.note) return { content: [{ type: 'text', text: `${tool.note}\n${JSON.stringify(payload.data, null, 2)}` }] };

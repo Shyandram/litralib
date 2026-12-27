@@ -57,3 +57,58 @@ test('the metadata deadline covers stalled DNS, headers and response bodies', as
     ]) await assert.rejects(scrapePaperUrl('https://paper.example',{...options,timeoutMs:30}),{code:'LINK_SCRAPE_TIMEOUT'});
   } finally {clearTimeout(keepAlive);}
 });
+
+test('a ScienceDirect link or redirect uses registry metadata without fetching the website', async () => {
+  const target = 'https://www.sciencedirect.com/science/article/pii/S012345678900001X';
+  const paper = { doi: '10.1016/forest', title: 'Autumn canopy study', url: target };
+  const calls = [];
+  const fetcher = async url => {
+    calls.push(url.hostname);
+    return new Response(null, { status: 302, headers: { location: target } });
+  };
+  await assert.rejects(scrapePaperUrl(target, { resolver, fetcher }), { code: 'PAPER_ACCESS_BLOCKED' });
+  assert.deepEqual(calls, []);
+  const options = { resolver, fetcher, publisherMetadata: async href => href === target ? paper : null };
+  assert.deepEqual(await scrapePaperUrl(target, options), paper);
+  assert.deepEqual(await scrapePaperUrl('https://example.org/article', options), paper);
+  assert.deepEqual(calls, ['example.org']);
+});
+
+test('a registry import requires the DOI or PII and canonical publisher URL to agree', async () => {
+  const { publisherMetadata } = await import('../src/metadata-plugins.mjs');
+  const pii = 'S012345678900002X';
+  const target = 'https://www.sciencedirect.com/science/article/pii/' + pii;
+  const input = target + '/pdfft?ticket=private';
+  const record = { title: ['A forest study'], DOI: '10.1016/forest', 'alternative-id': [pii],
+    resource: { primary: { URL: 'https://linkinghub.elsevier.com/retrieve/pii/' + pii } } };
+  const settings = { enabled: true };
+  const mock = (item, total = 1) => async (url, init) => {
+    const endpoint = new URL(url);
+    assert.equal(endpoint.origin + endpoint.pathname, 'https://api.crossref.org/works');
+    assert.deepEqual(Object.fromEntries(endpoint.searchParams), { filter: 'alternative-id:' + pii, rows: '2' });
+    assert.equal(init.redirect, 'error');
+    return { message: { 'total-results': total, items: [item] } };
+  };
+  assert.equal(await publisherMetadata({ enabled: false }, input, () => assert.fail('Disabled')), null);
+  assert.equal(await publisherMetadata(settings, 'https://example.com/' + pii, () => assert.fail('Wrong host')), null);
+  assert.equal(await publisherMetadata(settings, input, mock(record, 2)), null);
+  assert.equal(await publisherMetadata(settings, input, mock({ ...record, 'alternative-id': ['other'] })), null);
+  assert.equal(await publisherMetadata(settings, input, mock({ ...record, resource: {} })), null);
+  const match = await publisherMetadata(settings, input, mock(record));
+  assert.equal(match.doi, record.DOI);
+  assert.equal(match.url, target);
+  match.title = 'Changed locally';
+  assert.equal((await publisherMetadata(settings, target, () => assert.fail('Missing cache'))).title, 'A forest study');
+  for (const [url, DOI, landing] of [
+    ['https://www.nature.com/articles/forest.pdf', '10.1038/forest', 'http://www.nature.com/articles/forest'],
+    ['https://link.springer.com/content/pdf/10.1007/autumn.pdf', '10.1007/autumn', 'http://link.springer.com/10.1007/autumn'],
+  ]) {
+    const source = { title: ['Fictional article'], DOI, resource: { primary: { URL: landing } } };
+    assert.equal(await publisherMetadata(settings, url, async () => ({ message: { ...source, DOI: '10.5555/other' } })), null);
+    const result = await publisherMetadata(settings, url, async endpoint => {
+      assert.equal(endpoint, 'https://api.crossref.org/works/' + encodeURIComponent(DOI));
+      return { message: source };
+    });
+    assert.equal(result.doi, DOI);
+  }
+});
