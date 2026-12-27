@@ -30,6 +30,7 @@ import { bulkPaperPermissions } from "./paper-actions.js?v=0.22.0";
 import { onlinePdfSources } from "./online-sources.js?v=0.24.0-reader-agent-1";
 import { abbreviatedCollection } from "./paper-collection.js?v=0.22.0";
 import { arxivUrl, directPaperUrl, doiUrl, officialPaperUrl, paperArxivUrl, paperLandingUrl } from "./paper-links.js?v=0.22.0";
+import { publisherLinks, publisherReference, publisherUrl } from "./publisher-links.js?v=1";
 import { DEFAULT_PAPER_SORT, nextTableHeaderSort, sortPapers, validPaperSort } from "./paper-sort.js?v=0.22.0";
 import { sendToDesktopPaperlib } from "./paperlib-desktop.js?v=0.22.0";
 import { ACCOUNT_PASSWORD_MIN_LENGTH, passwordMinimumForRole } from "./password-policy.js?v=0.22.0";
@@ -3504,12 +3505,28 @@ function renderDetails() {
     if (!url || shownPaperUrls.has(url)) return;
     const anchor = node("a", "", label + " ↗");
     anchor.href = url; anchor.target = "_blank"; anchor.rel = "noopener noreferrer";
-    if (shownPaperUrls.size) sourceLinks.append(" · ");
+    if (sourceLinks.childElementCount) sourceLinks.append(" · ");
     sourceLinks.append(anchor);
     shownPaperUrls.add(url);
   };
+  const ref = role() !== "visitor" && publisherReference(paper);
+  if (ref) {
+    // Native navigation uses this browser's connection and publisher login.
+    const direct = node("a", "button ghost detail-publisher", "Read publisher ↗");
+    direct.href = ref.url || doiUrl(ref.doi);
+    direct.target = "_blank";
+    direct.rel = "noopener noreferrer";
+    direct.title = "Open the original article using this browser’s network and sign-in";
+    viewActions.append(direct);
+    shownPaperUrls.add(direct.href);
+    if (ref.doi && primaryDoiUrl) shownPaperUrls.add(primaryDoiUrl);
+    const links = publisherLinks(ref, state.settings?.institution);
+    appendPaperLink("Institutional access", links.institutionUrl);
+    appendPaperLink("Library holdings", links.libraryUrl);
+    appendPaperLink("LibKey", links.libKeyUrl);
+  }
   if (paper.publisherReader && role() === "admin") {
-    const open = detailButton("Read publisher", () => {
+    const open = button("Read via server", "detail-server-reader", () => {
       const tab = window.open("about:blank", "_blank");
       if (!tab) return toast("Allow the publisher tab to open.", true);
       tab.opener = null;
@@ -3518,14 +3535,11 @@ function renderDetails() {
       tab.location.replace("/publisher.html");
     });
     open.title = "Use the library server’s network to read the publisher edition";
-    viewActions.append(open);
-  }
-  if (paper.publisherBrowserUrl) {
-    appendPaperLink("Open publisher on this device", paper.publisherBrowserUrl);
-    sourceLinks.lastElementChild.title = "Use this browser’s network and institutional sign-in";
+    if (sourceLinks.childElementCount) sourceLinks.append(" · ");
+    sourceLinks.append(open);
   }
   appendPaperLink("Open DOI", primaryDoiUrl);
-  appendPaperLink("Open official", officialUrl);
+  if (!ref || !publisherUrl(paper.url)) appendPaperLink("Open official", officialUrl);
   appendPaperLink("Open arXiv", preprintUrl);
   if (!shownPaperUrls.size) {
     const paperUrl = paperLandingUrl(paper);

@@ -67,14 +67,6 @@ const routes = [
     if (!paper) throw new deps.HttpError(404, 'Paper not found.', 'PAPER_NOT_FOUND');
     return deps.pdfAccess(paper);
   } },
-  { name: 'papers.publisher-target', method: 'GET', scopes: ['library:read', 'publisher:read'], pattern: new RegExp(`^/api/agent/v1/papers/${ID}/publisher-target$`, 'i'), run: ({ identity, match, deps }) => {
-    if (identity.role !== 'admin') throw new deps.HttpError(403, 'Publisher reading requires admin access.', 'FORBIDDEN');
-    const paper = deps.store.get(match[1]);
-    if (!paper) throw new deps.HttpError(404, 'Paper not found.', 'PAPER_NOT_FOUND');
-    const target = deps.clientPublisherTarget(paper);
-    if (!target) throw new deps.HttpError(422, 'This publisher link is unsupported.', 'PUBLISHER_UNAVAILABLE');
-    return target;
-  } },
   { name: 'papers.publisher', method: 'POST', scopes: ['library:read', 'publisher:read'], pattern: new RegExp(`^/api/agent/v1/papers/${ID}/publisher$`, 'i'), run: async ({ identity, request, match, deps }) => {
     if (identity.role !== 'admin') throw new deps.HttpError(403, 'Publisher reading requires admin access.', 'FORBIDDEN');
     if (!deps.publisher) throw new deps.HttpError(409, 'Publisher reading is off.', 'PUBLISHER_OFF');

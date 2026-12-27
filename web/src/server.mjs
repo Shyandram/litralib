@@ -66,7 +66,7 @@ import { describePdf, hasAuthor, identifyPdf, isPaperTitle } from "./pdf-identif
 import { extractPdfText } from "./pi-sources.mjs";
 import { PagePassages } from "./page-passages.mjs";
 import { PublisherAccess } from "./publisher-access.mjs";
-import { publisherLinks, publisherReference, publisherUrl } from "./publisher-links.mjs";
+import { institutionalSettings, publisherReference, publisherUrl } from "../public/publisher-links.js";
 import { doiPdfs, paperDoi } from "./doi-pdf.mjs";
 import { FullTextIndexer } from "./fulltext-indexer.mjs";
 import { AgentTokens, AGENT_SCOPES, RESERVED_SCOPES } from "./agent-tokens.mjs";
@@ -804,11 +804,9 @@ export async function createPaperlibServer(overrides = {}) {
   };
   const presentPaper = (paper, identity) => {
     const { privateTagsByOwner, starredBy, priorityByOwner, readingStatusByOwner, readerAnnotationsByOwner, communityComments, slides, ...publicPaper } = identity.role === "visitor" ? paper : readerPaper(paper);
-    const ref = identity.role !== "visitor" && publisherReference(paper);
     return {
       ...publicPaper,
-      ...(ref ? { publisherBrowserUrl: ref.url || "https://doi.org/" + ref.doi } : {}),
-      ...(ref && publisher && identity.role === "admin" ? { publisherReader: true } : {}),
+      ...(publisher && identity.role === "admin" && publisherReference(paper) ? { publisherReader: true } : {}),
       ...(identity.role !== "visitor" && slides ? { slides } : {}),
       flagged: identity.role === "visitor" ? false : (starredBy ?? []).includes(identity.accountId),
       priority: identity.role === "visitor" ? 0 : Number(priorityByOwner?.[identity.accountId]) || 0,
@@ -1099,13 +1097,7 @@ export async function createPaperlibServer(overrides = {}) {
   }
   const findGithubRepositories = overrides.searchGithubRepositories ?? searchGithubRepositories;
 
-  // A client with its own institutional connection needs only the saved reference.
-  // Computing this response makes no network request from the library.
-  function clientPublisherTarget(paper) {
-    const ref = publisherReference(paper);
-    return ref && { ...ref, ...publisherLinks(ref, config) };
-  }
-  const handleAgentApi = createAgentApi({ agentTokens, resolveAgentIdentity, deps: { HttpError, apiSuccess, readJson, store, pdfAccess, publisher, clientPublisherTarget, research, researchGraph, settingsStore, paperAssistant, presentPaper, searchTagsFor, visibleTagList, visibleTagPapers, canReadPi, paperFingerprint, proposals, researchAnalysisSnapshot, parseResearchAnalysis } });
+  const handleAgentApi = createAgentApi({ agentTokens, resolveAgentIdentity, deps: { HttpError, apiSuccess, readJson, store, pdfAccess, publisher, research, researchGraph, settingsStore, paperAssistant, presentPaper, searchTagsFor, visibleTagList, visibleTagPapers, canReadPi, paperFingerprint, proposals, researchAnalysisSnapshot, parseResearchAnalysis } });
   let maintenance = false;
   let restoring = false;
   let restoreRecoveryRequired = false;
@@ -2230,6 +2222,7 @@ export async function createPaperlibServer(overrides = {}) {
             ...publicSettings[plugin.id],
           })),
           writingEnabled: Boolean(config.writingBase) && writingAllowed(identity),
+          ...(identity.role !== "visitor" ? { institution: institutionalSettings(config) } : {}),
           passwordHintsEnabled: settingsStore.data.passwordHintsEnabled,
           piInsightsShared: settingsStore.data.piInsightsShared && identity.role !== "visitor",
           passwordHint: settingsStore.data.passwordHintsEnabled ? settingsStore.passwordHintFor(identity.accountId) : "",

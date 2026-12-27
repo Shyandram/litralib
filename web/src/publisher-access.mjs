@@ -4,7 +4,7 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import { publisherTarget, maxPublisherBytes } from './publisher-reader.mjs';
 import { extractPdfText } from './pi-sources.mjs';
-import { publisherLinks, publisherUrl } from './publisher-links.mjs';
+import { publisherLinks, publisherUrl } from '../public/publisher-links.js';
 import { elsevierArticle } from './elsevier-article.mjs';
 import { paperDoi } from './doi-pdf.mjs';
 
@@ -21,7 +21,7 @@ async function fetchArticle(socketPath, url, signal) {
     res.destroy();
     if (res.statusCode === 503) throw outage();
     if (res.statusCode === 428) throw failure('Complete verification on the publisher site to read in your browser. Your session stays in that browser.', 422, 'PUBLISHER_VERIFICATION_REQUIRED');
-    if (res.statusCode === 403) throw failure('The publisher requires browser verification or denied access. Open the official article link.');
+    if (res.statusCode === 403) throw failure('Publisher access was denied. Open the article in your browser or check library access.', 422, 'PUBLISHER_ACCESS_DENIED');
     if (res.statusCode === 429) throw failure('Publisher reader busy. Try again shortly.', 429);
     throw failure('The publisher did not provide full text. Check institutional sign-in or try the official article link.');
   }
@@ -109,7 +109,7 @@ export class PublisherAccess {
           try { record = await this.metadata(url); }
           catch { /* A registry outage must not hide the official article link. */ }
         }
-        result.details = { url: url || 'https://doi.org/' + doi, ...publisherLinks(record, this.config) };
+        result.details = { url: url || 'https://doi.org/' + doi, ...publisherLinks(record || paper, this.config) };
         if (result.retryAfterSeconds) result.details.retryAfterSeconds = result.retryAfterSeconds;
       }
       throw result;

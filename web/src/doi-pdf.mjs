@@ -1,11 +1,6 @@
 import { allowedOnlinePdfUrl, onlinePdfSources } from '../public/online-sources.js';
-
-export function paperDoi(paper) {
-  const value = paper?.doi?.trim?.() || paper?.url || '';
-  if (typeof value !== 'string' || value.length > 350) return '';
-  const doi = value.trim().replace(/^https?:\/\/(?:(?:dx\.)?doi\.org\/|dl\.acm\.org\/doi\/(?:pdf\/)?|link\.springer\.com\/(?:article|chapter)\/)|^doi:\s*/i, '').toLowerCase();
-  return /^10\.\d{4,9}\/[-a-z0-9._;()/:+]{1,300}$/.test(doi) && !/\/\.{1,2}(?:\/|$)/.test(doi) ? doi : '';
-}
+import { paperDoi } from '../public/publisher-links.js';
+export { paperDoi };
 
 function openAlexUrls(work, doi) {
   if (paperDoi(work) !== doi) return [];

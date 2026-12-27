@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { requestPublicHttps } from './public-https.mjs';
 import { paperDoi } from './doi-pdf.mjs';
-import { publisherUrl } from './publisher-links.mjs';
+import { publisherUrl } from '../public/publisher-links.js';
 export { publisherUrl };
 
 export const maxPublisherBytes = 50 * 1024 * 1024;
@@ -22,13 +22,17 @@ export async function publisherTarget(paper, signal, request = requestPublicHttp
 function article() {
   const text = document.body?.innerText || '';
   const banner = document.title + '\n' + text.slice(0, 600);
-  if (/are you a robot\?|complet(?:e|ing) the captcha challenge|confirm you are a human/i.test(banner)) {
+  if (/are you a robot\?|complet(?:e|ing) the captcha challenge|(?:confirm|verify) (?:that )?you are (?:a )?human/i.test(banner)) {
     return { url: location.href, verification: true };
   }
-  if (performance.getEntriesByType('navigation')[0]?.responseStatus === 503 ||
+  const status = performance.getEntriesByType('navigation')[0]?.responseStatus;
+  if (status === 503 ||
       /^(?:error[: ]+)?(?:503[: -]+)?service unavailable/im.test(banner)) {
     return { url: location.href, unavailable: true };
   }
+  if (/unusual traffic detected|access denied/i.test(banner)) return { url: location.href, denied: true };
+  if (/^just a moment/i.test(document.title)) return { url: location.href, challenge: true };
+  if ([401, 403, 418].includes(status)) return { url: location.href, denied: true };
   const springer = ['www.nature.com', 'link.springer.com'].includes(location.hostname);
   if (springer && /this is a preview of subscription content|purchase this article to access|you do not have access to this article/i.test(text)) {
     return { url: location.href, preview: true };
@@ -55,7 +59,6 @@ function article() {
   return {
     url: location.href, pdf: pdf ? new URL(pdf, location.href).href : '',
     body: body.length >= 2500 ? body.slice(0, 1_000_000) : '',
-    challenge: /just a moment|verify you are human|unusual traffic detected|access denied/i.test(banner),
   };
 }
 
@@ -132,10 +135,15 @@ export class PublisherBrowser {
       page = await this.js('return (' + article + ')()');
       if (page.preview) return null;
       if (page.verification) return { error: 428 };
+      if (page.denied) return { error: 403 };
+      // Allow a short transition, never interact with a verification challenge.
+      if (page.challenge) {
+        if (i >= 3) return { error: 428 };
+        continue;
+      }
       if (page.unavailable) return { error: new URL(page.url).origin === origin ? 503 : 502 };
       if (publisherUrl(page.url) === target && (page.pdf || page.body)) break;
     }
-    if (page.challenge) return { error: 403 };
     if (publisherUrl(page.url) !== target) return null;
     if (page.body && origin === 'https://dl.acm.org') return { bytes: Buffer.from(page.body), type: 'text/plain' };
     const springer = ['https://www.nature.com', 'https://link.springer.com'].includes(origin);

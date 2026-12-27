@@ -1,5 +1,5 @@
 import { paperDoi } from './doi-pdf.mjs';
-import { publisherUrl } from './publisher-links.mjs';
+import { publisherUrl } from '../public/publisher-links.js';
 import { githubUrlsFrom } from "./github-links.mjs";
 import { createArxivGate } from "./arxiv-gate.mjs";
 

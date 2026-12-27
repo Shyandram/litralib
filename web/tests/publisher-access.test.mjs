@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { publisherLinks } from '../src/publisher-links.mjs';
+import { institutionalSettings, publisherLinks, publisherReference } from '../public/publisher-links.js';
 import { publisherUrl, publisherTarget } from '../src/publisher-reader.mjs';
 import { PublisherAccess } from '../src/publisher-access.mjs';
 import { AgentTokens } from '../src/agent-tokens.mjs';
@@ -82,6 +82,49 @@ test('an explicit human verification screen terminates browser polling immediate
   };
   assert.deepEqual(await browser.read(target), { error: 428 });
   assert.equal(polls, 1);
+});
+
+test('explicit refusals stop at once and a persistent waiting screen has a short limit', async () => {
+  const { PublisherBrowser } = await import('../src/publisher-reader.mjs');
+  const { runInNewContext } = await import('node:vm');
+  const target = 'https://dl.acm.org/doi/10.1145/1234567';
+  await Promise.all([
+    ['Access denied', 200, 403, 1], ['Forbidden', 403, 403, 1], ['Request rejected', 418, 403, 1],
+    ['Verify you are human', 403, 428, 1], ['Just a moment...', 403, 428, 4],
+  ].map(async ([title, status, error, limit]) => {
+    const browser = new PublisherBrowser({});
+    browser.start = browser.command = async () => {};
+    let polls = 0;
+    browser.js = async script => {
+      polls++;
+      assert.ok(polls <= limit);
+      return runInNewContext('(function(){' + script + '})()', {
+        document: { title, body: { innerText: '' } }, location: new URL(target),
+        performance: { getEntriesByType: () => [{ responseStatus: status }] },
+      });
+    };
+    assert.deepEqual(await browser.read(target), { error });
+    assert.equal(polls, limit);
+  }));
+});
+
+test('browser links use normalized public data without exposing service credentials', () => {
+  const settings = { openUrlResolver: 'https://library.example.org/openurl', libKeyId: '123456' };
+  assert.deepEqual(institutionalSettings({ ...settings, elsevierApiKey: 'private', publisherSocket: 'local' }), settings);
+  assert.deepEqual(institutionalSettings({ openUrlResolver: 'https://library.example.org/?token=private', libKeyId: 'bad' }), {});
+  assert.deepEqual(publisherReference({ url: url + '?tracking=private' }), { doi: '', url });
+  const openAthensDomain = 'CAMPUS.EXAMPLE.EDU';
+  assert.deepEqual(publisherLinks({ url: url + '?session=private' }, { openAthensDomain }), {
+    institutionUrl: 'https://go.openathens.net/redirector/campus.example.edu?url=' + encodeURIComponent(url),
+  });
+  for (const invalid of ['host/path', 'example.edu?token=private', 'private@example.edu', '127.0.0.1', '.domain.edu']) {
+    assert.deepEqual(institutionalSettings({ openAthensDomain: invalid }), {});
+  }
+  assert.deepEqual(publisherLinks({ url: 'https://example.com/' }, { openAthensDomain }), {});
+  const acm = 'https://dl.acm.org/doi/10.1145/1234567';
+  assert.deepEqual(publisherReference({ url: acm + '?secret=private' }), { doi: '10.1145/1234567', url: acm });
+  assert.deepEqual(publisherReference({ doi: '10.1145/999', url: acm }), { doi: '10.1145/999', url: '' });
+  assert.equal(publisherReference({ url: 'https://example.org/document/123' }), null);
 });
 
 test('ScienceDirect requests only the matching official body with API access', async () => {

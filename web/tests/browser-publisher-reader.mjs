@@ -17,14 +17,19 @@ const publisherAccess = new PublisherAccess({
   resolve: () => url,
   download: () => assert.fail('Unexpected browser request'),
 });
-const app = await createPaperlibServer({ dataDir: dir, pdfDir: path.join(dir, 'pdfs'), password: 'publisher-test', publisherAccess });
+const app = await createPaperlibServer({
+  dataDir: dir, pdfDir: path.join(dir, 'pdfs'), password: 'publisher-test', publisherAccess,
+  openUrlResolver: 'https://library.example.com/openurl', libKeyId: '123456', openAthensDomain: 'campus.example.edu',
+});
 let browser;
 try {
   await new Promise(r => app.server.listen(0, '127.0.0.1', r));
   const origin = 'http://127.0.0.1:' + app.server.address().port;
+  const bookmark = { title: 'Seasonal changes in the river canopy', url: 'https://ieeexplore.ieee.org/document/12345678' };
+  await app.store.create({ ...bookmark, url: bookmark.url + '?session=private' });
   const paper = await app.store.create({ title, doi });
   browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
-  const context = await browser.newContext();
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
   context.setDefaultTimeout(6500);
   const outside = [], errors = [];
   await context.route('**/*', route => {
@@ -41,10 +46,16 @@ try {
   await page.locator('#password').fill('publisher-test');
   await page.locator('#password').press('Enter');
   await page.getByText(title, { exact: true }).first().click();
-  const device = page.getByRole('link', { name: 'Open publisher on this device' });
+  const device = page.getByRole('link', { name: 'Read publisher' });
   const directUrl = 'https://doi.org/' + doi;
   assert.equal(await device.getAttribute('href'), directUrl);
   assert.equal(await device.getAttribute('rel'), 'noopener noreferrer');
+  assert.equal(await page.getByRole('link', { name: 'LibKey' }).getAttribute('href'), 'https://libkey.io/libraries/123456/' + doi);
+  const viaLibrary = new URL(await page.getByRole('link', { name: 'Library holdings' }).getAttribute('href'));
+  assert.equal(viaLibrary.searchParams.get('rft_id'), 'info:doi/' + doi);
+  assert.equal(await page.locator('.detail-source-links a').first().getAttribute('href'), viaLibrary.href);
+  assert.equal(await page.getByRole('link', { name: 'Open DOI' }).count(), 0);
+  if (process.env.PUBLISHER_TEST_SCREENSHOTS) await page.screenshot({ animations: 'disabled', path: path.join(process.env.PUBLISHER_TEST_SCREENSHOTS, 'actions.png') });
   let serverReads = 0;
   context.on('request', req => {
     if (req.url().endsWith('/publisher')) serverReads++;
@@ -60,9 +71,16 @@ try {
   assert.equal(headers.referer || headers.authorization || headers.cookie, undefined);
   assert.equal(serverReads, 0);
   await direct.close();
+  await page.getByText(bookmark.title, { exact: true }).first().click();
+  const institutional = page.getByRole('link', { name: 'Institutional access' });
+  assert.equal(await institutional.getAttribute('href'), 'https://go.openathens.net/redirector/campus.example.edu?url=' + encodeURIComponent(bookmark.url));
+  assert.equal(await device.getAttribute('href'), bookmark.url);
+  assert.equal(await page.locator('.detail-source-links a[href*="private"]').count(), 0);
+  assert.equal(serverReads, 0);
+  await page.getByText(title, { exact: true }).first().click();
   const open = async () => {
     const [tab] = await Promise.all([
-      page.waitForEvent('popup'), page.getByRole('button', { name: 'Read publisher' }).first().click(),
+      page.waitForEvent('popup'), page.getByRole('button', { name: 'Read via server' }).first().click(),
     ]);
     return tab;
   };
@@ -112,6 +130,39 @@ try {
   const viewer = view.frame({ url: /^chrome-extension:/ }) ||
     await view.waitForEvent('framenavigated', frame => frame.url().startsWith('chrome-extension:'));
   await viewer.locator('pdf-viewer').waitFor();
+  await app.settingsStore.createAccount({ username: 'forest-reader', role: 'user', password: 'test-only-browser' });
+  const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  mobile.setDefaultTimeout(6500);
+  const actions = [];
+  await mobile.route('**/*', async route => {
+    const req = route.request();
+    if (req.url().startsWith(origin + '/') && !req.url().endsWith('/publisher')) return route.continue();
+    actions.push(req.url());
+    if (req.url() === directUrl || req.url() === viaLibrary.href) {
+      const h = await req.allHeaders();
+      assert.equal(h.cookie || h.authorization || h.referer, undefined);
+      return route.fulfill({ contentType: 'text/html', body: '<p>Article destination</p>' });
+    }
+    return route.abort();
+  });
+  const phone = await mobile.newPage();
+  await phone.goto(origin + '/?signin=1');
+  await phone.locator('#username').fill('forest-reader');
+  await phone.locator('#password').fill('test-only-browser');
+  await phone.locator('#password').press('Enter');
+  await phone.getByText(title, { exact: true }).first().click();
+  const directLink = phone.getByRole('link', { name: 'Read publisher' });
+  await directLink.waitFor();
+  assert.equal(await phone.getByRole('button', { name: 'Read via server' }).count(), 0);
+  assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  if (process.env.PUBLISHER_TEST_SCREENSHOTS) await phone.screenshot({ animations: 'disabled', path: path.join(process.env.PUBLISHER_TEST_SCREENSHOTS, 'actions-mobile.png') });
+  for (const link of [directLink, phone.getByRole('link', { name: 'Library holdings' })]) {
+    const [destination] = await Promise.all([phone.waitForEvent('popup'), link.click()]);
+    await destination.getByText('Article destination').waitFor();
+    await destination.close();
+  }
+  assert.deepEqual(actions, [directUrl, viaLibrary.href]);
+  await mobile.close();
   assert.deepEqual(outside, []);
   assert.deepEqual(errors, []);
   console.log('PASS publisher links, narrow and wide screens, manual retry and article display');

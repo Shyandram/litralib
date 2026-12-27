@@ -1,12 +1,10 @@
 # Read the publisher edition
 
-Choose the connection that has access to the publisher.
+Choose **Read publisher** on a saved paper. Your browser opens the official article or DOI in a new tab using the current device’s network and publisher sign-in. The browser builds the links locally, even when the library server has no publisher access. This requires no browser extension or extra program. A publisher may ask you to sign in or complete verification.
 
-| Connection | How to read |
-|---|---|
-| Your browser is on the institution’s network | Choose **Open publisher on this device** on the paper. This goes directly to the official page or DOI from your browser. It works even when the library has no browser helper. Your sign-in stays in the browser. |
-| The library server has access | As admin, choose **Read publisher** to open the document in a new tab. The [MCP server](agent-access.md) uses this connection by default. |
-| Your local MCP client has access | Configure the [client reader](#read-on-the-mcp-client) on that computer. It fetches the article locally and sends no article text back to the library. |
+If access fails, try **Library holdings**. Your institution may list an entitled copy even when **LibKey** does not recognize the DOI. When only an article URL is available, **Institutional access** can open it through your institution’s sign-in service.
+
+**Read via server** is a separate option for admins when the library host has access. The [MCP server](agent-access.md) also uses this connection. Only the publisher can supply article content to the reader. Your browser’s cookies, pages and downloads stay separate.
 
 Where the publisher permits it, an isolated Firefox session visits the official article page and requests the linked PDF or reads the visible article text. Each reader keeps its most recent document for five minutes. A different article replaces it. PDF text extraction runs in a sandbox and removes temporary files afterward.
 
@@ -26,28 +24,19 @@ xvfb-run -a node scripts/publisher-browser.mjs
 
 Set the same `LITRALIB_PUBLISHER_SOCKET` in the web process and restart it. The helper starts a temporary browser profile on demand and closes it after five idle minutes. Set `GECKODRIVER` to its executable if it is outside PATH. The helper handles one article at a time. Only enable it where your institution and the publisher permit this use. Leave the socket variable unset to disable access.
 
-## Read on the MCP client
-
-Use this option when the computer running the stdio MCP process has institutional network access. The library can be elsewhere. The browser helper and the MCP process must run as the same user on the client. Use a Linux client with the [local browser](#optional-local-browser) prerequisites, a C compiler, Poppler’s `pdftotext` and `prlimit`.
-
-1. In the client’s copy of the web directory, run `npm ci --omit=dev` and `npm run build:sandbox`. Start the local browser helper above in a separate terminal. Keep the library token out of its environment.
-2. In the MCP configuration, set `LITRALIB_MCP_PUBLISHER_SOCKET` to the absolute path of that client socket. Its parent directory and socket must be private to your user. Use an HTTPS `LITRALIB_URL` for a remote library. The admin token needs both `library:read` and `publisher:read`.
-3. Restart the MCP client and call `read_publisher_page` with the saved paper ID and optional page. A successful client read includes `"via": "client"`. Remove the socket setting and restart to return to server reading.
-
-The library supplies only the normalized public article reference and any configured institutional links. The MCP process checks permission and the reference before reading and again before returning the page. There is no file upload or automatic fallback to another connection. The connected AI tool receives the requested text, so only use an approved client. ScienceDirect remains interactive on a campus-only client.
-
 ## Institutional links and outages
 
 The admin reader and MCP return the official article URL when the publisher requires a human check (`PUBLISHER_VERIFICATION_REQUIRED`) or interactive access (`PUBLISHER_BROWSER_REQUIRED`). Open the link and complete verification in your own browser. Access stays in that browser. If the site is down (`PUBLISHER_OUTAGE`), the library pauses requests to that host for one minute. The reader enables **Retry publisher** when the pause ends. MCP reports `retryAfterSeconds`. Neither one polls the publisher in the background.
 
-To offer additional access options, set either or both of the following variables in the web service and restart it.
+To offer institutional links, set the applicable variables in the web service and restart it.
 
 | Variable | Value |
 |---|---|
 | `LITRALIB_OPENURL_RESOLVER` | Your institution’s public HTTPS OpenURL base, such as `https://library.example.org/openurl`. Omit query parameters, fragments and credentials. |
 | `LITRALIB_LIBKEY_ID` | Your library’s numeric identifier for [LibKey.io institution links](https://support.thirdiron.com/support/solutions/articles/72000569837-libkey-io-technical-faq). |
+| `LITRALIB_OPENATHENS_DOMAIN` | Your institution’s [OpenAthens redirector](https://docs.openathens.net/libraries/create-redirector-links) domain, such as `example.edu`. Set this in the web service for browser links, separately from the optional helper. |
 
-When direct reading fails, **Find PDF via LibKey** and **View library holdings** use the paper DOI. The corresponding MCP error fields are `libKeyUrl` and `libraryUrl`. The server builds these links locally. Following a link sends the DOI to that service. A listing indicates a possible route to the article. Availability still depends on the site and your access.
+**LibKey** and **Library holdings** use the DOI. For an article URL without a DOI, **Institutional access** uses the normalized official URL with OpenAthens, where configured. Following a link sends the public identifier to that service. Availability depends on the provider and your institution. MCP errors can include `libKeyUrl`, `libraryUrl` or `institutionUrl`.
 
 With Crossref enabled, **Index link** can identify a pasted ScienceDirect, Springer Link or Nature URL using the publication item identifier (PII) or DOI. The reader can also look up an identifier for a URL-only paper when building institutional links after a failed read. Crossref receives the identifier without the original query string or private fields. The library checks the registered article URL and rejects ambiguous records. Bookmarked papers stay unchanged.
 

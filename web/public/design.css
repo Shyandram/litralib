@@ -408,6 +408,16 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .detail-view-actions > .detail-use { flex: 0 0 auto; }
 .detail-source-links { margin: 8px 0 0; font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .detail-source-links a { color: inherit; }
+.detail-source-links .detail-server-reader {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.detail-view-actions .detail-publisher { text-decoration: none; text-align: center; white-space: normal; }
 .detail-view-actions .button.primary, .detail-view-actions .button:only-child, .detail-view-actions .button.primary:first-child:nth-last-child(2) + .button:last-child { grid-column: 1 / -1; }
 .detail-manage-actions { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-raised); }
 .detail-manage-actions > summary { min-height: 40px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 7px 11px; color: var(--text-secondary); cursor: pointer; list-style: none; }

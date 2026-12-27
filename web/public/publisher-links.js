@@ -1,4 +1,9 @@
-import { paperDoi } from './doi-pdf.mjs';
+export function paperDoi(paper) {
+  const value = paper?.doi?.trim?.() || paper?.url || '';
+  if (typeof value !== 'string' || value.length > 350) return '';
+  const doi = value.trim().replace(/^https?:\/\/(?:(?:dx\.)?doi\.org\/|dl\.acm\.org\/doi\/(?:pdf\/)?|link\.springer\.com\/(?:article|chapter)\/)|^doi:\s*/i, '').toLowerCase();
+  return /^10\.\d{4,9}\/[-a-z0-9._;()/:+]{1,300}$/.test(doi) && !/\/\.{1,2}(?:\/|$)/.test(doi) ? doi : '';
+}
 
 const sites = new Map([
   ['ieeexplore.ieee.org', /^\/document\/\d+\/?$/],
@@ -41,7 +46,7 @@ export function publisherUrl(raw) {
   } catch { return ''; }
 }
 
-// Send only a recognized DOI or a normalized public article URL to a device.
+// Choose the public target locally. No preflight or publisher request on the library host.
 // A saved DOI takes precedence over an unrelated or unverifiable link.
 export function publisherReference(paper) {
   const url = publisherUrl(paper.url);
@@ -51,25 +56,45 @@ export function publisherReference(paper) {
   return { doi, url: !doi || fromUrl === doi ? url : '' };
 }
 
-// These are links for the reader to follow. No library request runs on the server.
-export function publisherLinks(paper, config) {
-  const doi = paperDoi(paper);
-  if (!doi) return {};
-  const links = {};
-  const id = config.libKeyId;
-  if (typeof id === 'string' && /^[1-9]\d{0,9}$/.test(id)) {
-    links.libKeyUrl = 'https://libkey.io/libraries/' + id + '/' + doi.split('/').map(encodeURIComponent).join('/');
+// Share only the public link configuration with signed-in browsers.
+export function institutionalSettings(config = {}) {
+  const result = {};
+  const domain = config.openAthensDomain;
+  if (typeof domain === 'string' && domain.length <= 253 &&
+      /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(domain)) {
+    result.openAthensDomain = domain.toLowerCase();
   }
+  if (typeof config.libKeyId === 'string' && /^[1-9]\d{0,9}$/.test(config.libKeyId)) result.libKeyId = config.libKeyId;
   if (config.openUrlResolver) {
     try {
       const url = new URL(config.openUrlResolver);
       if (url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash) {
-        url.search = new URLSearchParams({
-          url_ver: 'Z39.88-2004', rft_id: 'info:doi/' + doi, 'rft.genre': 'article', rfr_id: 'info:sid/LitraLib',
-        });
-        links.libraryUrl = url.href;
+        result.openUrlResolver = url.origin + url.pathname;
       }
     } catch { /* An invalid optional resolver must not prevent the publisher link. */ }
+  }
+  return result;
+}
+
+// Use a public DOI when available. Older bookmarks can have just an article URL.
+export function publisherLinks(paper, config) {
+  const doi = paperDoi(paper);
+  const { libKeyId, openUrlResolver, openAthensDomain } = institutionalSettings(config);
+  const links = {};
+  if (!doi) {
+    const url = publisherUrl(paper?.url);
+    if (openAthensDomain && url && !url.startsWith('https://journals.plos.org/')) {
+      links.institutionUrl = 'https://go.openathens.net/redirector/' + openAthensDomain + '?url=' + encodeURIComponent(url);
+    }
+    return links;
+  }
+  if (libKeyId) links.libKeyUrl = 'https://libkey.io/libraries/' + libKeyId + '/' + doi.split('/').map(encodeURIComponent).join('/');
+  if (openUrlResolver) {
+    const url = new URL(openUrlResolver);
+    url.search = new URLSearchParams({
+      url_ver: 'Z39.88-2004', rft_id: 'info:doi/' + doi, 'rft.genre': 'article', rfr_id: 'info:sid/LitraLib',
+    });
+    links.libraryUrl = url.href;
   }
   return links;
 }

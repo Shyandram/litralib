@@ -10,7 +10,7 @@ if (paper && /^[a-f0-9-]{20,80}$/i.test(paper.id)) {
   document.querySelector("h1").textContent = paper.title;
   load();
 } else {
-  status.textContent = "Open a paper in LitraLib and choose Read publisher.";
+  status.textContent = "Open a paper in LitraLib and choose Read via server.";
 }
 
 function link(value, label) {
@@ -32,11 +32,12 @@ async function load() {
     const result = await fetch("/api/papers/" + paper.id + "/publisher", { method: "POST", credentials: "same-origin" });
     if (!result.ok) {
       const { error } = await result.json();
-      const { url, libraryUrl, libKeyUrl, retryAfterSeconds } = error?.details || {};
+      const { url, libraryUrl, libKeyUrl, institutionUrl, retryAfterSeconds } = error?.details || {};
       status.textContent = error?.message || "Publisher unavailable.";
       link(url);
-      link(libKeyUrl, "Find PDF via LibKey");
+      link(institutionUrl, "Institutional access");
       link(libraryUrl, "View library holdings");
+      link(libKeyUrl, "Find PDF via LibKey");
       if (retryAfterSeconds) {
         const retry = document.createElement("button");
         retry.disabled = true;
