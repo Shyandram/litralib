@@ -8,6 +8,7 @@ import {test} from 'node:test';
 import {onlinePdfSources,allowedOnlinePdfUrl} from '../public/online-sources.js';
 import {attachmentUrl,readerProgressKey} from '../public/reader-state.js';
 import {OnlinePdfReader,fetchPublicPdf,pinnedPdfResponse,isPublicPdfAddress,pdfByteRange} from '../src/online-pdf.mjs';
+import { downloadAnalysisPdf } from '../src/analysis-pdf.mjs';
 import {createPaperlibServer} from '../src/server.mjs';
 import {readerTestPdf} from './fixtures/reader-pdf.mjs';
 const arxiv='https://arxiv.org/pdf/1706.03762';
@@ -54,6 +55,24 @@ test('Online fetch validates every redirect, PDF signature, content type and siz
   await assert.rejects(()=>fetchPublicPdf(arxiv,{responseImpl:async()=>response('not PDF')}),/not a PDF/);
   await assert.rejects(()=>fetchPublicPdf(arxiv,{maxBytes:6,responseImpl:async()=>response('%PDF-more-data')}),/limited/);
   await assert.rejects(()=>fetchPublicPdf(arxiv,{maxBytes:6,responseImpl:async()=>response('%PDF-test',{'content-length':'999999'})}),/limited/);
+});
+test('public PDF readers distinguish access refusals from temporary failures', async () => {
+  const source = 'https://openreview.net/pdf?id=ForestStudy';
+  for (const read of [fetchPublicPdf, downloadAnalysisPdf]) {
+    for (const status of [401, 403, 418, 429, 503]) {
+      const stream = response('private provider message', { 'content-type': 'text/html' }, status);
+      await assert.rejects(read(source, { responseImpl: async () => stream }), error => {
+        assert.ok(stream.destroyed);
+        assert.doesNotMatch(error.message, /private provider/);
+        if (status === 429 || status === 503) return error.status === 502 && !error.reason;
+        assert.equal(error.status, 403);
+        assert.equal(error.code, 'ONLINE_PDF_ACCESS_DENIED');
+        assert.equal(error.reason, 'access-denied');
+        assert.match(error.message, /Open original/);
+        return true;
+      });
+    }
+  }
 });
 test('Online PDF memory cache coalesces requests, expires, bounds memory and rate-limits attempts',async()=>{
   let now=0,calls=0;const service=new OnlinePdfReader({clock:()=>now,maxCacheBytes:10,fetchPdf:async()=>{calls++;return Buffer.from('%PDF-test');}});

@@ -33,6 +33,42 @@ function startMcp(env) {
   return { child, request, send, stdout: () => stdout, close: () => child.kill() };
 }
 
+test('MCP reports a refused public file with safe browser and library links', async t => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'mcp-access-'));
+  const app = await createPaperlibServer({
+    dataDir: dir, pdfDir: path.join(dir, 'pdfs'), password: 'test-only-forest',
+    openUrlResolver: 'https://library.example.org/openurl', libKeyId: '123456',
+    fulltext: {
+      checkSandbox: async () => {},
+      download: async () => { throw Object.assign(new Error('provider detail'), { reason: 'access-denied' }); },
+    },
+  });
+  t.after(async () => { await app.close(); await fs.rm(dir, { recursive: true, force: true }); });
+  await new Promise(r => app.server.listen(0, '127.0.0.1', r));
+  const origin = 'http://127.0.0.1:' + app.server.address().port;
+  const post = (route, body, cookie) => fetch(origin + route, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) }, body: JSON.stringify(body) });
+  const cookie = (await post('/api/session', { username: 'admin', password: 'test-only-forest' })).headers.get('set-cookie').split(';')[0];
+  const { token } = (await (await post('/api/settings/agent-tokens', { name: 'Link reader', scopes: ['library:read'] }, cookie)).json()).data;
+  const paper = await app.store.create({ title: 'Fictional forest study', url: 'https://openreview.net/forum?id=ForestStudy&session=private', doi: '10.1109/forest.42' });
+  await app.fulltext.reconcile();
+  await app.fulltext.idle();
+  const mcp = startMcp({ LITRALIB_URL: origin, LITRALIB_TOKEN: token });
+  t.after(() => mcp.close());
+  const result = (await mcp.request('tools/call', { name: 'get_pdf_access', arguments: { paper_id: paper.id } })).result;
+  const text = result.content[0].text;
+  assert.doesNotMatch(text, /private|provider detail/);
+  const access = JSON.parse(text.slice(text.indexOf('{')));
+  assert.equal(access.reason, 'access-denied');
+  assert.equal(access.pages, 0);
+  assert.equal(access.browser.url, 'https://doi.org/10.1109/forest.42');
+  assert.equal(new URL(access.browser.libraryUrl).searchParams.get('rft_id'), 'info:doi/10.1109/forest.42');
+  assert.equal(access.browser.libKeyUrl, 'https://libkey.io/libraries/123456/10.1109/forest.42');
+  assert.equal(access.sources[0].url, 'https://openreview.net/pdf?id=ForestStudy');
+  const denied = (await mcp.request('tools/call', { name: 'read_publisher_page', arguments: { paper_id: paper.id } })).result;
+  assert.equal(denied.isError, true);
+  assert.match(denied.content[0].text, /403/);
+});
+
 test('MCP server exposes read-only LitraLib tools over stdio', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'mcp-server-'));
   const app = await createPaperlibServer({ dataDir: dir, pdfDir: path.join(dir, 'pdfs'), password: 'mcp-admin-password' });

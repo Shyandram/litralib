@@ -358,3 +358,93 @@ test('DOI discovery gives exhausted direct downloads one new bounded retry cycle
   s.papers[0].doi = '10.1234/another';
   assert.equal(s.indexer.resolvedUrl(s.papers[0]), '');
 });
+
+test('a refusal stops retries for the unchanged source, including when DOI discovery starts later', async t => {
+  const s = await onlineSetup(t);
+  const direct = 'https://openreview.net/pdf?id=ForestStudy';
+  const other = 'https://aclanthology.org/2025.example.123.pdf';
+  const paper = { id: 'forest', title: 'Forest study', url: 'https://openreview.net/forum?id=ForestStudy', doi: '10.1234/forest' };
+  s.papers.push(paper);
+  const calls = [];
+  const download = s.indexer.download;
+  s.indexer.download = async url => {
+    calls.push(url);
+    if (url !== other) throw Object.assign(new Error('denied'), { reason: 'access-denied' });
+    return download(url);
+  };
+  s.texts.set(other, 'readable forest copy');
+  await s.indexer.start();
+  await s.indexer.idle();
+  assert.equal(s.index.doc(paper.id).error, 'access-denied');
+  s.advance(86_400_000);
+  await s.indexer.reconcile();
+  await s.indexer.idle();
+  assert.deepEqual(calls, [direct]);
+  s.indexer.doiEnabled = () => true;
+  s.indexer.resolveDoi = async function* () {
+    yield direct;
+    yield 'https://openreview.net/pdf?id=RefusedMirror';
+    yield other;
+  };
+  await s.indexer.reconcile();
+  await s.indexer.idle();
+  assert.deepEqual(calls, [direct, other]);
+  assert.equal(s.indexer.resolvedUrl(paper), other);
+  assert.deepEqual(s.found('readable'), [paper.id]);
+});
+
+test('a refused DOI candidate stays out of the index and a changed DOI is eligible', async t => {
+  const s = await onlineSetup(t);
+  const paper = { id: 'ridge', title: 'Ridge study', doi: '10.1234/ridge' };
+  s.papers.push(paper);
+  s.indexer.doiEnabled = () => true;
+  const calls = [];
+  s.indexer.resolveDoi = async function* (doi) {
+    calls.push(doi);
+    yield 'https://openaccess.thecvf.com/papers/Ridge.pdf';
+  };
+  s.indexer.download = async () => { throw Object.assign(new Error('denied'), { reason: 'access-denied' }); };
+  await s.indexer.start();
+  await s.indexer.idle();
+  assert.equal(s.index.doc(paper.id).error, 'access-denied');
+  assert.equal(s.indexer.resolvedUrl(paper), '');
+  s.advance(86_400_000);
+  await s.indexer.reconcile();
+  await s.indexer.idle();
+  assert.deepEqual(calls, ['10.1234/ridge']);
+  paper.doi = '10.1234/hill';
+  await s.indexer.refresh(paper.id);
+  await s.indexer.idle();
+  assert.deepEqual(calls, ['10.1234/ridge', '10.1234/hill']);
+});
+
+test('a temporary failure on an independent source retries only that source', async t => {
+  const s = await onlineSetup(t);
+  const paper = { id: 'valley', title: 'Valley study', doi: '10.1234/valley' };
+  const denied = 'https://openaccess.thecvf.com/papers/Valley.pdf';
+  const transient = 'https://aclanthology.org/2025.example.456.pdf';
+  s.papers.push(paper);
+  s.indexer.doiEnabled = () => true;
+  s.indexer.resolveDoi = async function* () { yield denied; yield transient; };
+  const download = s.indexer.download;
+  const calls = [];
+  s.texts.set(transient, 'rainfall data');
+  s.indexer.download = async url => {
+    calls.push(url);
+    if (url === denied) throw Object.assign(new Error('denied'), { reason: 'access-denied' });
+    if (calls.length === 2) throw new Error('temporary failure');
+    return download(url);
+  };
+  await s.indexer.start();
+  await s.indexer.idle();
+  assert.equal(s.index.doc(paper.id).error, 'download');
+  assert.equal(s.indexer.matchesSource(paper, s.index.doc(paper.id)), true);
+  await s.indexer.reconcile();
+  await s.indexer.idle();
+  assert.deepEqual(calls, [denied, transient]);
+  s.advance(86_400_000);
+  await s.indexer.reconcile();
+  await s.indexer.idle();
+  assert.deepEqual(calls, [denied, transient, transient]);
+  assert.deepEqual(s.found('rainfall'), [paper.id]);
+});

@@ -11,6 +11,20 @@ import { OnlinePdfReader } from '../src/online-pdf.mjs';
 const url = 'https://arxiv.org/pdf/1706.03762';
 const response = (chunks, headers = {}, statusCode = 200) => Object.assign(Readable.from(chunks), { headers: { 'content-type': 'application/pdf', ...headers }, statusCode });
 
+test('a public redirect cannot repeat a refusal on another host in the same index job', async () => {
+  const via = 'https://openreview.net/pdf?id=ForestStudy';
+  const target = 'https://api.openreview.net/pdf?id=ForestStudy';
+  const refusedHosts = new Set(), calls = [];
+  const responseImpl = async link => {
+    calls.push(link);
+    return link === via ? response([], { location: target }, 302) : response([], {}, 403);
+  };
+  await assert.rejects(downloadAnalysisPdf(via, { responseImpl, refusedHosts }), { reason: 'access-denied' });
+  assert.ok(refusedHosts.has('api.openreview.net'));
+  await assert.rejects(downloadAnalysisPdf(via, { responseImpl, refusedHosts }), { reason: 'access-denied' });
+  assert.deepEqual(calls, [via, target, via]);
+});
+
 test('Analysis streams a PDF over 20 MB to a private file, hashes it, and cleans its lease', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'litralib-analysis-test-'));
   let lease;

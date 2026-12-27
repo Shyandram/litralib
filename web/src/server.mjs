@@ -66,7 +66,8 @@ import { describePdf, hasAuthor, identifyPdf, isPaperTitle } from "./pdf-identif
 import { extractPdfText } from "./pi-sources.mjs";
 import { PagePassages } from "./page-passages.mjs";
 import { PublisherAccess } from "./publisher-access.mjs";
-import { institutionalSettings, publisherReference, publisherUrl } from "../public/publisher-links.js";
+import { institutionalSettings, publisherLinks, publisherReference, publisherUrl } from "../public/publisher-links.js";
+import { doiUrl } from "../public/paper-links.js";
 import { doiPdfs, paperDoi } from "./doi-pdf.mjs";
 import { FullTextIndexer } from "./fulltext-indexer.mjs";
 import { AgentTokens, AGENT_SCOPES, RESERVED_SCOPES } from "./agent-tokens.mjs";
@@ -572,8 +573,16 @@ export async function createPaperlibServer(overrides = {}) {
       : !stored && !fulltext.online() ? "online-disabled"
       : pending ? "pending" : valid ? row.status
       : !stored && doi && !sources.length && !fulltext.doiEnabled() ? "lookup-disabled" : "not-indexed";
-    return { paperId: paper.id, doi, stored, sources, status, pages: valid ? row.pages : 0,
+    const access = { paperId: paper.id, doi, stored, sources, status, pages: valid ? row.pages : 0,
       reason: valid && row.status === "failed" ? row.error : null };
+    if (!stored && status === "failed") {
+      // Use the same public targets as the browser. A rejected PDF candidate
+      // is never promoted to an indexed source or sent to the publisher tool.
+      const ref = publisherReference(paper);
+      const url = ref?.url || doiUrl(ref?.doi || doi) || sources[0]?.url;
+      if (url) access.browser = { url, ...publisherLinks(ref || { doi }, config) };
+    }
+    return access;
   }
   await watches.initialize();
   await discussionSeen.initialize();

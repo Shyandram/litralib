@@ -52,4 +52,13 @@ The reader requests the FULL view by PII, sends the key only to the API host and
 
 In **Settings → Library → PDF text search**, enable **Index online PDFs** and **Find open PDFs by DOI**. The latter is off by default. For a missing source or a failed direct download, the server sends the DOI to enabled OpenAlex and Semantic Scholar plugins. It checks the returned DOI, accepts only supported public PDF URLs, validates the download and indexes the text. Reload the library after indexing to read the resulting edition. It may be a preprint. Turning off DOI discovery removes derived editions from search and leaves saved attachments intact.
 
-Use `get_pdf_access` with a library token to inspect the queue. A pending paper gets priority. A lookup failure is reported as `lookup-unavailable`, a missing supported open copy as `no-open-pdf`, and a failed transfer as `download`. Check the plugin settings if lookup is disabled.
+Use `get_pdf_access` with a library token to inspect the queue. A pending paper gets priority. If online indexing fails, `browser.url` opens the original article, DOI or saved public PDF when available. The same object can include `libraryUrl`, `institutionUrl` and `libKeyUrl`. Opening a link in the browser keeps the session and document on that device.
+
+| Reason | What to do |
+|---|---|
+| `access-denied` | The provider refused the server request. Choose **Open original** in the PDF viewer or use the returned browser links. |
+| `no-open-pdf` | No supported open copy was found. Check the publisher or library holdings. |
+| `lookup-unavailable` | The metadata service could not complete the lookup. Check the enabled plugins. |
+| `download` | A transfer failed. The indexer can retry a temporary failure. |
+
+For an unchanged paper, the indexer skips a provider that explicitly denied a file. Other eligible providers can still supply a public PDF. Changing the source or rebuilding the index starts a fresh check.

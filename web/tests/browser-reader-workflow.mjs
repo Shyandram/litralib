@@ -3,16 +3,25 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import { createPaperlibServer } from '../src/server.mjs';
-import { OnlinePdfReader } from '../src/online-pdf.mjs';
+import { OnlinePdfReader, fetchPublicPdf } from '../src/online-pdf.mjs';
 import { readerTestPdf } from './fixtures/reader-pdf.mjs';
 import { withTableView } from './fixtures/table-view.mjs';
 const chromium = withTableView((await import(process.env.PLAYWRIGHT_MODULE || 'playwright')).chromium);
 const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'litralib-reading-workflow-'));
-const app = await createPaperlibServer({ dataDir:dir, pdfDir:dir+'/pdfs', password:'reader-workflow-password', onlinePdfReader:new OnlinePdfReader({fetchPdf:async()=>readerTestPdf({figures:true})}) });
+const refused = 'https://openreview.net/pdf?id=ForestStudy';
+const onlinePdfReader = new OnlinePdfReader({
+  fetchPdf: async url => url !== refused ? readerTestPdf({ figures: true }) : fetchPublicPdf(url, {
+    responseImpl: async () => Object.assign(Readable.from(['private provider detail']), {
+      statusCode: 403, headers: { 'content-type': 'text/html' },
+    }),
+  }),
+});
+const app = await createPaperlibServer({ dataDir:dir, pdfDir:dir+'/pdfs', password:'reader-workflow-password', onlinePdfReader });
 let browser;
 try {
-  const paper = await app.store.create({title:'Reading research: from paper to understanding',authors:'Ada; Lin',year:'2026',arxiv:'1706.03762'});
+  const paper = await app.store.create({title:'Reading research: from paper to understanding',authors:'Ada; Lin',year:'2026',arxiv:'2099.00001',url:'https://openreview.net/forum?id=ForestStudy'});
   await fs.mkdir(dir+'/pdfs',{recursive:true});
   for(const kind of ['pdf','slides']) { await fs.writeFile(dir+'/pdfs/'+kind+'.pdf',readerTestPdf({figures:true})); paper[kind]={storedName:kind+'.pdf',name:kind+'.pdf',size:readerTestPdf({figures:true}).length,uploadedAt:'2026-10-17'}; }
   await app.store.persist(); await new Promise(resolve=>app.server.listen(0,'127.0.0.1',resolve));
@@ -61,6 +70,18 @@ try {
       await page.waitForFunction(()=>{const c=document.querySelector('.reader-viewer-container'),p=document.querySelector('.page[data-page-number="2"]');return p&&Math.abs((c.getBoundingClientRect().top-p.getBoundingClientRect().top)/p.getBoundingClientRect().height-.3)<.08;});
       await page.locator('.reader-more > summary').click();await page.getByRole('button',{name:'Start reading from the first page'}).click();await page.waitForFunction(()=>document.querySelector('.reader-page-input').value==='1');
       await switchSource('slides');assert.equal(await page.locator('.reader-zoom').inputValue(),'page-fit');
+      await page.locator('.reader-more > summary').click();
+      await page.locator('.reader-source').selectOption('online:official');
+      const failure = page.locator('.reader-error');
+      await failure.waitFor();
+      assert.match(await failure.innerText(), /denied access from the library server/);
+      assert.doesNotMatch(await failure.innerText(), /private provider detail/);
+      assert.equal(await failure.getByRole('button', { name: /Retry/ }).count(), 0);
+      const direct = failure.getByRole('link', { name: /Open original/ });
+      assert.ok(await direct.isVisible());
+      assert.equal(await direct.getAttribute('href'), refused);
+      assert.equal(await direct.getAttribute('target'), '_blank');
+      assert.equal(await direct.getAttribute('rel'), 'noopener noreferrer');
       await page.getByRole('button',{name:'Close reader and return to library'}).click();assert.equal(await page.locator('#library-list-view').isVisible(),true);
       assert.deepEqual(errors,[]);console.log(`${width}px PASS: retry, focus, source switching, find, outline, keyboard, precise resume, fit-page slides and cleanup`);
     } finally {await context.close();}

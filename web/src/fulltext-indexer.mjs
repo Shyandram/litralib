@@ -16,6 +16,17 @@ const SQLITE_REASON = "PDF text search needs Node's built-in SQLite (node:sqlite
 const OPEN_REASON = 'PDF text search could not open its index file (fulltext.sqlite).';
 const RECONCILE_EVERY = 60 * 60 * 1000;
 
+// The optional fourth field records refused public hosts across the bounded
+// retry cycle. Only consider it while the DOI and original link still match.
+function doiEdition(source, row) {
+  if (!source?.doi || row?.source !== 'online' || !row.key.startsWith('[')) return;
+  try {
+    const [doi, direct, url, refused = []] = JSON.parse(row.key);
+    if (doi === source.doi && direct === source.url && Array.isArray(refused) &&
+        (url === '' || allowedOnlinePdfUrl(url))) return { url, refused };
+  } catch { /* An invalid derived key is stale. */ }
+}
+
 export class FullTextIndexer {
   constructor({
     index, papers, pdfDir, config, extract = extractPdfText, checkSandbox = () => assertPiSandbox(config),
@@ -97,17 +108,12 @@ export class FullTextIndexer {
     if (paper?.pdf?.storedName || !this.online() || !this.doiEnabled() || !paperDoi(paper)) return '';
     row ??= this.index.db && this.index.doc(paper.id);
     if (row?.source !== 'online' || !row.key.startsWith('[')) return '';
-    try {
-      const [doi, direct, url] = JSON.parse(row.key);
-      const source = this.onlineSource(paper);
-      return doi === source?.doi && direct === source.url && allowedOnlinePdfUrl(url) ? url : '';
-    } catch { return ''; }
+    return doiEdition(this.onlineSource(paper), row)?.url || '';
   }
 
   matchesSource(paper, row) {
     const source = this.onlineSource(paper);
-    return Boolean(source && row?.source === 'online' && (row.key === source.url || this.resolvedUrl(paper, row)
-      || row.key === JSON.stringify([source.doi, source.url, ''])));
+    return Boolean(source && row?.source === 'online' && (row.key === source.url || doiEdition(source, row)));
   }
 
   // What one paper needs: its stored PDF read, its online source fetched, its old row dropped, or nothing.
@@ -117,8 +123,8 @@ export class FullTextIndexer {
     const source = this.onlineSource(paper);
     if (!source) return row ? 'stale' : null;
     // Older failed direct downloads have not tried DOI discovery yet.
-    if (source.doi && row?.key === source.url && row.status === 'failed' && row.error === 'download') return 'online';
-    const due = row?.status === 'failed' && row.attempts < this.maxAttempts && row.nextAttemptAt <= this.now();
+    if (source.doi && row?.key === source.url && row.status === 'failed' && ['download', 'access-denied'].includes(row.error)) return 'online';
+    const due = row?.status === 'failed' && row.error !== 'access-denied' && row.attempts < this.maxAttempts && row.nextAttemptAt <= this.now();
     return !this.matchesSource(paper, row) || due ? 'online' : null;
   }
 
@@ -227,34 +233,47 @@ export class FullTextIndexer {
     let download, result, failure;
     let key = source.doi ? JSON.stringify([source.doi, source.url, '']) : source.url;
     const signal = AbortSignal.any([this.controller.signal, AbortSignal.timeout(onlinePdfTimeoutMs(source.url))]);
-    const fetchPdf = url => this.download(url, { signal, maxBytes: onlinePdfByteLimit(url) });
+    // A newly enabled DOI lookup may find another public provider. Do not
+    // repeat a refused direct request or try another URL on the same host.
+    const refused = new Set(doiEdition(source, previous)?.refused);
+    if (source.url && previous?.key === source.url && previous.error === 'access-denied') {
+      refused.add(new URL(source.url).hostname);
+    }
+    let failed = false;
+    const fetchPdf = async url => {
+      const host = new URL(url).hostname;
+      if (refused.has(host)) return;
+      try { return await this.download(url, { signal, maxBytes: onlinePdfByteLimit(url), refusedHosts: refused }); }
+      catch (error) {
+        if (!source.doi || signal.aborted) throw error;
+        if (error.reason === 'access-denied') refused.add(host);
+        else failed = true;
+      }
+    };
     try {
       if (source.url) {
-        try { download = await fetchPdf(source.url); key = source.url; }
-        catch (error) { if (!source.doi || signal.aborted) throw error; }
+        download = await fetchPdf(source.url);
+        if (download) key = source.url;
       }
       if (!download && source.doi && current()) {
-        let failed = Boolean(source.url);
         for await (const url of this.resolveDoi(source.doi, signal)) {
           if (!current()) return;
           if (!allowedOnlinePdfUrl(url) || url === source.url) continue;
-          try {
-            download = await fetchPdf(url);
+          download = await fetchPdf(url);
+          if (download) {
             key = JSON.stringify([source.doi, source.url, url]);
             break;
-          } catch (error) {
-            if (signal.aborted) throw error;
-            failed = true;
           }
         }
-        if (!download) throw Object.assign(new Error('No usable PDF'), { reason: failed ? 'download' : 'no-open-pdf' });
       }
       if (!current()) return;
+      if (!download) throw Object.assign(new Error('No usable PDF'), { reason: failed ? 'download' : refused.size ? 'access-denied' : 'no-open-pdf' });
       result = await this.extract(download.filename, { signal: this.controller.signal, config: this.config });
     } catch (error) { failure = error.reason ? error : { reason: 'download' }; }
     finally { await download?.release?.().catch(() => {}); }
     if (failure?.reason === 'sandbox') return this.sandboxFailed();
     if (!current()) return;
+    if (!download && source.doi && refused.size) key = JSON.stringify([source.doi, source.url, '', [...refused]]);
     this.save(paperId, { source: 'online', key }, result, failure, { attempts: attempts + 1, nextAttemptAt: this.now() + this.retryMs });
   }
 

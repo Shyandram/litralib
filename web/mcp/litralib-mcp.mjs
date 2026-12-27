@@ -44,7 +44,7 @@ const tools = [
   },
   {
     name: 'get_pdf_access',
-    description: 'Check a library paper for a stored PDF, public PDF links and indexing status. Prioritizes this paper if its online download is pending. Returns page count and failure reason when available. No PDF text or file paths.',
+    description: 'Check a paper for public PDF links, stored PDF availability and indexing status. Prioritizes an already pending download. On access-denied, offer the returned browser links for direct reading. No PDF text or file paths.',
     inputSchema: { type: 'object', properties: { paper_id: id }, required: ['paper_id'], additionalProperties: false },
     request: (a) => ['GET', '/api/agent/v1/papers/' + a.paper_id + '/pdf-access'],
   },

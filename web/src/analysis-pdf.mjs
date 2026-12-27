@@ -6,27 +6,27 @@ import crypto from 'node:crypto';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { allowedOnlinePdfUrl } from '../public/online-sources.js';
-import { pinnedPdfResponse, OnlinePdfError } from './online-pdf.mjs';
+import { pinnedPdfResponse, requirePublicPdf, pdfAccessDenied, OnlinePdfError } from './online-pdf.mjs';
 
 export const ANALYSIS_PDF_MAX_BYTES = 100 * 1024 * 1024;
 // No full PDF Buffer or persistent cache. The caller must release the lease in
 // finally, including on extraction failure/cancellation. Every redirect uses the
 // same allowlist, public-DNS validation and pinned TLS socket as the viewer.
-export async function downloadAnalysisPdf(raw, { signal = AbortSignal.timeout(120_000), responseImpl = pinnedPdfResponse, maxBytes = ANALYSIS_PDF_MAX_BYTES, temporaryRoot = os.tmpdir() } = {}) {
+export async function downloadAnalysisPdf(raw, { signal = AbortSignal.timeout(120_000), responseImpl = pinnedPdfResponse, maxBytes = ANALYSIS_PDF_MAX_BYTES, temporaryRoot = os.tmpdir(), refusedHosts } = {}) {
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 5 || maxBytes > ANALYSIS_PDF_MAX_BYTES) throw new Error('Invalid analysis PDF size limit.');
   let url = raw, directory;
   try {
     for (let redirects = 0; redirects <= 3; redirects++) {
       signal.throwIfAborted();
       if (!allowedOnlinePdfUrl(url)) throw new OnlinePdfError('Unsupported analysis PDF destination or redirect.', 400, 'PDF_REDIRECT_BLOCKED');
+      if (refusedHosts?.has(new URL(url).hostname)) throw pdfAccessDenied();
       const response = await responseImpl(url, { signal });
       if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
         const location = response.headers.location; response.destroy();
         if (!location) throw new OnlinePdfError('Invalid PDF redirect.');
         url = new URL(location, url).href; continue;
       }
-      const type = String(response.headers['content-type'] || '').split(';')[0].toLowerCase();
-      if (response.statusCode !== 200 || !['application/pdf', 'application/octet-stream'].includes(type)) { response.destroy(); throw new OnlinePdfError('The provider did not return a public paper PDF.'); }
+      requirePublicPdf(response);
       const tooLarge = () => new OnlinePdfError(`Analysis PDFs are limited to ${Math.ceil(maxBytes / 1024 / 1024)} MB.`, 413, 'ONLINE_PDF_TOO_LARGE');
       if (Number(response.headers['content-length']) > maxBytes) { response.destroy(); throw tooLarge(); }
       // Attach cancellation/error handling before asynchronous filesystem setup.
@@ -52,5 +52,8 @@ export async function downloadAnalysisPdf(raw, { signal = AbortSignal.timeout(12
       } finally { signal.removeEventListener('abort', abort); response.destroy(); }
     }
     throw new OnlinePdfError('The PDF source returned too many redirects.');
+  } catch (error) {
+    if (error.reason === 'access-denied') refusedHosts?.add(new URL(url).hostname);
+    throw error;
   } finally { if (directory) await fs.rm(directory, { recursive: true, force: true }); }
 }

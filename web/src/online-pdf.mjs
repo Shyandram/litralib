@@ -6,6 +6,20 @@ export const ONLINE_PDF_MAX_BYTES = 100 * 1024 * 1024;
 export class OnlinePdfError extends Error {
   constructor(message, status = 502, code = 'ONLINE_PDF_UNAVAILABLE') { super(message); this.status = status; this.code = code; }
 }
+export function pdfAccessDenied() {
+  const error = new OnlinePdfError('The source denied access from the library server. Choose Open original to use your browser’s network and sign-in.', 403, 'ONLINE_PDF_ACCESS_DENIED');
+  error.reason = 'access-denied';
+  return error;
+}
+// Keep the viewer and background indexer consistent. Never forward provider
+// error pages or ask the user to retry an explicit refusal on the server.
+export function requirePublicPdf(response) {
+  const type = String(response.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  if (response.statusCode === 200 && ['application/pdf', 'application/octet-stream'].includes(type)) return;
+  response.destroy();
+  if ([401, 403, 418].includes(response.statusCode)) throw pdfAccessDenied();
+  throw new OnlinePdfError('The provider did not return a public PDF. Try the original link in your browser.');
+}
 export { isPublicAddress as isPublicPdfAddress };
 export async function pinnedPdfResponse(raw, { signal, resolver, requestImpl } = {}) {
   if (!allowedOnlinePdfUrl(raw)) throw new OnlinePdfError('This PDF destination is not supported.',400,'UNSUPPORTED_PDF_SOURCE');
@@ -32,10 +46,7 @@ export async function fetchPublicPdf(raw, { signal = AbortSignal.timeout(onlineP
       try { url=new URL(location,url).href; } catch { throw new OnlinePdfError('The PDF source returned an invalid redirect.'); }
       continue;
     }
-    const type=String(response.headers['content-type'] || '').split(';')[0].toLowerCase();
-    if (response.statusCode!==200 || !['application/pdf','application/octet-stream'].includes(type)) {
-      response.destroy(); throw new OnlinePdfError('The provider did not return a public PDF. It may require login, block automated access, or be unavailable. Use the external paper link instead.');
-    }
+    requirePublicPdf(response);
     if (Number(response.headers['content-length'])>maxBytes) { response.destroy();throw new OnlinePdfError(`This online PDF is limited to ${Math.ceil(maxBytes / 1024 / 1024)} MB. Open the external paper link instead.`,413,'ONLINE_PDF_TOO_LARGE'); }
     const chunks=[];let size=0;
     try { for await(const chunk of response){size+=chunk.length;if(size>maxBytes){response.destroy();throw new OnlinePdfError(`This online PDF is limited to ${Math.ceil(maxBytes / 1024 / 1024)} MB.`,413,'ONLINE_PDF_TOO_LARGE');}chunks.push(Buffer.from(chunk));} }
